@@ -325,12 +325,12 @@
   </file>
   <file src="src/Backup/Backup.php">
     <TaintedFile>
-      <code><![CDATA[addFile]]></code>
-      <code><![CDATA[addFile]]></code>
+      <code><![CDATA[$file]]></code>
+      <code><![CDATA[$file]]></code>
+      <code><![CDATA[$path]]></code>
+      <code><![CDATA[$path]]></code>
       <code><![CDATA[hash_file('sha256', $path)]]></code>
       <code><![CDATA[hash_file('sha256', $path)]]></code>
-      <code><![CDATA[open]]></code>
-      <code><![CDATA[open]]></code>
       <code><![CDATA[rename("$tmp/site", $staging->siteDir())]]></code>
       <code><![CDATA[rename("$tmp/site", $this->app->siteDir)]]></code>
       <code><![CDATA[rename("$tmp/site", $this->app->siteDir)]]></code>
@@ -702,13 +702,13 @@
   </file>
   <file src="src/Plugin/Manager.php">
     <TaintedFile>
-      <code><![CDATA[open]]></code>
+      <code><![CDATA[$zip]]></code>
       <code><![CDATA[unlink($zip)]]></code>
     </TaintedFile>
   </file>
   <file src="src/Plugin/Package.php">
     <TaintedFile>
-      <code><![CDATA[open]]></code>
+      <code><![CDATA[$zipFile]]></code>
     </TaintedFile>
   </file>
   <file src="src/Setup/Deployer.php">
@@ -745,14 +745,14 @@
   </file>
   <file src="src/Setup/Release.php">
     <TaintedFile>
-      <code><![CDATA[open]]></code>
-      <code><![CDATA[open]]></code>
+      <code><![CDATA[$zipFile]]></code>
+      <code><![CDATA[$zipFile]]></code>
     </TaintedFile>
   </file>
   <file src="src/Setup/ThemeLibrary.php">
     <TaintedFile>
-      <code><![CDATA[addFile]]></code>
-      <code><![CDATA[addFile]]></code>
+      <code><![CDATA["$site/$rel"]]></code>
+      <code><![CDATA["$site/$rel"]]></code>
     </TaintedFile>
   </file>
   <file src="src/Support/FileHashes.php">
