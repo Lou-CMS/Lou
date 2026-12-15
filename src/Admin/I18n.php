@@ -90,7 +90,15 @@ final class I18n
         return $best;
     }
 
-    /** Translated, as HTML: {name} values are escaped, {!name} values are inserted as they are. */
+    /**
+     * Translated, as HTML: {name} values are escaped, {!name} values are inserted as they are.
+     *
+     * For taint analysis (psalm.xml) the result counts as escaped HTML, so {!name} must only ever get HTML
+     * the code built itself, never text from a request, a file or an exception.
+     *
+     * @psalm-taint-escape html
+     * @psalm-taint-escape has_quotes
+     */
     public function __invoke(string $message, array $vars = []): string
     {
         return $this->render($message, $vars, true);

@@ -24,8 +24,7 @@ on:
         required: false
         default: ''
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
@@ -34,8 +33,12 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # publishes GitHub releases with gh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Is this a new version?
         id: gate
         # A push to main releases only when App::VERSION has no tag yet. Tags and manual runs always go on.
@@ -53,7 +56,7 @@ jobs:
             fi
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         if: steps.gate.outputs.go == 'true'
         with:
           php-version: '8.3'
@@ -88,7 +91,7 @@ jobs:
         run: php lou release --version="$VERSION" --out=dist --commit="$GITHUB_SHA"
       - name: Attach the test zip to this run
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: lou-${{ steps.v.outputs.version }}
           path: dist/*

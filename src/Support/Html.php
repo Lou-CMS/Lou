@@ -101,6 +101,12 @@ final class Html
         return !preg_match('/(?:java|vb)script:/i', (string) preg_replace('/[\x00-\x20]+/', '', $text));
     }
 
+    /**
+     * Rich text with allow-listed tags and attributes only.
+     *
+     * @psalm-taint-escape html
+     * @psalm-taint-escape has_quotes
+     */
     public static function sanitise(string $html): string
     {
         return self::run($html, false);
