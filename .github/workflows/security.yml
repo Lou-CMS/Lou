@@ -51,6 +51,11 @@ jobs:
         run: |
           curl -fsSL -o "$RUNNER_TEMP/psalm.phar" "https://github.com/vimeo/psalm/releases/download/$PSALM_VERSION/psalm.phar"
           echo "$PSALM_SHA256  $RUNNER_TEMP/psalm.phar" | sha256sum -c -
+      - name: TEMP print baseline
+        run: |
+          php -m
+          php -d memory_limit=-1 "$RUNNER_TEMP/psalm.phar" --taint-analysis --no-cache --no-progress --threads=4 --set-baseline="$RUNNER_TEMP/b.xml" > /dev/null 2>&1 || true
+          echo "BASELINE-START"; base64 -w0 < "$RUNNER_TEMP/b.xml"; echo; echo "BASELINE-END"
       - name: Taint analysis
         run: php -d memory_limit=-1 "$RUNNER_TEMP/psalm.phar" --taint-analysis --no-cache --no-progress --threads=4 --output-format=github
 
