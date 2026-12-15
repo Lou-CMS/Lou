@@ -1,0 +1,93 @@
+name: Security
+# Extra security checks that run on GitHub's runners, nothing to install or host:
+# - zizmor: checks these workflow files (the release workflows hold the signing key).
+# - Psalm taint analysis: follows request data, uploads and exception text to HTML output, file paths, include,
+#   shell, headers and URLs. psalm.xml says what it checks; psalm-baseline.xml holds the findings that were looked at
+#   and are not bugs, so only new ones fail the check.
+# - PHPMailer: vendor-bundled/ has no composer.json, so Dependabot can't see it. This job asks GitHub's advisory
+#   database about the bundled version, and opens an issue on the weekly run when it is affected.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1'   # Mondays, for new zizmor checks and new advisories
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  zizmor:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check the workflows
+        env:
+          GH_TOKEN: ${{ github.token }}   # online checks: known-vulnerable actions, impostor commits
+        run: pipx run zizmor==1.33.1 --format=github .
+
+  psalm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      PSALM_VERSION: 7.40.0
+      PSALM_SHA256: 50bc37983e5070bbf8071428e0667e88a86a7b2b8176769c64880d13e4ecde90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: zip, pdo_sqlite, dom, intl, mbstring, sodium
+          coverage: none
+      - name: Get Psalm
+        # the phar from Psalm's GitHub release, checked against a known hash: no Composer, nothing in the repo
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/psalm.phar" "https://github.com/vimeo/psalm/releases/download/$PSALM_VERSION/psalm.phar"
+          echo "$PSALM_SHA256  $RUNNER_TEMP/psalm.phar" | sha256sum -c -
+      - name: Taint analysis
+        run: php -d memory_limit=-1 "$RUNNER_TEMP/psalm.phar" --taint-analysis --no-cache --no-progress --threads=4 --output-format=github
+
+  phpmailer:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write   # the weekly run reports an affected version as an issue
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Look up the bundled version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
+        run: |
+          v=$(sed -n "s/.*const VERSION = '\([^']*\)'.*/\1/p" vendor-bundled/phpmailer/PHPMailer.php)
+          if [ -z "$v" ]; then echo "::error::Could not read the PHPMailer version"; exit 1; fi
+          echo "Bundled PHPMailer: $v"
+          latest=$(gh api repos/PHPMailer/PHPMailer/releases/latest --jq .tag_name || true)
+          if [ -n "$latest" ] && [ "${latest#v}" != "$v" ]; then
+            echo "::notice::PHPMailer ${latest#v} is out (bundled: $v)"
+          fi
+          gh api -X GET /advisories -f ecosystem=composer -f affects="phpmailer/phpmailer@$v" \
+            --jq '.[] | "\(.ghsa_id) \(.severity) \(.summary) \(.html_url)"' > advisories.txt
+          if [ ! -s advisories.txt ]; then echo "No known advisories for PHPMailer $v."; exit 0; fi
+          cat advisories.txt
+          while read -r line; do echo "::error::PHPMailer $v: $line"; done < advisories.txt
+          if [ "$SCHEDULED" = "true" ]; then
+            title="Bundled PHPMailer $v has a security advisory"
+            if [ -z "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[].number')" ]; then
+              { echo "GitHub's advisory database lists these for the PHPMailer version in vendor-bundled/:"; echo
+                sed 's/^/- /' advisories.txt; echo
+                echo "Update vendor-bundled/phpmailer/ to a fixed release (PHPMailer.php, SMTP.php, Exception.php, unmodified)."
+              } > body.md
+              gh issue create --title "$title" --body-file body.md
+            fi
+          fi
+          exit 1

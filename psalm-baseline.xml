@@ -1,0 +1,905 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.40.0@22922b181c24ab542bdd1b8c035d69c9056b0e28">
+  <file src="plugins/form-uploads/src/AdminPages.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($path)]]></code>
+      <code><![CDATA[file_get_contents($path)]]></code>
+      <code><![CDATA[file_get_contents($path)]]></code>
+      <code><![CDATA[file_get_contents($path)]]></code>
+      <code><![CDATA[file_get_contents($path)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($path)]]></code>
+      <code><![CDATA[file_get_contents($path)]]></code>
+      <code><![CDATA[file_get_contents($path)]]></code>
+      <code><![CDATA[file_get_contents($path)]]></code>
+      <code><![CDATA[file_get_contents($path)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="plugins/form-uploads/src/Files.php">
+    <TaintedFile>
+      <code><![CDATA[unlink($this->dir() . "/$submission/" . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . "/$submission/" . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . "/$submission/" . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . "/$submission/" . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . "/$submission/" . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . '/' . (int) $r['submission_id'] . '/' . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . '/' . (int) $r['submission_id'] . '/' . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . '/' . (int) $r['submission_id'] . '/' . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . '/' . (int) $r['submission_id'] . '/' . $r['stored'])]]></code>
+      <code><![CDATA[unlink($this->dir() . '/' . (int) $r['submission_id'] . '/' . $r['stored'])]]></code>
+    </TaintedFile>
+  </file>
+  <file src="plugins/forms/Plugin.php">
+    <TaintedHtml>
+      <code><![CDATA[echo Csv::submissions($c->db(), $form);]]></code>
+      <code><![CDATA[echo Csv::submissions($c->db(), $form);]]></code>
+      <code><![CDATA[echo Csv::submissions($c->db(), $form);]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[echo Csv::submissions($c->db(), $form);]]></code>
+      <code><![CDATA[echo Csv::submissions($c->db(), $form);]]></code>
+      <code><![CDATA[echo Csv::submissions($c->db(), $form);]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="plugins/forms/src/FormProcessor.php">
+    <TaintedUrlScheme>
+      <code><![CDATA[Html::escape($back)]]></code>
+    </TaintedUrlScheme>
+  </file>
+  <file src="plugins/forms/src/Usage.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="site/templates/layout.php">
+    <TaintedTextWithQuotes>
+      <code><![CDATA[<?= $v->head() ?>]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="site/templates/page.php">
+    <TaintedHtml>
+      <code><![CDATA[<?= $v->html('body') ?>]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[<?= $v->html('body') ?>]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="src/Admin/AdminApp.php">
+    <TaintedCallable>
+      <code><![CDATA[$fn]]></code>
+      <code><![CDATA[$method]]></code>
+    </TaintedCallable>
+    <TaintedExtract>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+    </TaintedExtract>
+  </file>
+  <file src="src/Admin/BarEndpoint.php">
+    <TaintedExtract>
+      <code><![CDATA[$__vars]]></code>
+    </TaintedExtract>
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedFile>
+    <TaintedUrlComponent>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedUrlComponent>
+  </file>
+  <file src="src/Admin/EditHistory.php">
+    <TaintedFile>
+      <code><![CDATA["$base/$dir/*.json"]]></code>
+      <code><![CDATA["$base/$dir/*.json"]]></code>
+      <code><![CDATA["$base/$dir/*.json"]]></code>
+      <code><![CDATA["$base/content/site/*.json"]]></code>
+      <code><![CDATA["$base/content/site/*.json"]]></code>
+      <code><![CDATA[file_get_contents("$current/$path")]]></code>
+      <code><![CDATA[file_get_contents("$current/$path")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$path")]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$current/$path")]]></code>
+      <code><![CDATA[file_get_contents("$current/$path")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$path")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/FileUpload.php">
+    <TaintedFile>
+      <code><![CDATA[copy($tmpFile, $tmp)]]></code>
+      <code><![CDATA[copy($tmpFile, $tmp)]]></code>
+      <code><![CDATA[move_uploaded_file($tmpFile, $tmp)]]></code>
+      <code><![CDATA[move_uploaded_file($tmpFile, $tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Admin/I18n.php">
+    <TaintedInclude>
+      <code><![CDATA[$file]]></code>
+      <code><![CDATA[$file]]></code>
+    </TaintedInclude>
+  </file>
+  <file src="src/Admin/ImageProcessor.php">
+    <TaintedFile>
+      <code><![CDATA[exif_read_data($file)]]></code>
+      <code><![CDATA[exif_read_data($file)]]></code>
+      <code><![CDATA[imagecreatefromgif($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromgif($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromjpeg($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromjpeg($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefrompng($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefrompng($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromwebp($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromwebp($tmpFile)]]></code>
+      <code><![CDATA[imagegif($img, $tmp)]]></code>
+      <code><![CDATA[imagegif($img, $tmp)]]></code>
+      <code><![CDATA[imagejpeg($img, $tmp, 85)]]></code>
+      <code><![CDATA[imagejpeg($img, $tmp, 85)]]></code>
+      <code><![CDATA[imagepng($img, $tmp, 9)]]></code>
+      <code><![CDATA[imagepng($img, $tmp, 9)]]></code>
+      <code><![CDATA[imagewebp($img, $tmp, $this->quality)]]></code>
+      <code><![CDATA[imagewebp($img, $tmp, $this->quality)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[exif_read_data($file)]]></code>
+      <code><![CDATA[exif_read_data($file)]]></code>
+      <code><![CDATA[getimagesize($tmpFile)]]></code>
+      <code><![CDATA[getimagesize($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromgif($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromgif($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromjpeg($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromjpeg($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefrompng($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefrompng($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromwebp($tmpFile)]]></code>
+      <code><![CDATA[imagecreatefromwebp($tmpFile)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/MediaLibrary.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir . '/' . $rel)]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir . '/' . $rel)]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir . '/' . $rel)]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir . '/' . $rel)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($this->siteDir . $src)]]></code>
+      <code><![CDATA[unlink($this->siteDir . $src)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir . '/' . $rel)]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir . '/' . $rel)]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir . '/' . $rel)]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir . '/' . $rel)]]></code>
+      <code><![CDATA[getimagesize($file)]]></code>
+      <code><![CDATA[getimagesize($file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/Routes/BackupRoutes.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($path)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($path)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/Routes/MediaRoutes.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$dir/$p")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$p")]]></code>
+      <code><![CDATA[file_get_contents($lib->path($item['src']))]]></code>
+      <code><![CDATA[file_get_contents($lib->path($item['src']))]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$dir/$p")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$p")]]></code>
+      <code><![CDATA[file_get_contents($lib->path($item['src']))]]></code>
+      <code><![CDATA[file_get_contents($lib->path($item['src']))]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/Routes/PageRoutes.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$siteDir/templates/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/templates/$rel")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$siteDir/templates/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/templates/$rel")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/Routes/RedirectRoutes.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[unlink($this->app->varDir . "/imports/redirects-$id.json")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/Routes/ReviewRoutes.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/Routes/ThemeRoutes.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Admin/Routes/UpdateRoutes.php">
+    <TaintedFile>
+      <code><![CDATA[unlink($zip)]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Admin/views/_deprecations.php">
+    <TaintedHtml>
+      <code><![CDATA[<?= Lou\Admin\CopyField::prose('deprecation-prompt', Lou\Plugin\Deprecations::prompt($deprecated), $t->plain('Prompt for your assistant'), $t->plain('Copy')) ?>]]></code>
+      <code><![CDATA[<?= Lou\Admin\CopyField::prose('deprecation-prompt', Lou\Plugin\Deprecations::prompt($deprecated), $t->plain('Prompt for your assistant'), $t->plain('Copy')) ?>]]></code>
+      <code><![CDATA[<?= Lou\Admin\CopyField::prose('deprecation-prompt', Lou\Plugin\Deprecations::prompt($deprecated), $t->plain('Prompt for your assistant'), $t->plain('Copy')) ?>]]></code>
+      <code><![CDATA[<?= Lou\Admin\CopyField::prose('deprecation-prompt', Lou\Plugin\Deprecations::prompt($deprecated), $t->plain('Prompt for your assistant'), $t->plain('Copy')) ?>]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[<?= Lou\Admin\CopyField::prose('deprecation-prompt', Lou\Plugin\Deprecations::prompt($deprecated), $t->plain('Prompt for your assistant'), $t->plain('Copy')) ?>]]></code>
+      <code><![CDATA[<?= Lou\Admin\CopyField::prose('deprecation-prompt', Lou\Plugin\Deprecations::prompt($deprecated), $t->plain('Prompt for your assistant'), $t->plain('Copy')) ?>]]></code>
+      <code><![CDATA[<?= Lou\Admin\CopyField::prose('deprecation-prompt', Lou\Plugin\Deprecations::prompt($deprecated), $t->plain('Prompt for your assistant'), $t->plain('Copy')) ?>]]></code>
+      <code><![CDATA[<?= Lou\Admin\CopyField::prose('deprecation-prompt', Lou\Plugin\Deprecations::prompt($deprecated), $t->plain('Prompt for your assistant'), $t->plain('Copy')) ?>]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="src/Admin/views/layout.php">
+    <TaintedHtml>
+      <code><![CDATA[<?= $c['count'] ?>]]></code>
+      <code><![CDATA[<?= $item['count'] ?>]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[<?= $c['count'] ?>]]></code>
+      <code><![CDATA[<?= $item['count'] ?>]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="src/Admin/views/site-health.php">
+    <TaintedHtml>
+      <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="src/App.php">
+    <TaintedInclude>
+      <code><![CDATA[$file]]></code>
+      <code><![CDATA[$file]]></code>
+    </TaintedInclude>
+  </file>
+  <file src="src/Backup/Backup.php">
+    <TaintedFile>
+      <code><![CDATA[addFile]]></code>
+      <code><![CDATA[addFile]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[open]]></code>
+      <code><![CDATA[open]]></code>
+      <code><![CDATA[rename("$tmp/site", $staging->siteDir())]]></code>
+      <code><![CDATA[rename("$tmp/site", $this->app->siteDir)]]></code>
+      <code><![CDATA[rename("$tmp/site", $this->app->siteDir)]]></code>
+      <code><![CDATA[rename($old, $this->app->siteDir)]]></code>
+      <code><![CDATA[rename($old, $this->app->siteDir)]]></code>
+      <code><![CDATA[rename($old, $this->app->siteDir)]]></code>
+      <code><![CDATA[rename($old, $this->app->siteDir)]]></code>
+      <code><![CDATA[rename($this->app->siteDir, $old)]]></code>
+      <code><![CDATA[rename($this->app->siteDir, $old)]]></code>
+      <code><![CDATA[rename($this->app->siteDir, $old)]]></code>
+      <code><![CDATA[rename($this->app->siteDir, $old)]]></code>
+      <code><![CDATA[unlink($path)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Bridge/EntryTools.php">
+    <TaintedFile>
+      <code><![CDATA["$root/content/entries/*/*/*.json"]]></code>
+      <code><![CDATA["$root/content/entries/*/*/*.json"]]></code>
+      <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
+      <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
+      <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
+      <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
+      <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
+      <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Build/Builder.php">
+    <TaintedFile>
+      <code><![CDATA[$endpoints . '/*.php']]></code>
+      <code><![CDATA[file_get_contents("$out/.htaccess")]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/$sub/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/$sub/$rel")]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($htaccess)]]></code>
+      <code><![CDATA[rename($old, "$builds/before-$id")]]></code>
+      <code><![CDATA[rename($old, "$builds/before-$id")]]></code>
+      <code><![CDATA[rename($out . $previews, $tmp . $previews)]]></code>
+      <code><![CDATA[rename($out . $previews, $tmp . $previews)]]></code>
+      <code><![CDATA[unlink("$endpoints/$name.php")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$out/.htaccess")]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/$sub/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/$sub/$rel")]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($htaccess)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Build/CustomCode.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Build/CustomCss.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Build/Job.php">
+    <TaintedSSRF>
+      <code><![CDATA[fopen($this->path('run.lock'), 'c')]]></code>
+      <code><![CDATA[fopen($this->path('run.lock'), 'c')]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Build/LastMod.php">
+    <TaintedTimingComparison>
+      <code><![CDATA[$prev[$key]['hash'] === $hash]]></code>
+    </TaintedTimingComparison>
+  </file>
+  <file src="src/Build/Maintenance.php">
+    <TaintedFile>
+      <code><![CDATA["$base/pass-*"]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Build/Output.php">
+    <TaintedFile>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($old, $out)]]></code>
+      <code><![CDATA[rename($old, $out)]]></code>
+      <code><![CDATA[rename($out, $old)]]></code>
+      <code><![CDATA[rename($out, $old)]]></code>
+      <code><![CDATA[rename($tmp, $out)]]></code>
+      <code><![CDATA[rename($tmp, $out)]]></code>
+      <code><![CDATA[scandir($dir)]]></code>
+      <code><![CDATA[unlink($p)]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Build/Redirects.php">
+    <TaintedUrlScheme>
+      <code><![CDATA[$u]]></code>
+    </TaintedUrlScheme>
+  </file>
+  <file src="src/Build/SearchIndex.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Build/SiteIcon.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedFile>
+    <TaintedUrlComponent>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedUrlComponent>
+  </file>
+  <file src="src/Content/Collections.php">
+    <TaintedFile>
+      <code><![CDATA["$siteDir/collections/*.json"]]></code>
+      <code><![CDATA["$siteDir/collections/*.json"]]></code>
+      <code><![CDATA["$siteDir/content/entries/*"]]></code>
+      <code><![CDATA["$siteDir/content/entries/*"]]></code>
+      <code><![CDATA["$siteDir/content/terms/*"]]></code>
+      <code><![CDATA["$siteDir/content/terms/*"]]></code>
+      <code><![CDATA["$siteDir/fields/*.json"]]></code>
+      <code><![CDATA["$siteDir/fields/*.json"]]></code>
+      <code><![CDATA["$siteDir/taxonomies/*.json"]]></code>
+      <code><![CDATA["$siteDir/taxonomies/*.json"]]></code>
+      <code><![CDATA["{$this->siteDir}/content/entries/{$col->id}/*"]]></code>
+      <code><![CDATA["{$this->siteDir}/content/entries/{$col->id}/*"]]></code>
+      <code><![CDATA["{$this->siteDir}/content/entries/{$col->id}/*"]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Content/ContentStore.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[rename($tmp, $file)]]></code>
+      <code><![CDATA[rename($tmp, $file)]]></code>
+      <code><![CDATA[rename($tmp, $file)]]></code>
+      <code><![CDATA[rename($tmp, $file)]]></code>
+      <code><![CDATA[unlink($created)]]></code>
+      <code><![CDATA[unlink($created)]]></code>
+      <code><![CDATA[unlink($created)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($sharedFile)]]></code>
+      <code><![CDATA[unlink($sharedFile)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+    <TaintedUrlPath>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedUrlPath>
+  </file>
+  <file src="src/Content/History.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[unlink($dst)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Content/PageMaker.php">
+    <TaintedFile>
+      <code><![CDATA["$dir/*"]]></code>
+      <code><![CDATA["$dir/*"]]></code>
+      <code><![CDATA["$dir/*"]]></code>
+      <code><![CDATA[$this->app->siteDir . '/page-types/*.json']]></code>
+      <code><![CDATA[$this->app->siteDir . '/page-types/*.json']]></code>
+      <code><![CDATA[file_get_contents($f)]]></code>
+      <code><![CDATA[file_get_contents($f)]]></code>
+      <code><![CDATA[file_get_contents($menuFile)]]></code>
+      <code><![CDATA[file_get_contents($menuFile)]]></code>
+      <code><![CDATA[file_get_contents($redirectsFile)]]></code>
+      <code><![CDATA[file_get_contents($redirectsFile)]]></code>
+      <code><![CDATA[unlink($f)]]></code>
+      <code><![CDATA[unlink($f)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($f)]]></code>
+      <code><![CDATA[file_get_contents($f)]]></code>
+      <code><![CDATA[file_get_contents($menuFile)]]></code>
+      <code><![CDATA[file_get_contents($menuFile)]]></code>
+      <code><![CDATA[file_get_contents($redirectsFile)]]></code>
+      <code><![CDATA[file_get_contents($redirectsFile)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Content/Seo.php">
+    <TaintedSSRF>
+      <code><![CDATA[getimagesize($file)]]></code>
+      <code><![CDATA[getimagesize($file)]]></code>
+    </TaintedSSRF>
+    <TaintedUrlComponent>
+      <code><![CDATA[getimagesize($file)]]></code>
+    </TaintedUrlComponent>
+  </file>
+  <file src="src/Content/Site.php">
+    <TaintedFile>
+      <code><![CDATA[$dir . '/*']]></code>
+      <code><![CDATA[$dir . '/*']]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Content/Workspace.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($f)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($this->baseDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->baseDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->upstreamDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->upstreamDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($up)]]></code>
+      <code><![CDATA[file_get_contents($up)]]></code>
+      <code><![CDATA[hash_file('sha256', "$from/$f")]]></code>
+      <code><![CDATA[hash_file('sha256', "$to/$f")]]></code>
+      <code><![CDATA[hash_file('sha256', "$to/$f")]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[scandir($dir)]]></code>
+      <code><![CDATA[scandir($dir)]]></code>
+      <code><![CDATA[scandir($dir)]]></code>
+      <code><![CDATA[unlink("$root/$path")]]></code>
+      <code><![CDATA[unlink("$target/$path")]]></code>
+      <code><![CDATA[unlink("$target/$path")]]></code>
+      <code><![CDATA[unlink($base)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($f)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($this->baseDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->baseDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->siteDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->upstreamDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($this->upstreamDir() . "/$path")]]></code>
+      <code><![CDATA[file_get_contents($up)]]></code>
+      <code><![CDATA[file_get_contents($up)]]></code>
+      <code><![CDATA[getimagesize($file)]]></code>
+      <code><![CDATA[getimagesize($file)]]></code>
+      <code><![CDATA[hash_file('sha256', "$from/$f")]]></code>
+      <code><![CDATA[hash_file('sha256', "$to/$f")]]></code>
+      <code><![CDATA[hash_file('sha256', "$to/$f")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Http/CurlHttpClient.php">
+    <TaintedFile>
+      <code><![CDATA[curl_init($url)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[curl_init($url)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Http/Response.php">
+    <TaintedHeader>
+      <code><![CDATA[header("$k: " . str_replace(["\r", "\n"], '', (string) $v), strcasecmp($k, 'Set-Cookie') !== 0)]]></code>
+      <code><![CDATA[header("$k: " . str_replace(["\r", "\n"], '', (string) $v), strcasecmp($k, 'Set-Cookie') !== 0)]]></code>
+      <code><![CDATA[header("$k: " . str_replace(["\r", "\n"], '', (string) $v), strcasecmp($k, 'Set-Cookie') !== 0)]]></code>
+    </TaintedHeader>
+    <TaintedHtml>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="src/Plugin/Deprecations.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Plugin/Manager.php">
+    <TaintedFile>
+      <code><![CDATA[open]]></code>
+      <code><![CDATA[unlink($zip)]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Plugin/Package.php">
+    <TaintedFile>
+      <code><![CDATA[open]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Setup/Deployer.php">
+    <TaintedFile>
+      <code><![CDATA[sha1_file("$site/$rel")]]></code>
+      <code><![CDATA[sha1_file("$site/$rel")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[sha1_file("$site/$rel")]]></code>
+      <code><![CDATA[sha1_file("$site/$rel")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Setup/DesignImport.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[sha1_file("$from/$rel")]]></code>
+      <code><![CDATA[sha1_file($live)]]></code>
+      <code><![CDATA[sha1_file($live)]]></code>
+      <code><![CDATA[unlink("$dir/$rel")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[sha1_file("$from/$rel")]]></code>
+      <code><![CDATA[sha1_file($live)]]></code>
+      <code><![CDATA[sha1_file($live)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Setup/InstallerApp.php">
+    <TaintedExtract>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+      <code><![CDATA[$__vars]]></code>
+    </TaintedExtract>
+  </file>
+  <file src="src/Setup/Release.php">
+    <TaintedFile>
+      <code><![CDATA[open]]></code>
+      <code><![CDATA[open]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Setup/ThemeLibrary.php">
+    <TaintedFile>
+      <code><![CDATA[addFile]]></code>
+      <code><![CDATA[addFile]]></code>
+    </TaintedFile>
+  </file>
+  <file src="src/Support/FileHashes.php">
+    <TaintedFile>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+      <code><![CDATA[hash_file('sha256', $path)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Support/Fs.php">
+    <TaintedFile>
+      <code><![CDATA[chmod($tmp, $mode & 0777)]]></code>
+      <code><![CDATA[chmod($tmp, $mode & 0777)]]></code>
+      <code><![CDATA[chmod($tmp, $mode & 0777)]]></code>
+      <code><![CDATA[chmod($tmp, $mode & 0777)]]></code>
+      <code><![CDATA[chmod($tmp, $mode & 0777)]]></code>
+      <code><![CDATA[chmod($tmp, $mode & 0777)]]></code>
+      <code><![CDATA[chmod($tmp, $mode & 0777)]]></code>
+      <code><![CDATA[chmod($tmp, $mode & 0777)]]></code>
+      <code><![CDATA[copy($from, $tmp)]]></code>
+      <code><![CDATA[copy($from, $tmp)]]></code>
+      <code><![CDATA[copy($from, $tmp)]]></code>
+      <code><![CDATA[copy($from, $tmp)]]></code>
+      <code><![CDATA[copy($from, $to)]]></code>
+      <code><![CDATA[copy($from, $to)]]></code>
+      <code><![CDATA[copy($from, $to)]]></code>
+      <code><![CDATA[copy($from, $to)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
+      <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
+      <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
+      <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
+      <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
+      <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
+      <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
+      <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
+      <code><![CDATA[link($from, $to)]]></code>
+      <code><![CDATA[link($from, $to)]]></code>
+      <code><![CDATA[link($from, $to)]]></code>
+      <code><![CDATA[link($from, $to)]]></code>
+      <code><![CDATA[mkdir($dir, 0775, true)]]></code>
+      <code><![CDATA[mkdir($dir, 0775, true)]]></code>
+      <code><![CDATA[mkdir($dir, 0775, true)]]></code>
+      <code><![CDATA[mkdir($dir, 0775, true)]]></code>
+      <code><![CDATA[mkdir($dir, 0775, true)]]></code>
+      <code><![CDATA[mkdir($dir, 0775, true)]]></code>
+      <code><![CDATA[mkdir($dir, 0775, true)]]></code>
+      <code><![CDATA[mkdir($dir, 0775, true)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rename($from, $to)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[unlink($from)]]></code>
+      <code><![CDATA[unlink($from)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+      <code><![CDATA[unlink($tmp)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[copy($from, $tmp)]]></code>
+      <code><![CDATA[copy($from, $tmp)]]></code>
+      <code><![CDATA[copy($from, $to)]]></code>
+      <code><![CDATA[copy($from, $to)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="src/Support/Git.php">
+    <TaintedShell>
+      <code><![CDATA[['git', '-C', $this->root, ...$args]]]></code>
+      <code><![CDATA[['git', '-C', $this->root, ...$args]]]></code>
+    </TaintedShell>
+  </file>
+  <file src="src/View.php">
+    <TaintedFile>
+      <code><![CDATA[md5_file($file)]]></code>
+      <code><![CDATA[md5_file($file)]]></code>
+    </TaintedFile>
+    <TaintedInclude>
+      <code><![CDATA[$__file]]></code>
+      <code><![CDATA[$__file]]></code>
+      <code><![CDATA[$__file]]></code>
+    </TaintedInclude>
+    <TaintedSSRF>
+      <code><![CDATA[md5_file($file)]]></code>
+      <code><![CDATA[md5_file($file)]]></code>
+    </TaintedSSRF>
+    <TaintedUrlScheme>
+      <code><![CDATA[Html::escape($src)]]></code>
+      <code><![CDATA[Html::escape($this->assetUrl($v['src']))]]></code>
+    </TaintedUrlScheme>
+  </file>
+</files>

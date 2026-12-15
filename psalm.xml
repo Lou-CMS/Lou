@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<psalm
+    errorLevel="8"
+    resolveFromConfigFile="true"
+    findUnusedCode="false"
+    findUnusedBaselineEntry="false"
+    findUnusedIssueHandlerSuppression="false"
+    ensureOverrideAttribute="false"
+    autoloader="src/autoload.php"
+    errorBaseline="psalm-baseline.xml"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+>
+    <!--
+      Psalm runs here for taint analysis only: it follows data from requests, uploads, exceptions and other outside
+      sources to the places where it could do harm (HTML output, file paths, include, shell, headers, URLs).
+      Run: php psalm.phar (with the taint-analysis option), as .github/workflows/security.yml does.
+      Plain type checking is off (errorLevel 8, the type issues below are suppressed), so the report holds
+      security findings only. Findings that were checked and are not bugs live in psalm-baseline.xml.
+      The lou CLI is left out: its arguments come from whoever runs it on the server.
+    -->
+    <projectFiles>
+        <directory name="src"/>
+        <directory name="plugins"/>
+        <directory name="stubs"/>
+        <directory name="site"/>
+        <ignoreFiles>
+            <directory name="plugins/*/tests"/>
+        </ignoreFiles>
+    </projectFiles>
+    <globals>
+        <var name="__LOU_ROOT__" type="string"/>
+    </globals>
+    <issueHandlers>
+        <!-- views get their variables from extract(): not something Psalm can follow -->
+        <UndefinedGlobalVariable errorLevel="suppress"/>
+        <UndefinedVariable errorLevel="suppress"/>
+        <UndefinedConstant errorLevel="suppress"/>
+        <UndefinedClass errorLevel="suppress"/>
+        <TooFewArguments errorLevel="suppress"/>
+        <NoValue errorLevel="suppress"/>
+        <EmptyArrayAccess errorLevel="suppress"/>
+        <LoopInvalidation errorLevel="suppress"/>
+        <MissingOverrideAttribute errorLevel="suppress"/>
+        <!-- views call the helpers they get from extract() ($e, $t, ...), which Psalm can only see as "some callable" -->
+        <TaintedCallable>
+            <errorLevel type="suppress">
+                <directory name="src/Admin/views"/>
+                <directory name="plugins/*/views"/>
+            </errorLevel>
+        </TaintedCallable>
+    </issueHandlers>
+</psalm>
