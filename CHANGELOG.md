@@ -3,6 +3,19 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## 0.11.4
+
+No change in how Lou behaves; this release adds security checks around it.
+
+### Changed
+
+- **Security checks on every change.** Each pull request now also runs Psalm taint analysis (looks for paths from
+  request data to HTML, SQL, shell or file calls without escaping) and zizmor (checks the GitHub workflows), and
+  the main branch only accepts changes that pass them. The workflows pin their actions to exact versions, which
+  Dependabot keeps up to date, and a weekly check watches the bundled PHPMailer for security advisories.
+- **How to report a security problem.** `SECURITY.md` explains how to report one privately (through GitHub's
+  "Report a vulnerability"), which versions get fixes (the latest release) and what is in scope.
+
 ## 0.11.3
 
 ### Changed
