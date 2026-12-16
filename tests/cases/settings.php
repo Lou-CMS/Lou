@@ -96,3 +96,38 @@ test('settings: parallel changes from several processes all survive', function (
     }
     check($s['base_url'] === 'https://example.com', 'untouched key kept');
 });
+
+test('settings: site/config.php can\'t set server settings, including ones added later', function () {
+    $root = install();
+    check(App::serverOnly() !== [] && array_intersect(App::serverOnly(), App::SITE_ALLOWED) === [], 'server-only and site-allowed keys are apart');
+    foreach (['problems', 'admin_bar', 'indexnow', 'mcp', 'csp', 'admin_slug'] as $k) {
+        check(in_array($k, App::serverOnly(), true), "$k is server-only");
+    }
+    $site = require "$root/site/config.php";
+    $marker = ['set-by' => 'site/config.php'];
+    foreach (App::serverOnly() as $k) {
+        $site[$k] = $marker;
+    }
+    Fs::write("$root/site/config.php", '<?php return ' . var_export($site, true) . ";\n");
+    $app = new App($root);
+    foreach (App::serverOnly() as $k) {
+        check(($app->config[$k] ?? null) !== $marker, "$k from site/config.php is ignored");
+    }
+    check(\Lou\Problems\Reporter::settings($app)['email'] === '', 'problem reports stay off');
+
+    // the server's own value still applies
+    Settings::put($app, 'problems', ['email' => 'dev@example.com', 'assistant' => true]);
+    check(\Lou\Problems\Reporter::settings(new App($root))['email'] === 'dev@example.com', 'var/settings.json sets it');
+});
+
+test('settings: base_url, mail and admin_language may still come from site/config.php', function () {
+    $root = install();
+    $site = require "$root/site/config.php";
+    $site['base_url'] = 'https://site.example';
+    $site['admin_language'] = 'hu';
+    Fs::write("$root/site/config.php", '<?php return ' . var_export($site, true) . ";\n");
+    $app = new App($root);
+    check($app->config['base_url'] === 'https://site.example', 'base_url kept');
+    check($app->config['admin_language'] === 'hu', 'admin_language kept');
+    check(is_array($app->config['mail'] ?? null), 'mail kept');
+});

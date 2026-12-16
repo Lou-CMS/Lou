@@ -1057,6 +1057,13 @@ file, never half of one, and an existing file keeps its permissions.
 changes and writes it; when the rebuild that follows a change fails, only the
 keys that change touched are put back.
 
+Server settings (`App::SETTINGS`) are ignored in `site/config.php`, except
+the few that Git and CLI installs set there (`App::SITE_ALLOWED`: `base_url`,
+`mail`, `admin_language`, `output_dir`, `output_swap`). A setting added later
+is server-only by default, so site content or a published assistant draft can
+never set it. An assistant writing one of them into `config.php` is refused
+with the key's name.
+
 ## 8. Admin and inline editor
 
 - At the admin's secret address (7; `/_lou/admin.php` without one): log

@@ -3,6 +3,16 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- **Server settings can't come from `site/config.php`.** Only `base_url`, `mail`, `admin_language`, `output_dir`
+  and `output_swap` may still be set there. Every other server setting, including the Site health report address,
+  the admin bar and IndexNow, is read from `var/settings.json` (and `.env.php`) only, and any setting added later is
+  server-only by default. Before, an editor publishing an assistant's draft could set the Site health report address
+  and receive the (redacted) problem log. Assistants writing a server setting into `config.php` are told which key.
+
 ## 0.11.4
 
 No change in how Lou behaves; this release adds security checks around it.
