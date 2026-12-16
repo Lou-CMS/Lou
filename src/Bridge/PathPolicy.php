@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lou\Bridge;
 
+use Lou\App;
 use Lou\Build\CustomCode;
 use Lou\Build\CustomCss;
 use Lou\LouException;
@@ -97,6 +98,45 @@ final class PathPolicy
     }
 
     /** Images, fonts and anything uploaded (videos, PDFs, documents…): never shown as text or diffed. */
+    /**
+     * Server settings in a config.php an assistant writes: where and how the build writes (output_dir, output_swap,
+     * keep_builds) and everything App ignores in site/config.php anyway (App::serverOnly()), refused with a clear
+     * message instead of being dropped without a word.
+     * @return list<string>
+     */
+    private static function serverKeys(string $content): array
+    {
+        $keys = array_unique(array_merge(['output_dir', 'output_swap', 'keep_builds'], App::serverOnly()));
+        $found = array_values(array_intersect(self::topLevelKeys($content), $keys));
+        return $found === [] ? [] : ['config.php: ' . implode(', ', $found) . ' are server settings (Admin → Settings, var/settings.json) and can\'t be set here'];
+    }
+
+    /**
+     * The string keys of the array config.php returns, at its top level only, so a form field or a nested option with
+     * the same name as a setting (forms.contact.protection) is not mistaken for one.
+     * @return list<string>
+     */
+    private static function topLevelKeys(string $php): array
+    {
+        $keys = [];
+        $depth = 0;
+        $last = null;
+        foreach (token_get_all($php) as $t) {
+            if (is_array($t) && in_array($t[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            if ($t === '[' || $t === '(') {
+                $depth++;
+            } elseif ($t === ']' || $t === ')') {
+                $depth--;
+            } elseif (is_array($t) && $t[0] === T_DOUBLE_ARROW && $depth === 1 && is_array($last) && $last[0] === T_CONSTANT_ENCAPSED_STRING) {
+                $keys[] = stripcslashes(substr($last[1], 1, -1));
+            }
+            $last = $t;
+        }
+        return array_values(array_unique($keys));
+    }
+
     public static function isBinary(string $path): bool
     {
         return str_starts_with(ltrim($path, '/'), 'assets/uploads/') || in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), self::BINARY_EXT, true);
@@ -120,7 +160,7 @@ final class PathPolicy
                 TemplateGuard::check($content, $path),
                 $path === 'config.php' && !preg_match('/^\s*<\?php\s.*return\s*\[/s', $content) ? ['config.php must return an array'] : [],
                 // where the build writes, and how, belong to the server (installer, var/settings.json), not to a draft
-                $path === 'config.php' && preg_match('/[\'"](output_dir|output_swap|keep_builds)[\'"]/', $content) ? ['config.php: output_dir, output_swap and keep_builds are server settings and can\'t be set here'] : [],
+                $path === 'config.php' ? self::serverKeys($content) : [],
             ),
             'json' => $path === CustomCode::FILE ? CustomCode::check($content) : (json_decode($content) === null && trim($content) !== 'null' ? ["$path: invalid JSON (" . json_last_error_msg() . ')'] : []),
             'svg'  => Html::svgIsSafe($content) ? [] : ["$path: SVGs may not contain scripts, event handlers or entities"],

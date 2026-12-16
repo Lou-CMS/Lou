@@ -111,6 +111,18 @@ test('bridge: a draft config.php can\'t set where or how the build writes', func
     check(\Lou\Bridge\PathPolicy::checkContent('config.php', "<?php return ['name' => 'X', 'languages' => ['en']];\n") === [], 'normal config.php is fine');
 });
 
+test('bridge: a draft config.php can\'t set any server setting, and is told which', function () {
+    foreach (\Lou\App::serverOnly() as $k) {
+        $problems = \Lou\Bridge\PathPolicy::checkContent('config.php', "<?php return ['name' => 'X', '$k' => ['a' => 1]];\n");
+        check($problems !== [] && str_contains(implode(' ', $problems), $k), "$k should be refused by name");
+    }
+    // the same words as values, or a form field called "problems", are fine
+    $ok = "<?php return ['name' => 'X', 'forms' => ['contact' => ['fields' => ['problems' => ['type' => 'textarea']], 'note' => 'mcp']]];\n";
+    check(\Lou\Bridge\PathPolicy::checkContent('config.php', $ok) === [], 'nested keys and values named like a setting are fine');
+    $problems = \Lou\Bridge\PathPolicy::checkContent('config.php', "<?php return array('name' => 'X', \"problems\" => ['email' => 'x@example.com']);\n");
+    check($problems !== [] && str_contains(implode(' ', $problems), 'problems'), 'array() and double quotes too');
+});
+
 test('bridge: path policy keeps writes inside site content, templates and assets', function () {
     foreach (['../src/App.php', '/etc/passwd', '.env.php', 'templates/.htaccess', 'content/../../x', 'árvíz.txt'] as $p) {
         try {

@@ -49,7 +49,11 @@ final class App
         if (!is_array($site)) {
             throw new LouException("site/config.php must return an array");
         }
-        unset($site['endpoint_dir'], $site['admin_slug'], $site['require_2fa'], $site['csp'], $site['permissions'], $site['protection'], $site['admin_host'], $site['cloudflare_access'], $site['mcp']);   // server settings only: site content (or an assistant's draft) can't move the admin, turn off 2FA, the CSP or login protection, or open the assistant bridge
+        // server settings only (App::SETTINGS minus SITE_ALLOWED): site content, or an assistant's draft, can't move the
+        // admin, turn off 2FA, the CSP or login protection, open the assistant bridge or redirect problem reports
+        foreach (self::serverOnly() as $key) {
+            unset($site[$key]);
+        }
         $settings = $this->settings();
         $config = array_replace(self::DEFAULTS, $site, $settings);
         if (isset($settings['mail'])) {
@@ -70,6 +74,18 @@ final class App
      * They belong to this server, not to the site, so they override site/config.php.
      */
     public const SETTINGS = ['base_url', 'mail', 'output_dir', 'output_swap', 'admin_language', 'endpoint_dir', 'admin_slug', 'require_2fa', 'csp', 'permissions', 'indexnow', 'protection', 'admin_host', 'cloudflare_access', 'mcp', 'admin_bar', 'problems'];
+
+    /**
+     * The settings site/config.php may also hold (Git and CLI installs set them there). Every other key of SETTINGS
+     * is for this server only and is ignored in site/config.php, so a setting added later is server-only by default.
+     */
+    public const SITE_ALLOWED = ['base_url', 'mail', 'admin_language', 'output_dir', 'output_swap'];
+
+    /** @return list<string> the settings site/config.php can't set (they come from var/settings.json or .env.php only) */
+    public static function serverOnly(): array
+    {
+        return array_values(array_diff(self::SETTINGS, self::SITE_ALLOWED));
+    }
 
     /** The mail keys the admin may set (mail.transport, mail.from, mail.from_name). */
     public const MAIL_SETTINGS = ['transport', 'from', 'from_name'];
