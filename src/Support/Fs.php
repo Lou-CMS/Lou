@@ -178,7 +178,8 @@ final class Fs
     }
 
     /**
-     * All files under $dir as sorted relative paths (dotfiles included).
+     * All files under $dir as sorted relative paths (dotfiles included), always with / between folders, also on
+     * Windows: the paths go into zip entries, release.json, JSON content and URLs.
      * @return list<string>
      */
     public static function files(string $dir): array
@@ -190,7 +191,7 @@ final class Fs
         $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
         foreach ($it as $f) {
             if ($f->isFile() && !self::isTemp($f->getFilename())) {
-                $out[] = substr($f->getPathname(), strlen($dir) + 1);
+                $out[] = str_replace('\\', '/', substr($f->getPathname(), strlen(rtrim($dir, '/\\')) + 1));
             }
         }
         sort($out);

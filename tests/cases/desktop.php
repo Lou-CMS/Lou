@@ -224,3 +224,12 @@ test('desktop admin: links to the site point to the local copy, not base_url', f
         ->handle(new \Lou\Http\Request('GET', ['r' => 'dashboard'], [], ['host' => '127.0.0.1:49152', 'accept' => 'text/html'], '127.0.0.1'))->body;
     contains($page, 'class="topbar-site" href="http://127.0.0.1:49152/"');
 });
+
+test('Fs::files: relative paths with / between folders, whatever the folder argument ends with', function () {
+    $dir = sys_get_temp_dir() . '/lou-fs-' . bin2hex(random_bytes(4));
+    Fs::write("$dir/a/b/c.txt", 'x');
+    Fs::write("$dir/top.txt", 'y');
+    check(Fs::files($dir) === ['a/b/c.txt', 'top.txt'], 'relative, sorted, / between folders');
+    check(Fs::files("$dir/") === ['a/b/c.txt', 'top.txt'], 'a trailing slash on the folder changes nothing');
+    Fs::removeDir($dir);
+});
