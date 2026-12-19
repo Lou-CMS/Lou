@@ -3,6 +3,13 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- **Windows: plugin admin pages open.** A plugin's page (Forms, Newsletter and others) is a full path to its view,
+  which on Windows starts with a drive letter; the admin took it for one of its own views and failed.
+
 ## 0.12.1
 
 ### Fixed

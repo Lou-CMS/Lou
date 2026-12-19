@@ -1101,7 +1101,8 @@ final class AdminApp
     private function renderView(string $view, array $vars): string
     {
         $e = static fn (mixed $s): string => Html::escape((string) $s);
-        $file = str_starts_with($view, '/') ? $view : __DIR__ . "/views/$view.php";
+        // a plugin's view is a full path, which on Windows starts with a drive letter, not "/"
+        $file = str_ends_with($view, '.php') ? $view : __DIR__ . "/views/$view.php";
         $render = static function (string $__file, array $__vars) use ($e): string {
             extract($__vars, EXTR_SKIP);
             ob_start();

@@ -903,3 +903,20 @@ test('admin css: the full-width buttons on the login screens (log in, two-step c
         check(preg_match('~class="card login"[^>]*>(?:(?!</form>).)*?\n\s*<button class="btn btn-primary"~s', $src) === 1, "$view: the button sits directly in the login card");
     }
 });
+
+test('admin: a plugin view is any full path to a .php file, also one that does not start with / (Windows: C:\\…)', function () {
+    [$admin] = admin_setup();
+    $dir = sys_get_temp_dir() . '/lou-view-' . bin2hex(random_bytes(4));
+    mkdir($dir);
+    file_put_contents("$dir/plugin-view.php", '<p>plugin view <?= $e($who) ?></p>');
+    $cwd = getcwd();
+    chdir($dir);
+    try {
+        $render = (new ReflectionMethod($admin, 'renderView'));
+        // a path relative to here stands in for C:\…\views\x.php: it doesn't start with "/" either
+        check($render->invoke($admin, 'plugin-view.php', ['who' => 'Lou']) === '<p>plugin view Lou</p>', 'the file itself is rendered, not views/<name>.php');
+    } finally {
+        chdir((string) $cwd);
+        Lou\Support\Fs::removeDir($dir);
+    }
+});
