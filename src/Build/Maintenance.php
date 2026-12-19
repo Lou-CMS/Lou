@@ -28,6 +28,9 @@ use Lou\View;
  *   new every time maintenance mode is turned on. maintenance.php hands the cookie out for a signed, short-lived
  *   link from the admin (see pass()), so it works on a separate admin address too. It is the only PHP involved,
  *   and only admins open it.
+ * - People without an account get past it with a bypass link (addLink()): it doesn't expire and works in every
+ *   later maintenance period too, until an admin revokes it. maintenance.php checks it and sets a cookie of its own
+ *   for this period (linkCookie()), so revoking a link also shuts out whoever already opened it.
  * - With an end time the rule also checks %{TIME} (the web server's local time), so it stops matching by itself,
  *   without cron. The admin, the CLI and the next publish then tidy it away (heal()).
  *
@@ -41,6 +44,10 @@ final class Maintenance
     public const RETRY_DEFAULT = 3600;
     /** How long a pass to see the site stays valid (the admin's own session lasts at most this long too). */
     public const PASS_TTL = 43200;
+    /** How long a bypass link's cookie lasts when maintenance mode has no end time (a new period needs the link again). */
+    public const LINK_COOKIE_TTL = 2592000;
+    /** At most this many bypass links (each one is a few bytes in the rewrite rule). */
+    public const MAX_LINKS = 50;
 
     /** Lou's wording, used when the site's strings don't have it. Other languages get the English text. */
     public const DEFAULTS = [
@@ -62,7 +69,7 @@ final class Maintenance
 
     /**
      * What var/maintenance.json says. 'on' is false once the end time has passed (see expired()).
-     * @return array{on: bool, since: int, until: ?int, by: string, messages: array<string, string>, key: string}
+     * @return array{on: bool, since: int, until: ?int, by: string, messages: array<string, string>, key: string, links: list<array{id: string, label: string, by: string, created: int, used: ?int}>}
      */
     public function state(): array
     {
@@ -82,6 +89,7 @@ final class Maintenance
             'by'       => (string) ($d['by'] ?? ''),
             'messages' => $messages,
             'key'      => is_string($d['key'] ?? null) && preg_match('/^[a-f0-9]{32}$/', $d['key']) ? $d['key'] : '',
+            'links'    => self::cleanLinks($d['links'] ?? []),
         ];
     }
 
@@ -130,7 +138,7 @@ final class Maintenance
         Fs::writeJson($this->file(), ['on' => true, 'since' => $keep ? $was['since'] : $this->time(), 'until' => $until,
             'by' => $keep && $was['by'] !== '' ? $was['by'] : $by, 'messages' => $clean,
             // the admins' cookie: a new key each time, so an old cookie never gets past a later maintenance
-            'key' => $keep ? $was['key'] : bin2hex(random_bytes(16))]);
+            'key' => $keep ? $was['key'] : bin2hex(random_bytes(16)), 'links' => $was['links']]);
         $this->writePages(Site::load($this->app), $this->app->outputDir());
         $this->apply();
     }
@@ -138,8 +146,8 @@ final class Maintenance
     public function turnOff(): void
     {
         $was = is_file($this->file()) ? (json_decode((string) file_get_contents($this->file()), true) ?: []) : [];
-        // keep the messages, so turning it on again offers the same text
-        Fs::writeJson($this->file(), ['on' => false, 'messages' => (array) ($was['messages'] ?? [])]);
+        // keep the messages, so turning it on again offers the same text, and the bypass links, which don't expire
+        Fs::writeJson($this->file(), ['on' => false, 'messages' => (array) ($was['messages'] ?? []), 'links' => self::cleanLinks($was['links'] ?? [])]);
         $this->apply();
         Fs::removeDir($this->app->outputDir() . $this->app->endpoint('m'));
     }
@@ -155,7 +163,7 @@ final class Maintenance
         }
         $dir = (string) $this->app->config['endpoint_dir'];
         $conds = "    RewriteCond %{ENV:REDIRECT_STATUS} ^\$\n"
-            . "    RewriteCond %{HTTP_COOKIE} !(^|;\\s*)" . self::COOKIE . "={$state['key']}(;|\$)\n"
+            . "    RewriteCond %{HTTP_COOKIE} !(^|;\\s*)" . self::COOKIE . '=' . $this->cookiePattern() . "(;|\$)\n"
             . ($state['until'] !== null ? '    RewriteCond %{TIME} <' . $this->serverTime($state['until']) . "\n" : '');
         $out = "    # Maintenance mode is on: visitors get the maintenance page (status 503), people signed in to the admin\n"
             . "    # (with the cookie) see the site. Turned on and off in the admin, which rewrites only this part.\n";
@@ -274,7 +282,9 @@ final class Maintenance
         foreach (glob("$base/pass-*") ?: [] as $old) {
             @unlink($old);
         }
-        Fs::write("$base/pass-" . $this->state()['key'], '');
+        foreach ($this->cookies() as $cookie) {
+            Fs::write("$base/pass-$cookie", '');
+        }
         foreach ($site->languages() as $lang) {
             $web = $this->app->endpoint("m/$lang/index.html");
             Fs::write("$base/$lang/index.html", $this->render($site, $lang));
@@ -374,6 +384,145 @@ final class Maintenance
     private function sign(int $exp): string
     {
         return hash_hmac('sha256', "maintenance-pass|$exp", Env::load($this->app)->appKey());
+    }
+
+    // ---------------------------------------------------------------- bypass links for people without an account
+
+    /**
+     * Adds a bypass link: a link to the site that gets past maintenance mode for anyone who opens it, for example a
+     * client checking a bigger change before it goes public. It doesn't expire and keeps working in later
+     * maintenance periods, until it is revoked. Returns its id; linkQuery() makes the link.
+     */
+    public function addLink(string $label, string $by): string
+    {
+        $label = mb_substr(trim((string) preg_replace('/\s+/u', ' ', $label)), 0, 100);
+        if ($label === '') {
+            throw new LouException('Give the link a name, so you know later who has it.');
+        }
+        $d = $this->raw();
+        $links = self::cleanLinks($d['links'] ?? []);
+        if (count($links) >= self::MAX_LINKS) {
+            throw new LouException('There are already ' . self::MAX_LINKS . ' bypass links. Revoke one you no longer need first.');
+        }
+        $id = bin2hex(random_bytes(6));
+        $links[] = ['id' => $id, 'label' => $label, 'by' => $by, 'created' => $this->time(), 'used' => null];
+        $this->saveLinks($d, $links);
+        return $id;
+    }
+
+    /** Revokes a bypass link. Whoever opened it is shut out at once, also during the current period. */
+    public function revokeLink(string $id): bool
+    {
+        $d = $this->raw();
+        $links = self::cleanLinks($d['links'] ?? []);
+        $left = array_values(array_filter($links, fn (array $l): bool => $l['id'] !== $id));
+        if (count($left) === count($links)) {
+            return false;
+        }
+        $this->saveLinks($d, $left);
+        return true;
+    }
+
+    /** The query string of a bypass link for maintenance.php: "link=<id>.<signature>". */
+    public function linkQuery(string $id): string
+    {
+        return 'link=' . $id . '.' . $this->linkSignature($id);
+    }
+
+    /** The id of the bypass link a visitor opened, when it is genuine and not revoked, else null. */
+    public function linkId(string $token): ?string
+    {
+        if (!preg_match('/^([a-f0-9]{12})\.([a-f0-9]{64})$/', $token, $m) || !hash_equals($this->linkSignature($m[1]), $m[2])) {
+            return null;
+        }
+        foreach ($this->state()['links'] as $link) {
+            if ($link['id'] === $m[1]) {
+                return $m[1];
+            }
+        }
+        return null;
+    }
+
+    /** Notes when a bypass link was last opened (shown in the admin). */
+    public function markUsed(string $id): void
+    {
+        $d = $this->raw();
+        $links = self::cleanLinks($d['links'] ?? []);
+        foreach ($links as $i => $link) {
+            if ($link['id'] === $id) {
+                $links[$i]['used'] = $this->time();
+                Fs::writeJson($this->file(), ['links' => $links] + $d);
+            }
+        }
+    }
+
+    /**
+     * The cookie value a bypass link hands out in this maintenance period: derived from the period's key and the
+     * link, so it changes with every period and stops working when the link is revoked.
+     */
+    public function linkCookie(string $id): string
+    {
+        return substr(hash_hmac('sha256', "maintenance-link-cookie|{$this->state()['key']}|$id", Env::load($this->app)->appKey()), 0, 32);
+    }
+
+    /** Every cookie value that gets past maintenance mode now: the admins' key and one per bypass link. */
+    private function cookies(): array
+    {
+        $state = $this->state();
+        if ($state['key'] === '') {
+            return [];
+        }
+        return [$state['key'], ...array_map(fn (array $l): string => $this->linkCookie($l['id']), $state['links'])];
+    }
+
+    /** The cookie values as one alternative for the rewrite rule (all hex, so nothing to escape). */
+    private function cookiePattern(): string
+    {
+        $cookies = $this->cookies();
+        return count($cookies) === 1 ? $cookies[0] : '(' . implode('|', $cookies) . ')';
+    }
+
+    private function linkSignature(string $id): string
+    {
+        return hash_hmac('sha256', "maintenance-link|$id", Env::load($this->app)->appKey());
+    }
+
+    /** @return array<string, mixed> var/maintenance.json as it is */
+    private function raw(): array
+    {
+        $d = is_file($this->file()) ? json_decode((string) file_get_contents($this->file()), true) : null;
+        return is_array($d) ? $d : [];
+    }
+
+    /** Saves the links and, while maintenance mode is on, lets in exactly those links' cookies at once. */
+    private function saveLinks(array $d, array $links): void
+    {
+        Fs::writeJson($this->file(), ['links' => $links] + $d);
+        if ($this->isOn()) {
+            $base = $this->app->outputDir() . $this->app->endpoint('m');
+            if (is_dir($base)) {
+                foreach (glob("$base/pass-*") ?: [] as $old) {
+                    @unlink($old);
+                }
+                foreach ($this->cookies() as $cookie) {
+                    Fs::write("$base/pass-$cookie", '');
+                }
+            }
+            $this->apply();
+        }
+    }
+
+    /** @return list<array{id: string, label: string, by: string, created: int, used: ?int}> */
+    private static function cleanLinks(mixed $links): array
+    {
+        $out = [];
+        foreach (is_array($links) ? $links : [] as $l) {
+            if (is_array($l) && is_string($l['id'] ?? null) && preg_match('/^[a-f0-9]{12}$/', $l['id'])) {
+                $out[] = ['id' => $l['id'], 'label' => (string) ($l['label'] ?? ''), 'by' => (string) ($l['by'] ?? ''),
+                    'created' => (int) ($l['created'] ?? 0), 'used' => isset($l['used']) && is_int($l['used']) ? $l['used'] : null];
+            }
+        }
+        return $out;
     }
 
     private function time(): int

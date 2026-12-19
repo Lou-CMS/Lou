@@ -1,7 +1,9 @@
 <?php
 /** @var callable $e */
 /** @var Lou\Admin\I18n $t */
-/** @var array{on: bool, since: int, until: ?int, by: string, messages: array<string, string>} $state */
+/** @var array{on: bool, since: int, until: ?int, by: string, messages: array<string, string>, links: list<array{id: string, label: string, by: string, created: int, used: ?int}>} $state */
+/** @var string $linkBase the address of maintenance.php, up to and with the "?" */
+/** @var callable(string): string $linkQuery */
 use Lou\Admin\CopyField;
 
 $on = $state['on'];
@@ -58,8 +60,37 @@ $length = static fn (int $min): string => match (true) {
     <p><button class="btn <?= $on ? '' : 'btn-primary' ?>" type="submit"><?= $on ? $t('Save') : $t('Turn on maintenance mode') ?></button></p>
   </form>
 
+  <h3><?= $t('Bypass links') ?></h3>
+  <p class="muted"><?= $t('For people without an account, such as a client checking a change before visitors see it. Whoever opens one sees the site while it is down. These links don’t expire and work every time maintenance mode is on, until you revoke them.') ?></p>
+<?php if ($state['links']): ?>
+  <table class="table list">
+    <thead><tr><th><?= $t('Name') ?></th><th><?= $t('Link') ?></th><th><?= $t('Last opened') ?></th><th><span class="sr"><?= $t('Actions') ?></span></th></tr></thead>
+    <tbody>
+    <?php foreach ($state['links'] as $link): ?>
+      <tr><td><?= $e($link['label']) ?> <small class="muted"><?= $t('by {name}', ['name' => $link['by']]) ?></small></td>
+        <td><?= CopyField::value('maint-link-' . $link['id'], $linkBase . $linkQuery($link['id']), $t('Bypass link for {name}', ['name' => $link['label']]), $t('Copy')) ?></td>
+        <td><?= $link['used'] ? $time($link['used']) : $t('Never') ?></td>
+        <td class="cell-actions"><form method="post" action="<?= $self ?>?r=maintenance" class="inline" data-confirm="<?= $t('Revoke this link? Anyone who has it can no longer get past maintenance mode.') ?>">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <input type="hidden" name="action" value="revoke-link">
+          <input type="hidden" name="link" value="<?= $e($link['id']) ?>">
+          <button class="btn btn-danger" type="submit"><?= $t('Revoke') ?></button></form></td></tr>
+    <?php endforeach ?>
+    </tbody>
+  </table>
+<?php endif ?>
+  <form method="post" action="<?= $self ?>?r=maintenance" class="stack">
+    <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+    <input type="hidden" name="action" value="add-link">
+    <label><?= $t('Who is it for?') ?>
+      <input type="text" name="label" maxlength="100" required placeholder="<?= $t('For example: Example Ltd., marketing team') ?>">
+    </label>
+    <p><button class="btn" type="submit"><?= $t('Create a bypass link') ?></button></p>
+  </form>
+
   <details class="fold fold-small"<?= !empty($server) ? ' open' : '' ?>><summary><?= $t('Technical details') ?></summary>
     <p class="muted"><?= $t('Visitors and search engines get a static page with status 503 (temporarily unavailable) and a Retry-After header, so search engines keep the pages and come back later. No PHP runs for them. Assets, the admin, previews and form submissions keep working. People signed in to the admin get a cookie for this site address through the site link in the top bar, which lets them past it.') ?></p>
+    <p class="muted"><?= $t('A bypass link opens <code>maintenance.php</code>, which checks its signature and hands out a cookie of its own for this maintenance period. Revoking the link takes that cookie off the rule at once. A new maintenance period needs the link opened again.') ?></p>
     <p class="muted"><?= $t('On Apache and LiteSpeed it switches a rewrite rule in the web root’s <code>.htaccess</code> (needs mod_rewrite), so it needs no publish. The end time is part of that rule. The state is kept in <code>var/maintenance.json</code>. From the command line: <code>php lou maintenance on</code> and <code>off</code>.') ?></p>
     <p class="muted"><?= $t('nginx and Caddy don’t read <code>.htaccess</code>. Add these lines to the server’s configuration once; after that the switch works without a reload. They don’t check the end time: the admin or <code>php lou maintenance</code> (for example from cron) turns it off after that time.') ?></p>
     <h4>nginx</h4>

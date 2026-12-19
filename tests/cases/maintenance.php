@@ -236,3 +236,68 @@ test('maintenance: under open_basedir /etc/localtime is not looked at, so PHP lo
         . ' -r ' . escapeshellarg($script) . ' 2>&1');
     check($out === 'no', 'child output: ' . $out);
 });
+
+test('maintenance: bypass links don\'t expire, get their own cookie per period, and revoking shuts them out at once', function () {
+    $app = maint_setup();
+    $now = time();
+    $m = new Maintenance($app, $now);
+    $id = $m->addLink('  Example   Ltd. ', 'bence');
+    check($m->state()['links'][0]['label'] === 'Example Ltd.' && $m->state()['links'][0]['used'] === null, 'stored, tidied');
+    $token = substr($m->linkQuery($id), strlen('link='));
+    // while the site is up the link just goes home, and notes that it was opened
+    $ep = new MaintenanceEndpoint($app, $now);
+    $r = $ep->handle(['link' => $token], true);
+    check($r->status === 303 && !isset($r->headers['Set-Cookie']), 'no cookie while off');
+    check($m->state()['links'][0]['used'] === $now, 'last opened noted');
+    $m->turnOn('bence', null);
+    $key = $m->state()['key'];
+    $cookie = $m->linkCookie($id);
+    check($cookie !== $key && (bool) preg_match('/^[a-f0-9]{32}$/', $cookie), 'its own cookie value');
+    contains(maint_htaccess($app), "pass=($key|$cookie)(;|$)", 'the rule lets the admins and the link in');
+    check(is_file($app->outputDir() . "/_lou/m/pass-$cookie"), 'file for nginx and Caddy');
+    // a year later it still works: the link has no expiry
+    $later = new MaintenanceEndpoint($app, $now + 365 * 86400);
+    $r = $later->handle(['link' => $token], true);
+    contains((string) $r->headers['Set-Cookie'], "pass=$cookie; Expires=" . gmdate('D, d M Y H:i:s', $now + 365 * 86400 + Maintenance::LINK_COOKIE_TTL) . ' GMT');
+    // forged, made-up or tampered links get nothing
+    foreach ([str_repeat('a', 12) . '.' . str_repeat('b', 64), $id . '.' . str_repeat('0', 64), 'junk', $token . 'x'] as $bad) {
+        check(!isset($ep->handle(['link' => $bad], true)->headers['Set-Cookie']), "no cookie for '$bad'");
+    }
+    // with an end time the cookie runs out with it
+    $m->turnOn('bence', $now + 900);
+    contains((string) $ep->handle(['link' => $token], true)->headers['Set-Cookie'], 'Expires=' . gmdate('D, d M Y H:i:s', $now + 900) . ' GMT');
+    // a new period: a new cookie, the link still works
+    $m->turnOff();
+    check(count($m->state()['links']) === 1, 'links kept while off');
+    $m->turnOn('bence', null);
+    check($m->linkCookie($id) !== $cookie, 'new value each period');
+    contains((string) $ep->handle(['link' => $token], true)->headers['Set-Cookie'], 'pass=' . $m->linkCookie($id) . ';');
+    $cookie = $m->linkCookie($id);
+    // revoking takes it off the rule and the files at once, and the link stops working
+    check($m->revokeLink($id) && !$m->revokeLink($id), 'revoked once');
+    check(!str_contains(maint_htaccess($app), $cookie), 'off the rule');
+    contains(maint_htaccess($app), 'pass=' . $m->state()['key'] . '(;|$)', 'admins still get in');
+    check(!is_file($app->outputDir() . "/_lou/m/pass-$cookie") && is_file($app->outputDir() . '/_lou/m/pass-' . $m->state()['key']), 'files follow');
+    check(!isset($ep->handle(['link' => $token], true)->headers['Set-Cookie']), 'revoked link gets nothing');
+    try {
+        $m->addLink('  ', 'bence');
+        check(false, 'a name is needed');
+    } catch (Lou\LouException) {
+    }
+});
+
+test('maintenance: admins make and revoke bypass links on the admin page, editors can\'t', function () {
+    [$admin, , $app, $db] = admin_setup();
+    $html = ['headers' => ['accept' => 'text/html']];
+    check($admin->handle(admin_req('POST', 'maintenance', ['action' => 'add-link', 'label' => 'Example <Ltd.>'], $html))->status === 303, 'created');
+    $link = (new Maintenance($app))->state()['links'][0];
+    $page = $admin->handle(admin_req('GET', 'maintenance', [], $html))->body;
+    contains($page, 'Example &lt;Ltd.&gt;', 'name escaped');
+    contains($page, '/_lou/maintenance.php?' . (new Maintenance($app))->linkQuery($link['id']), 'the link to copy');
+    contains($admin->handle(admin_req('POST', 'maintenance', ['action' => 'add-link', 'label' => ''], $html))->body, 'Give the link a name');
+    $editor = new Lou\Admin\AdminApp($app, $db, new Lou\Admin\ArraySession(['user' => 'kliens', 'sv' => (new \Lou\Admin\Users($app->varDir . '/users.json'))->sessionVersion('kliens'), 'role' => 'editor', 'started' => time(), 'seen' => time(), 'csrf' => 'tok']));
+    check($editor->handle(admin_req('POST', 'maintenance', ['action' => 'revoke-link', 'link' => $link['id']], $html))->status === 403, 'editor cannot revoke');
+    $admin->handle(admin_req('POST', 'maintenance', ['action' => 'revoke-link', 'link' => $link['id']], $html));
+    check((new Maintenance($app))->state()['links'] === [], 'revoked');
+    check(count($db->run("SELECT * FROM audit_log WHERE action = 'maintenance'")->fetchAll()) === 2, 'audited');
+});

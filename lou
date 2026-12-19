@@ -565,8 +565,26 @@ try {
             } elseif ($sub === 'off') {
                 $maintenance->turnOff();
                 (new Database($app->databaseFile()))->audit('cli', 'maintenance', 'off');
+            } elseif ($sub === 'links' || $sub === 'add-link' || $sub === 'revoke-link') {
+                // bypass links for people without an account: they don't expire, only revoking ends them
+                if ($sub === 'add-link') {
+                    $id = $maintenance->addLink(is_string($opt['label'] ?? null) ? $opt['label'] : '', 'cli');
+                    (new Database($app->databaseFile()))->audit('cli', 'maintenance', 'bypass link added: ' . $id);
+                } elseif ($sub === 'revoke-link') {
+                    if (!$maintenance->revokeLink((string) ($pos[2] ?? ''))) {
+                        throw new LouException('No bypass link with that id. See php lou maintenance links');
+                    }
+                    (new Database($app->databaseFile()))->audit('cli', 'maintenance', 'bypass link revoked: ' . $pos[2]);
+                }
+                $url = $app->siteUrl() . $app->endpoint('maintenance.php') . '?';
+                foreach ($maintenance->state()['links'] as $link) {
+                    echo $link['id'] . '  ' . $link['label'] . ($link['used'] ? '  (last opened ' . date('Y-m-d H:i', $link['used']) . ')' : '')
+                        . "\n    " . $url . $maintenance->linkQuery($link['id']) . "\n";
+                }
+                echo $maintenance->state()['links'] ? '' : "No bypass links\n";
+                break;
             } elseif ($sub !== 'show') {
-                throw new LouException('Usage: php lou maintenance show|on|off [--minutes=N] [--message=TEXT]');
+                throw new LouException('Usage: php lou maintenance show|on|off [--minutes=N] [--message=TEXT] | links | add-link --label=NAME | revoke-link ID');
             }
             $maintenance->heal();
             $state = $maintenance->state();
@@ -679,6 +697,9 @@ try {
               maintenance show|on|off [--minutes=N] [--message=TEXT]
                                               Maintenance mode: visitors get a 503 page, signed-in admins still
                                               see the site. --minutes: it ends by itself after that long
+              maintenance links|add-link --label=NAME|revoke-link ID
+                                              Bypass links that let people without an account see the site
+                                              while it is down. They don't expire; revoke them when done
               check                           Check PHP version, extensions, folders and config for this install
               deploy [DIR] [--site=DIR] [--no-build] [--pull]
                                               Copy the code from this checkout into an install, seed site/ on the

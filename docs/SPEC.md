@@ -1849,6 +1849,18 @@ PHP runs for them.
   `__Host-` prefix because nginx can't name it) and goes home. That stub is
   the only PHP involved, and only admins open it. Previews, forms and the
   admin are in the endpoint folder and are not affected.
+- **Bypass links** (Admin → Maintenance mode, admins only; `php lou maintenance
+  links|add-link --label=…|revoke-link ID`): named links for people without an
+  account, such as a client checking a change. They don't expire and work in
+  every later maintenance period, until revoked. The link is
+  `maintenance.php?link=<id>.<HMAC of the id with the app key>`; only the id,
+  name, creator and last use are stored (`links` in `var/maintenance.json`, kept
+  when maintenance mode is off). While it is on, the stub sets the `pass`
+  cookie to a value derived from the period's key and the link id (HMAC), and
+  the rewrite rule (and the `m/pass-<value>` files for nginx and Caddy) lets in
+  the admins' key plus one value per link. So revoking a link shuts out whoever
+  already opened it at once, and a new period needs the link opened again. The
+  cookie lasts until the end time, or 30 days without one. At most 50 links.
 - **Tidying up.** Once the end time has passed, the next admin page, CLI
   call or build turns maintenance mode off for good (`heal()`).
 
