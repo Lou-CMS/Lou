@@ -3,9 +3,9 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.12.0
 
-### Added
+### New
 
 - **Forms can post to an outside form service.** Give a form a `destination` in `site/config.php`, such as
   `['service' => 'formspree', 'id' => 'xyzabcd']`, and it posts straight to Formspree, Basin, Getform,
@@ -18,7 +18,6 @@ text of its GitHub release (`php lou release-notes --version=X`).
   links, email, spam protection), and forms need an outside service. New command for any site:
   `php lou export --out=site.zip` (or an empty folder) writes the live site as plain files with nothing that
   needs PHP, for hosts that only serve files.
-
 - **Maintenance mode bypass links.** Admin → Maintenance mode can now make named links for people without an
   account, such as a client checking a change before visitors see it. They don't expire and work every time
   maintenance mode is on, until an admin revokes them; revoking shuts out whoever already opened the link at once.
@@ -32,6 +31,11 @@ text of its GitHub release (`php lou release-notes --version=X`).
   the admin bar and IndexNow, is read from `var/settings.json` (and `.env.php`) only, and any setting added later is
   server-only by default. Before, an editor publishing an assistant's draft could set the Site health report address
   and receive the (redacted) problem log. Assistants writing a server setting into `config.php` are told which key.
+
+### Upgrading
+
+- If a site sets anything other than `base_url`, `mail`, `admin_language`, `output_dir` or `output_swap` in
+  `site/config.php`, Lou now ignores it: set it again in the admin (it is stored in `var/settings.json`).
 
 ## 0.11.4
 
