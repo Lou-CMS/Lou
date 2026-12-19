@@ -48,6 +48,7 @@ php lou build           # build site/ into public/ (atomic swap)
 php lou user add NAME --role=admin   # create an admin user, then open /_lou/admin.php (in a checkout)
 php lou serve           # build a preview and serve it on http://localhost:8000
 php lou check           # check PHP version, extensions, folders and config
+php lou export --out=site.zip  # the live build as plain static files (no PHP), zip or folder
 php lou update          # update Lou from the latest release (installs from a zip)
 php lou user invite NAME --email=…   # create a user who chooses their own password from a link
 php lou release         # build lou-<version>.zip into dist/

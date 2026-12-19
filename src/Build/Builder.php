@@ -243,22 +243,28 @@ final class Builder
                     (string) file_get_contents($this->app->stubsDir . '/.htaccess')));
                 Fs::copyDir($this->app->stubsDir . '/_lou', $endpoints);
                 SiteIcon::write($this->app, (string) ($state['homeHtml'] ?? ''), $tmp);   // the site's own icon for the admin's tabs
+                $desktop = $this->app->isDesktop();
                 // assistants' endpoints only while Settings → MCP lets them in (McpSwitch writes and deletes them when it changes)
-                $mcpStubs = (new McpSwitch($this->app))->stubs();
+                $mcpStubs = $desktop ? [] : (new McpSwitch($this->app))->stubs();
                 foreach (['mcp', 'oauth'] as $name) {
                     if (!in_array($name, $mcpStubs, true)) {
                         @unlink("$endpoints/$name.php");
                     }
                 }
                 foreach (glob($endpoints . '/*.php') ?: [] as $stub) {
+                    if ($desktop) {
+                        // Lou Desktop: no PHP in the output at all; the app's own local server runs the admin
+                        @unlink($stub);
+                        continue;
+                    }
                     // endpoint stubs require Lou core from outside the web root
                     Fs::write($stub, str_replace('__LOU_ROOT__', var_export($this->app->root, true), (string) file_get_contents($stub)));
                 }
-                $this->pluginFiles($endpoints);
+                $this->pluginFiles($endpoints, !$desktop);
                 (new ErrorPages($site))->write($tmp, ErrorPages::css($this->app));
                 $maintenance = new Maintenance($this->app);
                 $maintenance->heal();
-                if ($maintenance->isOn()) {
+                if ($maintenance->isOn() && !$desktop) {
                     $maintenance->writePages($site, $tmp);   // the maintenance page follows the published design
                 }
                 $this->writeHtaccess($tmp, $site, $rules, $out, $c['code'], $warnings, $embeds->origins());
@@ -527,13 +533,15 @@ final class Builder
     /**
      * The enabled plugins' part of the endpoint folder: a stub per endpoint, their assets, and a rewrite line each in the
      * folder's .htaccess so <name> answers without .php. Disabled plugins get nothing here, so their addresses are 404s.
+     * Without $stubs (Lou Desktop) only the assets.
      */
-    private function pluginFiles(string $endpoints): void
+    private function pluginFiles(string $endpoints, bool $stubs = true): void
     {
         $plugins = Plugins::of($this->app);
         $registry = $plugins->registry();
         $rewrites = [];
-        foreach ($registry->endpoints() as $name => $e) {
+        // Lou Desktop: the plugins' public files only, no endpoints (nothing of Lou runs at visit time)
+        foreach ($stubs ? $registry->endpoints() : [] as $name => $e) {
             if (is_file("$endpoints/$name.php")) {
                 throw new LouException("Plugin {$e['plugin']}'s endpoint '$name' would replace one of Lou's own files");
             }

@@ -669,6 +669,18 @@ Deploy options:
   the client repository and its pinned Lou commit.
 - `php lou check` reports missing PHP pieces (version, extensions, writable
   folders) and config warnings.
+- **Static export:** `php lou export --out=site.zip` (or `--out=DIR`, which
+  must be empty or new) copies the live build without anything that needs
+  PHP, for hosts that serve plain files (`StaticExport`). It drops `.php`
+  files, `.htaccess` (kept with `--htaccess`), previews and the admin's own
+  files, and keeps only those endpoint-folder files the site's pages, CSS and
+  scripts link to (such as `search.js` with the search index). Forms need an
+  outside service on such hosts. Builds first when there is no live build.
+- **Profiles:** `'profile' => 'desktop'` in `.env.php` (default `server`) is
+  for Lou Desktop, which runs Lou on the user's computer and publishes static
+  files. Live builds then write no PHP stubs, no MCP files and no maintenance
+  pages, IndexNow never pings, and only the endpoint's assets are copied.
+  `site/config.php` can't set it (only the install can).
 
 ### 6.1 Renames and redirects
 
