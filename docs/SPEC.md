@@ -2091,7 +2091,7 @@ var/settings.json        "plugins": {"forms": {"enabled": true, "settings": {…
 endpoints (`<endpoint folder>/<name>`, a stub written by live builds that
 checks `var/settings.json` before loading any plugin code, so a stub left
 behind answers 404 once the plugin is off), assets, a template helper object
-(`$v-><id>`), deprecated aliases for old `$v` methods, database migrations
+(`$v-><id>`), database migrations
 (`plugin_schema` table), admin routes (after Lou's own, which they can't
 replace; login, role and CSRF are checked first) with side menu items and
 badges, dashboard lines, a part of the assistants' guide and `describe_site`
@@ -2131,11 +2131,12 @@ for a site. Each feature that becomes a plugin is looked at once
 replace installed official plugins with a newer copy that came with Lou, never
 an older one.
 
-**Deprecations.** `$v->formAttrs()`, `$v->formFields()` and `$v->captcha()`
-still work and call `$v->forms->attrs()`, `->fields()` and `->captcha()`.
-Live builds warn about them, and Site health, Review and Settings → Plugins
-list where they are, with a prompt to paste into an assistant. They will be
-removed in a later version.
+**Removed helpers.** `$v->formAttrs()`, `$v->formFields()` and `$v->captcha()`
+(the form helpers before Forms became a plugin) were removed in Lou 0.13: use
+`$v->forms->attrs()`, `->fields()` and `->captcha()` with the same arguments.
+A build of templates that still call them stops before writing anything and
+names the files, and Site health, Review and Settings → Plugins list where
+they are, with a prompt to paste into an assistant.
 
 **Form uploads** (official plugin `form-uploads`, needs Forms) adds the
 `file` field type: `'cv' => 'file|required|types:pdf,docx|max_kb:5000'`,

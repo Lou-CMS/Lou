@@ -394,22 +394,16 @@ final class View
     }
 
     /**
-     * Deprecated helper names that moved into a plugin ($v->formFields() → $v->forms->fields()). They still work; the
-     * build, Site health and Review point them out (Lou\Plugin\Deprecations).
+     * Unknown helpers. The old form helpers ($v->formFields() → $v->forms->fields()) were removed in Lou 0.13; builds
+     * stop before they get here (Lou\Plugin\Deprecations), this is for templates rendered some other way.
      * @param list<mixed> $args
      */
     public function __call(string $name, array $args): mixed
     {
-        $plugins = Plugins::of($this->site->app);
-        $old = $plugins->registry()->deprecatedHelpers()[$name] ?? null;
-        if ($old === null) {
-            $known = ['formAttrs' => 'forms', 'formFields' => 'forms', 'captcha' => 'forms'];
-            if (isset($known[$name])) {
-                throw new LouException(self::pluginOff($plugins, $known[$name], "\$v->$name()"));
-            }
-            throw new LouException("Unknown template helper \$v->$name()");
+        if (isset(\Lou\Plugin\Deprecations::HELPERS[$name])) {
+            throw new LouException("\$v->$name() was removed in Lou 0.13: use " . \Lou\Plugin\Deprecations::HELPERS[$name] . '() (same arguments)');
         }
-        return $this->__get($old['plugin'])->{$old['method']}(...$args);
+        throw new LouException("Unknown template helper \$v->$name()");
     }
 
     private static function pluginOff(Plugins $plugins, string $id, string $what): string

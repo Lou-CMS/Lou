@@ -84,6 +84,10 @@ final class Builder
         $id = gmdate('Ymd-His') . '-' . bin2hex(random_bytes(3));
         $state = ['id' => $id, 'mode' => $mode, 'live' => $live, 'out' => $out, 'urlPrefix' => $urlPrefix, 'inject' => $inject];
         $this->ctx = null;
+        // $v->formFields() and friends moved to $v->forms->… (Forms plugin) and were removed in 0.13: say where, before writing
+        if (($removed = \Lou\Plugin\Deprecations::error(\Lou\Plugin\Deprecations::find($this->app))) !== null) {
+            throw new LouException($removed);
+        }
         $site = Site::load($this->app, $urlPrefix, $live);
         $warnings = $site->warnings();
 
@@ -111,10 +115,6 @@ final class Builder
         }
         if ($live) {
             array_push($warnings, ...self::legacyFormNames($this->app->siteDir));
-            // $v->formFields() and friends moved to $v->forms->… (Forms plugin): they still work, for now
-            if (($deprecated = \Lou\Plugin\Deprecations::warning(\Lou\Plugin\Deprecations::find($this->app))) !== null) {
-                $warnings[] = $deprecated;
-            }
         }
         $redirectsFile = $this->app->siteDir . '/redirects.json';
         $entries = is_file($redirectsFile) ? Fs::readJson($redirectsFile) : [];

@@ -59,7 +59,7 @@ foreach ($forms as $id => $f) {
         <li><?= $t('<strong>Cloudflare Turnstile:</strong> stronger against advanced bots, usually nothing to click, free. Cloudflare sees who opens the page.') ?></li>
         <li><?= $t('<strong>Google reCAPTCHA v3:</strong> invisible, gives each visitor a score. Google sees who opens the page, which may need a mention in the privacy policy or cookie consent.') ?></li>
       </ul>
-      <p class="muted"><?= $t('All three need JavaScript, so a form with a check can\'t be sent from a browser without it. The site\'s strict security policy already allows Turnstile and reCAPTCHA. Templates show an outside check where they call <code>$v->captcha(\'form id\')</code>.') ?></p>
+      <p class="muted"><?= $t('All three need JavaScript, so a form with a check can\'t be sent from a browser without it. The site\'s strict security policy already allows Turnstile and reCAPTCHA. Templates show an outside check where they call <code>$v->forms->captcha(\'form id\')</code>.') ?></p>
       <label><?= $t('Strength of the built-in check') ?>
         <select name="strength">
           <option value="light"<?= $sel($strength, 'light') ?>><?= $t('Light (fastest for old phones)') ?></option>
