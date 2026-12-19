@@ -7,6 +7,18 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### Added
 
+- **Forms can post to an outside form service.** Give a form a `destination` in `site/config.php`, such as
+  `['service' => 'formspree', 'id' => 'xyzabcd']`, and it posts straight to Formspree, Basin, Getform,
+  Web3Forms, Netlify Forms, a Mailchimp or MailerLite embedded form, or any https address, with that service's
+  own spam field. Lou adds the service to the site's security policy and stores nothing for such a form
+  (Forms 1.3.0). See "Outside form services" in docs/SPEC.md (7).
+- **A desktop profile and static export.** `'profile' => 'desktop'` in `.env.php` is for Lou Desktop, which runs
+  Lou on your own computer and publishes plain files: live builds have no PHP, the admin opens without a login
+  and leaves out what needs a server (users, two-step login, Security, MCP, maintenance mode, updates, shared
+  links, email, spam protection), and forms need an outside service. New command for any site:
+  `php lou export --out=site.zip` (or an empty folder) writes the live site as plain files with nothing that
+  needs PHP, for hosts that only serve files.
+
 - **Maintenance mode bypass links.** Admin → Maintenance mode can now make named links for people without an
   account, such as a client checking a change before visitors see it. They don't expire and work every time
   maintenance mode is on, until an admin revokes them; revoking shuts out whoever already opened the link at once.

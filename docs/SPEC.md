@@ -995,6 +995,25 @@ definition up. Unknown ids are rejected.
   comes with the Newsletter plugin (Mailchimp, MailerLite or a webhook). If an
   action after `store` fails, the submission is kept and marked for retry,
   and the admin shows the failure.
+- **Outside form services:** a form with a `destination` posts straight to
+  a form service instead of Lou (sites with no PHP behind them, such as
+  Lou Desktop's, need this; server sites may use it too):
+  `'destination' => ['service' => 'formspree', 'id' => 'xyzabcd']`.
+  Services: `formspree`, `basin`, `getform` (id from the form's URL),
+  `web3forms` (id = access key; redirects to the `success` page when
+  `base_url` is set), `netlify` (Netlify Forms: `data-netlify`, `form-name`,
+  the `success` page as action), `mailchimp` and `mailerlite` (`url` = the
+  action of the service's embedded form), or any https address
+  (`['url' => 'https://…']`). `$v->forms->attrs()/fields()` then write the
+  service's action, hidden fields and honeypot (`_gotcha`, `botcheck`,
+  Mailchimp's `b_<u>_<id>`), with no token, no built-in check and no
+  `forms.js`; `captcha()` prints nothing. Field names must be the ones the
+  service expects (Mailchimp `EMAIL`, MailerLite `fields[email]`). Live
+  builds add the services' origins to the CSP's `form-action` (plugins add
+  CSP sources with `Registry::csp()`). Lou's endpoint answers such a form
+  id as unknown. In the desktop profile a form without a destination gets
+  the `hidden` attribute and a build warning, because nothing could
+  receive it.
 - **Routing:** an `email` action can pick its recipients from a field, e.g.
   a topic dropdown: `'to_by' => ['field' => 'topic', 'map' => ['job' =>
   'hr@example.com']]`. Values not in the map fall back to `to`. Validate the

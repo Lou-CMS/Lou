@@ -25,7 +25,21 @@ final class FormHelpers
     /** Attributes for the <form> tag: method, action and data hooks for forms.js. */
     public function attrs(string $formId): string
     {
+        $dest = $this->destination($formId);
+        if ($dest !== null) {
+            // an outside service (Destination): a plain post to it, without forms.js
+            $attrs = ' method="post" action="' . Html::escape($dest->action) . '"';
+            foreach ($dest->attrs as $name => $value) {
+                $attrs .= ' ' . $name . '="' . Html::escape($value) . '"';
+            }
+            return $attrs;
+        }
         $attrs = ' method="post" action="' . Html::escape($this->ctx->app->endpoint('submit')) . '" data-form';
+        if (method_exists($this->ctx->app, 'isDesktop') && $this->ctx->app->isDesktop()) {   // Lou 0.12+
+            // Lou Desktop publishes static files: with no PHP behind the site, the form could only fail, so it stays hidden
+            $this->v->site->warn("Form '$formId' is hidden: a site made in Lou Desktop has no server to send it to. Give it a destination (an outside form service) in site/config.php.");
+            $attrs .= ' hidden';
+        }
         // a form with a file field (Form uploads plugin) has to send multipart
         foreach ((array) ($this->ctx->app->config['forms'][$formId]['fields'] ?? []) as $rules) {
             if (explode('|', (string) $rules)[0] === 'file') {
@@ -48,6 +62,16 @@ final class FormHelpers
         if (!isset($this->ctx->app->config['forms'][$formId])) {
             throw new LouException("Template uses unknown form '$formId' (define it under 'forms' in site/config.php)");
         }
+        $dest = $this->destination($formId);
+        if ($dest !== null) {
+            $out = '';
+            foreach ($dest->hidden as $name => $value) {
+                $out .= '<input type="hidden" name="' . Html::escape($name) . '" value="' . Html::escape($value) . '">';
+            }
+            // the service's own honeypot, if it has one: bots fill it in, the service drops those posts
+            return $out . ($dest->honeypot !== null ? '<div hidden><label>Website <input type="text" name="' . Html::escape($dest->honeypot)
+                . '" tabindex="-1" autocomplete="off" value=""></label></div>' : '');
+        }
         $pow = '';
         if ($this->protection()->formCaptcha($formId) === 'builtin') {
             // the built-in spam check needs no widget: forms.js fills this in while the visitor types
@@ -69,7 +93,7 @@ final class FormHelpers
     public function captcha(string $formId): string
     {
         $type = $this->protection()->formCaptcha($formId);
-        if ($type === null || $type === 'builtin') {
+        if ($type === null || $type === 'builtin' || $this->destination($formId) !== null) {
             return '';
         }
         $key = $this->protection()->siteKey($type);
@@ -84,6 +108,23 @@ final class FormHelpers
                 . '<script src="https://www.google.com/recaptcha/api.js?render=' . rawurlencode($key) . '" async defer></script>',
             default     => throw new LouException("Unknown captcha '$type'"),
         };
+    }
+
+    /** The form's outside service (Destination), or null when it posts to Lou. */
+    private function destination(string $formId): ?Destination
+    {
+        $form = $this->ctx->app->config['forms'][$formId] ?? null;
+        if (!is_array($form) || !isset($form['destination'])) {
+            return null;
+        }
+        $page = (string) ($form['success']['page'] ?? '');
+        $success = '';
+        if ($page !== '') {
+            $success = $this->ctx->app->baseUrlConfigured()
+                ? rtrim((string) $this->ctx->app->config['base_url'], '/') . $this->v->site->path($page, $this->v->page->lang)
+                : $this->v->site->path($page, $this->v->page->lang);
+        }
+        return Destination::of($this->ctx->app, $formId, $success);
     }
 
     private function protection(): Protection

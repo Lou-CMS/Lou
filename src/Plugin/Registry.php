@@ -39,6 +39,8 @@ final class Registry
     private array $cli = [];
     /** @var array<string, callable> plugin id => fn(Context): list<string> */
     private array $usage = [];
+    /** @var array<string, callable> plugin id => fn(Context): array<string, list<string>> (CSP directive => sources) */
+    private array $csp = [];
     /** @var array<string, string> extension point => the plugin that offers it */
     private array $points = [];
     /** @var array<string, list<array{plugin: string, value: mixed}>> */
@@ -164,6 +166,15 @@ final class Registry
         $this->describe[$this->id()] = $fn;
     }
 
+    /**
+     * Outside addresses the plugin's pages need in the live site's Content-Security-Policy:
+     * fn(Context): array<string, list<string>>, directive => sources (e.g. Forms: form-action for outside form services).
+     */
+    public function csp(callable $fn): void
+    {
+        $this->csp[$this->id()] = $fn;
+    }
+
     /** A command for `php lou <name>`: fn(Context, list<string> $args): int (the exit code). */
     public function cli(string $name, string $help, callable $run): void
     {
@@ -269,6 +280,12 @@ final class Registry
     public function describers(): array
     {
         return $this->describe;
+    }
+
+    /** @return array<string, callable> plugin id => fn(Context): array<string, list<string>> */
+    public function cspSources(): array
+    {
+        return $this->csp;
     }
 
     /** @return array<string, array{plugin: string, help: string, run: callable}> */
