@@ -43,9 +43,10 @@ final class IndexNow
         return ['enabled' => !empty($s['enabled']) && preg_match(self::KEY_RE, $key) === 1, 'key' => $key];
     }
 
+    /** On in Settings, and not in Lou Desktop: a build on a computer isn't the live site, so nothing is pinged. */
     public function enabled(): bool
     {
-        return $this->settings()['enabled'];
+        return $this->settings()['enabled'] && !$this->app->isDesktop();
     }
 
     public function keyFileName(): string

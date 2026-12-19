@@ -274,6 +274,15 @@ try {
                 $job->step(), $job->percent(), $p['done'], $p['total'], $job->paused() ? ', paused (nobody is watching it): run php lou jobs run to finish it' : '');
             break;
 
+        case 'export':
+            $target = is_string($opt['out'] ?? null) ? $opt['out'] : throw new LouException('Usage: php lou export --out=FILE.zip|DIR [--htaccess]');
+            if (!is_file($app->outputDir() . '/index.html')) {
+                lou_report_build((new Builder($app))->build());
+            }
+            $r = (new Lou\Build\StaticExport($app))->write($app->outputDir(), $target, isset($opt['htaccess']));
+            echo "Exported {$r['files']} files (" . number_format($r['bytes'] / 1048576, 1) . " MB) to $target\n";
+            break;
+
         case 'serve':
             $port = (int) ($opt['port'] ?? 8000);
             $out = $app->varDir . '/serve';
@@ -660,6 +669,10 @@ try {
               build [--preview] [--out=DIR]   Build the site (live by default) and swap it in atomically
               jobs [show|run|cancel]          Show, finish or cancel a publish or rebuild started in the admin
               serve [--port=8000]             Build a preview and serve it with PHP's built-in server
+              export --out=FILE.zip|DIR [--htaccess]
+                                              The live site as plain static files for any web host (no PHP,
+                                              no admin files). Builds first if there is no live build.
+                                              --htaccess keeps the .htaccess files (Apache hosts)
               backup [--out=FILE] [--keep=N] [--password=PW] [--parts=LIST] [--exclude=LIST]
                                               Single-file backup of site/ + database. Parts: content,
                                               media, design, database, history, themes (default: all

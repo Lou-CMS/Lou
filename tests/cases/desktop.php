@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+use Lou\Admin\AdminApp;
+use Lou\Admin\ArraySession;
+use Lou\Admin\Desktop;
+use Lou\Admin\Users;
+use Lou\App;
+use Lou\Build\Builder;
+use Lou\Build\IndexNow;
+use Lou\Build\Maintenance;
+use Lou\Build\StaticExport;
+use Lou\Db\Database;
+use Lou\LouException;
+use Lou\Support\Fs;
+
+/** An install in the Lou Desktop profile ('profile' => 'desktop' in .env.php). */
+function desktop_install(): string
+{
+    $root = install();
+    Fs::write("$root/.env.php", "<?php return ['profile' => 'desktop'];\n");
+    return $root;
+}
+
+/** @return list<string> the names in a zip */
+function zip_names(string $file): array
+{
+    $zip = new ZipArchive();
+    $zip->open($file);
+    $names = [];
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $names[] = (string) $zip->getNameIndex($i);
+    }
+    $zip->close();
+    sort($names);
+    return $names;
+}
+
+test('desktop: the profile is server unless .env.php says desktop; anything else is an error', function () {
+    $root = install();
+    check((new App($root))->profile() === 'server' && !(new App($root))->isDesktop(), 'server by default');
+    check((new App(desktop_install()))->isDesktop(), 'desktop from .env.php');
+    Fs::write("$root/.env.php", "<?php return ['profile' => 'laptop'];\n");
+    try {
+        (new App($root))->profile();
+        throw new RuntimeException('an unknown profile was accepted');
+    } catch (LouException $e) {
+        contains($e->getMessage(), "'server' or 'desktop'");
+    }
+});
+
+test('desktop: site/config.php cannot switch the profile', function () {
+    $root = install();
+    $cfg = file_get_contents("$root/site/config.php");
+    Fs::write("$root/site/config.php", str_replace('return [', "return [\n    'profile' => 'desktop',", $cfg));
+    check(!(new App($root))->isDesktop(), 'a site file must not turn a server install into a desktop one');
+});
+
+test('desktop: a live build has no PHP at all, but keeps the admin and site files', function () {
+    $root = desktop_install();
+    (new Builder(new App($root)))->build();
+    $php = array_filter(Fs::files("$root/public"), fn ($f) => str_ends_with($f, '.php'));
+    check($php === [], 'PHP files in a desktop build: ' . implode(', ', $php));
+    foreach (['index.html', 'en/about-us/index.html', '404.html', '_lou/admin.js', '_lou/admin.css', '_lou/search.js', '_lou/forms.js'] as $f) {
+        check(is_file("$root/public/$f"), "missing public/$f");
+    }
+    // a server build of the same site still has its endpoints
+    $server = install();
+    (new Builder(new App($server)))->build();
+    check(is_file("$server/public/_lou/admin.php") && is_file("$server/public/_lou/submit.php"), 'server build keeps its endpoints');
+});
+
+test('desktop: IndexNow never pings from a computer, even when it is on', function () {
+    $root = desktop_install();
+    Fs::writeJson("$root/var/settings.json", ['indexnow' => ['enabled' => true, 'key' => '0123456789abcdef0123456789abcdef']]);
+    $http = new FakeIndexNowHttp();
+    $r = (new Builder(new App($root), $http))->build();
+    check(!(new IndexNow(new App($root)))->enabled(), 'IndexNow is off on desktop');
+    check($http->requests === [] && $r['indexnow'] === null, 'nothing sent');
+    check(!is_file("$root/public/0123456789abcdef0123456789abcdef.txt"), 'no key file');
+});
+
+test('export: a static zip without PHP, admin files, previews or .htaccess', function () {
+    $root = install();
+    (new Builder(new App($root)))->build();
+    Fs::write("$root/public/_lou/p/abc/index.html", '<p>a preview</p>');
+    $r = (new StaticExport(new App($root)))->write("$root/public", "$root/site-export.zip");
+    $names = zip_names("$root/site-export.zip");
+    check($r['files'] === count($names) && $r['bytes'] > 0, 'reports what it wrote');
+    foreach (['index.html', 'en/about-us/index.html', '404.html', 'en/404.html', 'sitemap.xml', 'robots.txt', 'assets/css/site.css', '_lou/search.js'] as $f) {
+        check(in_array($f, $names, true), "missing $f");
+    }
+    check(array_filter($names, fn ($n) => str_starts_with($n, '_lou/search/') && str_ends_with($n, '.json')) !== [], 'the search index comes along');
+    foreach ($names as $n) {
+        check(!preg_match('/\.php$|(^|\/)\.htaccess$/', $n), "server file exported: $n");
+        check(!preg_match('#^_lou/(admin|editor|rich|viewer|site-icon|p/)#', $n), "admin file exported: $n");
+    }
+});
+
+test('export: .htaccess only when asked (Apache hosts), into an empty folder', function () {
+    $root = install();
+    (new Builder(new App($root)))->build();
+    $export = new StaticExport(new App($root));
+    check(in_array('.htaccess', $export->files("$root/public", true), true), '.htaccess kept with htaccess on');
+    $export->write("$root/public", "$root/out");
+    check(is_file("$root/out/index.html") && !is_file("$root/out/.htaccess") && !is_file("$root/out/_lou/admin.php"), 'folder export');
+    try {
+        $export->write("$root/public", "$root/out");
+        throw new RuntimeException('exported into a folder that is not empty');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'not empty');
+    }
+});
+
+test('export: endpoint files only when the site points to them', function () {
+    $root = install();
+    (new Builder(new App($root)))->build();
+    Fs::write("$root/public/_lou/unused.js", 'x');
+    Fs::write("$root/public/_lou/used.css", 'x');
+    Fs::write("$root/public/en/index.html", file_get_contents("$root/public/en/index.html") . '<link rel="stylesheet" href="/_lou/used.css">');
+    $files = (new StaticExport(new App($root)))->files("$root/public");
+    check(in_array('_lou/used.css', $files, true), 'a file a page names is kept');
+    check(!in_array('_lou/unused.js', $files, true), 'a file nobody names is left out');
+});
+
+test('export: refuses a folder without a build', function () {
+    $root = install();
+    try {
+        (new StaticExport(new App($root)))->write("$root/public", "$root/x.zip");
+        throw new RuntimeException('exported nothing');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'Build the site first');
+    }
+});
+
+/** The desktop admin with an empty session, as Lou Desktop's window first opens it. */
+function desktop_admin(?ArraySession $session = null): array
+{
+    $app = new App(desktop_install());
+    (new Builder($app))->build();
+    $session ??= new ArraySession([]);
+    return [new AdminApp($app, new Database($app->databaseFile()), $session), $session, $app];
+}
+
+test('desktop admin: no login screen, every request is the desktop administrator', function () {
+    [$admin, $session, $app] = desktop_admin();
+    $r = $admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]));
+    check($r->status === 200, 'dashboard opens without logging in, got ' . $r->status);
+    check($session->get('user') === Desktop::USER && $session->get('role') === 'admin', 'signed in as the desktop admin');
+    $users = new Users($app->varDir . '/users.json');
+    check($users->role(Desktop::USER) === 'admin', 'the desktop account was created');
+    check(!str_contains($r->body, 'r=logout') && !str_contains($r->body, 'Signed in as'), 'no log out, no account name');
+    // a POST still needs the CSRF token from the page
+    $csrf = (string) $session->get('csrf');
+    check(strlen($csrf) === 64, 'a CSRF token');
+    $bad = $admin->handle(admin_req('POST', 'settings', ['_csrf' => 'nope']));
+    check($bad->status === 403, 'wrong CSRF token refused, got ' . $bad->status);
+    // days later: no idle or absolute timeout
+    $session->set('seen', time() - 30 * 86400);
+    $session->set('started', time() - 30 * 86400);
+    check($admin->handle(admin_req('GET', 'pages', [], ['headers' => ['accept' => 'text/html']]))->status === 200, 'no timeout');
+    check($session->get('csrf') === $csrf, 'same session (CSRF token kept)');
+});
+
+test('desktop admin: server-only screens answer 404 and are not in the menu', function () {
+    [$admin, $session] = desktop_admin();
+    foreach (['login', 'users', 'security', 'mcp', 'maintenance', 'updates', 'share-links', 'email', 'spam-protection', 'assistants'] as $route) {
+        $r = $admin->handle(admin_req('GET', $route, [], ['headers' => ['accept' => 'text/html']]));
+        check($r->status === 404, "$route is 404, got " . $r->status);
+    }
+    foreach (['logout', 'password', 'maintenance', 'update', 'mcp-switch', 'user-invite', 'share'] as $route) {
+        check($admin->handle(admin_req('POST', $route, ['_csrf' => (string) $session->get('csrf')]))->status === 404, "POST $route is 404");
+    }
+    $page = $admin->handle(admin_req('GET', 'settings', [], ['headers' => ['accept' => 'text/html']]))->body;
+    foreach (['r=users', 'r=security', 'r=mcp', 'r=maintenance', 'r=updates', 'r=share-links', 'r=email', 'r=spam-protection', 'r=admin-bar', 'r=endpoint-dir'] as $link) {
+        check(!str_contains($page, $link), "no $link on the settings page");
+    }
+    foreach (['r=pages', 'r=media', 'r=review', 'r=history', 'r=theme', 'r=backups', 'r=redirects', 'r=code', 'r=plugins', 'r=site-health'] as $link) {
+        check(str_contains($page, $link), "$link is still there");
+    }
+    $profile = $admin->handle(admin_req('GET', 'profile', [], ['headers' => ['accept' => 'text/html']]))->body;
+    check(!str_contains($profile, 'r=password') && !str_contains($profile, 'r=totp-start'), 'no password or two-step login on Profile');
+    $health = $admin->handle(admin_req('GET', 'site-health', [], ['headers' => ['accept' => 'text/html']]))->body;
+    check(!str_contains($health, 'r=health-reporting'), 'no report emails on Site health');
+});
+
+test('desktop admin: the same routes stay on a server install', function () {
+    [$admin] = admin_setup();
+    foreach (['users', 'security', 'mcp', 'maintenance', 'updates'] as $route) {
+        check($admin->handle(admin_req('GET', $route, [], ['headers' => ['accept' => 'text/html']]))->status === 200, "$route on a server");
+    }
+    check(!Desktop::hides(new App(install()), 'users'), 'nothing hidden on a server');
+});
+
+test('desktop admin: only PHP\'s built-in server on this computer may run it, and maintenance mode is refused', function () {
+    check(Desktop::hostAllowed('cli-server', '127.0.0.1') && Desktop::hostAllowed('cli-server', '::1'), 'the app\'s own server');
+    check(!Desktop::hostAllowed('fpm-fcgi', '127.0.0.1'), 'not a web server');
+    check(!Desktop::hostAllowed('cli-server', '192.168.1.20'), 'not from another computer');
+    $app = new App(desktop_install());
+    try {
+        (new Maintenance($app))->turnOn('desktop', null);
+        check(false, 'maintenance should be refused');
+    } catch (LouException $e) {
+        check(str_contains($e->getMessage(), 'not available in Lou Desktop'), $e->getMessage());
+    }
+});

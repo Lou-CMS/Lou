@@ -122,6 +122,10 @@ final class Maintenance
      */
     public function turnOn(string $by, ?int $until, array $messages = []): void
     {
+        if ($this->app->isDesktop()) {
+            // Lou Desktop publishes static files to another host: there is no PHP there to show a maintenance page
+            throw new LouException('Maintenance mode is not available in Lou Desktop.');
+        }
         if ($until !== null && $until <= $this->time()) {
             throw new LouException('The end time has already passed.');
         }

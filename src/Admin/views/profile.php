@@ -86,6 +86,7 @@ $sampleAt = (new DateTimeImmutable('@' . $sample))->setTimezone(new DateTimeZone
   </form>
 </section>
 
+<?php if (empty($desktop)): // Lou Desktop: no login, so no password or two-step login ?>
 <?php require __DIR__ . '/_two-step.php' ?>
 
 <section class="widget settings-section" id="password">
@@ -102,3 +103,4 @@ $sampleAt = (new DateTimeImmutable('@' . $sample))->setTimezone(new DateTimeZone
     <p><button class="btn btn-primary" type="submit"><?= $t('Change password') ?></button></p>
   </form>
 </section>
+<?php endif ?>

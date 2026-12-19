@@ -28,10 +28,11 @@ final class Menu
      *
      * @param list<array<string, mixed>|string> $items as declared in views/_menu.php
      * @param array<string, mixed> $query the request's query values (r is the route)
+     * @param list<string> $hidden routes that don't exist here (Lou Desktop's Desktop::SERVER_ONLY): left out like a higher role's
      * @return list<array<string, mixed>|string> each array gets 'href' (a query string, e.g. "r=backups"),
      *         'current' (this link is the open screen), 'open' (a sub-page of it is), and 'children'
      */
-    public static function build(array $items, string $role, array $query): array
+    public static function build(array $items, string $role, array $query, array $hidden = []): array
     {
         $out = [];
         foreach ($items as $item) {
@@ -39,11 +40,13 @@ final class Menu
                 $out[] = '-';
                 continue;
             }
-            if (!Users::atLeast($role, (string) ($item['role'] ?? 'contributor'))) {
+            $allowed = static fn (array $e): bool => Users::atLeast($role, (string) ($e['role'] ?? 'contributor'));
+            $exists = static fn (array $e): bool => !in_array(self::parse((string) $e['route'])[0], $hidden, true);
+            // a section is left out below when none of its sub-pages is left
+            if (!$allowed($item) || (!isset($item['children']) && !$exists($item))) {
                 continue;
             }
-            $children = array_values(array_filter($item['children'] ?? [],
-                static fn (array $c): bool => Users::atLeast($role, (string) ($c['role'] ?? 'contributor'))));
+            $children = array_values(array_filter($item['children'] ?? [], static fn (array $c): bool => $allowed($c) && $exists($c)));
             if ($children === [] && isset($item['children'])) {
                 continue;
             }

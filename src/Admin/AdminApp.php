@@ -359,6 +359,13 @@ final class AdminApp
         if (($hide = $this->hidden($req, $key)) !== null) {
             return $hide;
         }
+        if ($this->app->isDesktop()) {
+            // Lou Desktop: no login, the one desktop account, and no server-only screens (see Desktop)
+            if ($this->oauthFlow || Desktop::hides($this->app, $route)) {
+                return Response::html(404, 'Not found');
+            }
+            Desktop::signIn($this->session, $this->users(), $this->time());
+        }
         // plugins' pages come after Lou's own routes, which they can't replace (Registry::adminRoute())
         $pluginRoute = array_key_exists($key, self::ROUTES) ? null : $this->plugins()->registry()->route($key);
         if (!array_key_exists($key, self::ROUTES) && $pluginRoute === null) {
@@ -1135,20 +1142,22 @@ final class AdminApp
             // the widest image an upload is kept at: the image hints in admin.js recommend sizes up to it
             'imageMax'    => (int) ($this->app->config['admin']['image_max_width'] ?? 1920),
             // admins: a badge on Updates, and admin.js asks for the daily background check when one is due
-            'updateAvailable' => $this->role() === 'admin' && $this->updater()->available(),
+            'updateAvailable' => $this->role() === 'admin' && !$this->app->isDesktop() && $this->updater()->available(),
             // admins: a badge on Settings → Plugins when the last plugin list has newer versions
             'pluginUpdateCount' => $this->role() === 'admin' && $this->session->get('user') ? $this->pluginUpdateCount() : 0,
             // what enabled plugins add to the side menu (with their badges, e.g. unread submissions)
             'pluginMenu'  => $this->session->get('user') && empty($this->oauthFlow) ? $this->pluginMenu() : [],
             // admins: a badge on Problems with the problems nobody has marked as seen
             'newProblems' => $this->session->get('user') && $this->role() === 'admin' ? $this->newProblems() : 0,
-            'updateCheckDue'  => $this->role() === 'admin' && $this->updater()->autoCheckDue($this->time()),
+            'updateCheckDue'  => $this->role() === 'admin' && !$this->app->isDesktop() && $this->updater()->autoCheckDue($this->time()),
             'flash'       => $this->takeFlash(),
-            'maintenance' => $maintenance = ($this->session->get('user') ? $this->maintenanceBar() : null),
+            'maintenance' => $maintenance = ($this->session->get('user') && !$this->app->isDesktop() ? $this->maintenanceBar() : null),
             'siteLink'    => $this->session->get('user') && !$this->oauthFlow ? $this->siteLink($maintenance) : null,
             'customCode'  => $this->session->get('user') && in_array($view, ['edit', 'review'], true) && $this->customCodeInUse(),
             // the top bar's MCP status: admins always (they can switch it), editors while it is on (they approve connections)
-            'mcpState'    => Users::atLeast($this->role(), 'editor') ? $this->mcp()->state() : null,
+            'mcpState'    => Users::atLeast($this->role(), 'editor') && !$this->app->isDesktop() ? $this->mcp()->state() : null,
+            // Lou Desktop: no login, no server-only screens (Desktop::SERVER_ONLY)
+            'desktop'     => $this->app->isDesktop(),
             // each collection gets its own section in the side menu (views/_menu.php)
             'collectionMenu' => $this->session->get('user') && empty($this->oauthFlow) ? $this->collectionMenu() : [],
         ];

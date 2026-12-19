@@ -20,6 +20,11 @@ final class Endpoint
         \Lou\Problems\ErrorHandler::install($root, 'admin');
         try {
             $app = new App($root);
+            if ($app->isDesktop() && !Desktop::hostAllowed(PHP_SAPI, (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
+                // a desktop admin has no login: only Lou Desktop's own local server may run it (see Desktop)
+                ErrorPages::response($app, 404)->send();
+                return;
+            }
             // also true when the site address is https:// but TLS ends at a proxy or CDN in front of PHP, so the
             // cookie is Secure (and __Host-) there as well. (X-Forwarded-Proto is not trusted: a visitor can send it.)
             $https = (($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off')

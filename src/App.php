@@ -210,6 +210,35 @@ final class App
     /** @var array{0?: string|false|null} cache of envAdminSlug() */
     private array $envSlug = [];
 
+    /** The usual install: a web server runs the admin, forms and MCP endpoints. */
+    public const PROFILE_SERVER = 'server';
+    /**
+     * Lou Desktop: the site is edited on a computer and published as plain static files, so nothing of Lou runs at
+     * visit time. Set with 'profile' => 'desktop' in .env.php, by the desktop app (never by the site).
+     */
+    public const PROFILE_DESKTOP = 'desktop';
+
+    /** 'server' or 'desktop', from 'profile' in .env.php (server when unset). */
+    public function profile(): string
+    {
+        if ($this->profile === null) {
+            $v = Env::readFile($this->envFile())['profile'] ?? self::PROFILE_SERVER;
+            if (!in_array($v, [self::PROFILE_SERVER, self::PROFILE_DESKTOP], true)) {
+                throw new LouException("profile in .env.php must be 'server' or 'desktop', not " . json_encode($v));
+            }
+            $this->profile = $v;
+        }
+        return $this->profile;
+    }
+
+    private ?string $profile = null;
+
+    /** True in Lou Desktop: no server endpoints, no server-only features (see App::PROFILE_DESKTOP). */
+    public function isDesktop(): bool
+    {
+        return $this->profile() === self::PROFILE_DESKTOP;
+    }
+
     /** Web path of the admin: /_app/<secret> when it has a secret address, else /_app/admin.php. */
     public function adminPath(): string
     {
