@@ -205,3 +205,22 @@ test('desktop admin: only PHP\'s built-in server on this computer may run it, an
         check(str_contains($e->getMessage(), 'not available in Lou Desktop'), $e->getMessage());
     }
 });
+
+test('desktop admin: links to the site point to the local copy, not base_url', function () {
+    $root = desktop_install();
+    $cfg = require "$root/site/config.php";
+    $cfg['base_url'] = 'https://www.example-shop.test';
+    file_put_contents("$root/site/config.php", '<?php return ' . var_export($cfg, true) . ';');
+    $app = new App($root);
+    $local = new \Lou\Http\Request('GET', [], [], ['host' => '127.0.0.1:49152'], '127.0.0.1');
+    check($app->siteUrl($local) === 'http://127.0.0.1:49152', 'the local server: ' . $app->siteUrl($local));
+    check($app->siteUrl() === 'https://www.example-shop.test', 'without a request, base_url');
+    Fs::write("$root/.env.php", "<?php return [];\n");
+    check((new App($root))->siteUrl($local) === 'https://www.example-shop.test', 'server installs keep base_url');
+    Fs::write("$root/.env.php", "<?php return ['profile' => 'desktop'];\n");
+    $app = new App($root);
+    (new Builder($app))->build();
+    $page = (new AdminApp($app, new Database($app->databaseFile()), new ArraySession([])))
+        ->handle(new \Lou\Http\Request('GET', ['r' => 'dashboard'], [], ['host' => '127.0.0.1:49152', 'accept' => 'text/html'], '127.0.0.1'))->body;
+    contains($page, 'class="topbar-site" href="http://127.0.0.1:49152/"');
+});
