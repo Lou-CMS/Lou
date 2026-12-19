@@ -19,8 +19,6 @@ final class Registry
     private array $assets = [];
     /** @var array<string, string> plugin id => helper class */
     private array $helpers = [];
-    /** @var array<string, array{plugin: string, method: string}> old $v->method name => the new one under $v-><plugin> */
-    private array $deprecated = [];
     /** @var array<string, array<int, string>> plugin id => [version => SQL] */
     private array $migrations = [];
     /** @var array<string, list<string>> plugin id => tables whose rows are its data */
@@ -96,14 +94,12 @@ final class Registry
     }
 
     /**
-     * Old $v->name() methods that still work but are deprecated: [old name => new method on $v-><plugin id>].
+     * Was: old $v->name() aliases for a plugin's helpers. Lou 0.13 removed them; the method stays, doing nothing, so
+     * plugins that still call it (Forms 1.3.0 and earlier) keep loading.
      * @param array<string, string> $map
      */
     public function deprecatedViewHelpers(array $map): void
     {
-        foreach ($map as $old => $new) {
-            $this->deprecated[(string) $old] = ['plugin' => $this->id(), 'method' => (string) $new];
-        }
     }
 
     /**
@@ -226,12 +222,6 @@ final class Registry
     public function helperClass(string $plugin): ?string
     {
         return $this->helpers[$plugin] ?? null;
-    }
-
-    /** @return array<string, array{plugin: string, method: string}> */
-    public function deprecatedHelpers(): array
-    {
-        return $this->deprecated;
     }
 
     /** @return array<int, string> */

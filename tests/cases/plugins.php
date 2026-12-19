@@ -192,16 +192,24 @@ test('plugins: disabling is refused while the live site uses it; enabling and di
     check(Plugins::of($app)->isActive('forms') && is_file("$root/public/_lou/submit.php"), 'on again and rebuilt');
 });
 
-test('plugins: old form helpers still work, and the build, Site health and Review point them out', function () {
+test('plugins: old form helpers were removed: the build stops and names them, Site health and Review show where', function () {
     $root = install();
+    (new Builder(new App($root)))->build();
+    $before = (string) file_get_contents("$root/public/en/contact/index.html");
     file_put_contents("$root/site/templates/contact.php", str_replace(['$v->forms->attrs(', '$v->forms->fields('], ['$v->formAttrs(', '$v->formFields('], (string) file_get_contents("$root/site/templates/contact.php")));
     $app = new App($root);
     $found = Deprecations::find($app);
     check(count($found) === 2 && $found[0]['file'] === 'templates/contact.php' && $found[0]['new'] === '$v->forms->attrs()', json_encode($found));
     contains(Deprecations::prompt($found), '$v->forms->fields(');
-    $report = (new Builder($app))->build();
-    contains((string) file_get_contents("$root/public/en/contact/index.html"), 'name="_token"');
-    contains(implode("\n", $report['warnings']), 'Deprecated template helpers in templates/contact.php');
+    $error = '';
+    try {
+        (new Builder($app))->build();
+    } catch (\Lou\LouException $e) {
+        $error = $e->getMessage();
+    }
+    contains($error, 'Old form helpers in templates/contact.php');
+    contains($error, '$v->formFields() → $v->forms->fields()');
+    check((string) file_get_contents("$root/public/en/contact/index.html") === $before, 'the live site is left as it was');
     [$admin, , $adminApp] = admin_setup();
     file_put_contents($adminApp->siteDir . '/templates/contact.php', (string) file_get_contents("$root/site/templates/contact.php"));
     foreach (['site-health', 'review', 'plugins'] as $route) {

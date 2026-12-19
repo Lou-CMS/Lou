@@ -280,7 +280,7 @@ test('forms: build wires the endpoint stub, forms.js and form fields', function 
     contains($contact, 'action="/_lou/submit" data-form');
     contains($contact, '<script src="/_lou/forms.js" defer></script>');
 
-    file_put_contents("$root/site/templates/page.php", '<?php $v->layout("layout") ?><?= $v->formFields("missing") ?>');
+    file_put_contents("$root/site/templates/page.php", '<?php $v->layout("layout") ?><?= $v->forms->fields("missing") ?>');
     try {
         (new Builder(new App($root)))->build();
         check(false, 'unknown form should fail the build');
