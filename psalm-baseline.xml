@@ -42,6 +42,30 @@
       <code><![CDATA[echo Csv::submissions($c->db(), $form);]]></code>
     </TaintedTextWithQuotes>
   </file>
+  <file src="plugins/forms/src/DestinationPages.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="plugins/forms/views/destination.php">
+    <TaintedHtml>
+      <code><![CDATA[<?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[<?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+    </TaintedTextWithQuotes>
+  </file>
   <file src="plugins/forms/src/FormProcessor.php">
     <TaintedUrlScheme>
       <code><![CDATA[Html::escape($back)]]></code>
