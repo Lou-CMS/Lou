@@ -229,6 +229,8 @@ trait SettingsRoutes
             'nginx'    => $m->nginx(),
             'server'   => self::serverWithoutHtaccess((string) ($_SERVER['SERVER_SOFTWARE'] ?? '')),
             'caddy'    => $m->caddy(),
+            'linkBase' => $this->app->siteUrl($this->req) . $this->app->endpoint('maintenance.php') . '?',
+            'linkQuery' => $m->linkQuery(...),
         ]);
     }
 
@@ -239,6 +241,25 @@ trait SettingsRoutes
             $m->turnOff();
             $this->db->audit('admin', 'maintenance', 'off', $this->user());
             return $this->done('maintenance', $this->tr('Maintenance mode is off. Visitors see the site again.'));
+        }
+        if ($this->req->input('action') === 'add-link') {
+            // the same checks as addLink(), in the admin's language
+            if (count($m->state()['links']) >= Maintenance::MAX_LINKS) {
+                throw new LouException($this->tr('There are already {n} bypass links. Revoke one you no longer need first.', ['n' => Maintenance::MAX_LINKS]));
+            }
+            if (trim($this->req->input('label')) === '') {
+                throw new LouException($this->tr('Give the link a name, so you know later who has it.'));
+            }
+            $id = $m->addLink($this->req->input('label'), (string) $this->user());
+            $this->db->audit('admin', 'maintenance', 'bypass link added: ' . $id, $this->user());
+            return $this->done('maintenance', $this->tr('Bypass link created. Copy it from the list and send it to whoever needs it.'));
+        }
+        if ($this->req->input('action') === 'revoke-link') {
+            if (!$m->revokeLink($this->req->input('link'))) {
+                throw new LouException($this->tr('That link was already revoked.'));
+            }
+            $this->db->audit('admin', 'maintenance', 'bypass link revoked: ' . $this->req->input('link'), $this->user());
+            return $this->done('maintenance', $this->tr('Link revoked. It no longer gets past maintenance mode.'));
         }
         $was = $m->state();
         $for = $this->req->input('for');

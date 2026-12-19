@@ -5,6 +5,14 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### Added
+
+- **Maintenance mode bypass links.** Admin → Maintenance mode can now make named links for people without an
+  account, such as a client checking a change before visitors see it. They don't expire and work every time
+  maintenance mode is on, until an admin revokes them; revoking shuts out whoever already opened the link at once.
+  The list shows who made each link and when it was last opened. Also from the command line:
+  `php lou maintenance links`, `add-link --label=NAME` and `revoke-link ID`.
+
 ### Fixed
 
 - **Server settings can't come from `site/config.php`.** Only `base_url`, `mail`, `admin_language`, `output_dir`
