@@ -639,6 +639,15 @@ final class Builder
         if ($frames !== []) {
             $base = CustomCode::extendCsp($base, ['frame-src' => $frames]);
         }
+        // what enabled plugins need (Forms: form-action for forms that post to an outside service)
+        $plugins = Plugins::of($this->app);
+        foreach ($plugins->registry()->cspSources() as $id => $fn) {
+            $ctx = $plugins->context($id);
+            $sources = $ctx !== null ? (array) $fn($ctx) : [];
+            if ($sources !== []) {
+                $base = CustomCode::extendCsp($base, $sources, ['form-action', ...CustomCode::DIRECTIVES]);
+            }
+        }
         if (!$code->isEmpty()) {
             $extended = CustomCode::extendCsp($base, $code->sources());
             if ($extended === $base && $code->sources() !== []) {

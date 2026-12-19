@@ -78,6 +78,9 @@ final class FormProcessor
         }
         $formId = $req->input('form');
         $def = $this->app->config['forms'][$formId] ?? null;
+        if (is_array($def) && isset($def['destination'])) {
+            $def = null;   // it posts to an outside service (Destination): Lou takes nothing for it, as for an unknown form
+        }
         // too big for this form, or bigger than PHP's post_max_size (then PHP dropped the whole post, even the form id)
         if ($req->contentLength > self::MAX_BODY + (is_array($def) ? $this->extraBytes($def) : 0)) {
             $lang = in_array($req->input('lang'), $this->app->config['languages'], true) ? $req->input('lang') : $this->app->config['default_language'];
@@ -300,7 +303,7 @@ final class FormProcessor
 
     private function issueToken(string $formId): Response
     {
-        if (!isset($this->app->config['forms'][$formId])) {
+        if (!isset($this->app->config['forms'][$formId]) || isset($this->app->config['forms'][$formId]['destination'])) {
             return Response::json(404, ['ok' => false]);
         }
         $out = ['token' => (new Token($this->integrations->env->appKey()))->create($formId, $this->time())];

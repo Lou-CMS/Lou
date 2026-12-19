@@ -1,13 +1,13 @@
 {
     "id": "forms",
     "name": "Forms",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "lou": ">=0.10.1 <1.0",
     "summary": "Forms on the public site (contact, quote requests, sign-ups): spam checks, stored submissions, email and webhooks.",
     "exposes": {
         "public_endpoints": ["submit"],
         "stores_visitor_data": true,
-        "outside_services": ["Your SMTP server", "Webhooks (if set up)", "Cloudflare Turnstile or Google reCAPTCHA (if chosen)"]
+        "outside_services": ["Your SMTP server", "Form services a form posts to (if set: Formspree, Basin, Getform, Web3Forms, Netlify, Mailchimp, MailerLite or any address)", "Webhooks (if set up)", "Cloudflare Turnstile or Google reCAPTCHA (if chosen)"]
     },
     "data": {
         "tables": ["submissions"]

@@ -176,14 +176,17 @@ final class CustomCode
         return $add;
     }
 
-    /** Adds sources to the Content-Security-Policy header in an .htaccess (directives it lacks start from 'self'). */
-    public static function extendCsp(string $htaccess, array $sources): string
+    /**
+     * Adds sources to the Content-Security-Policy header in an .htaccess (directives it lacks start from 'self').
+     * @param list<string> $allowed the directives it may change: custom code only DIRECTIVES, Lou's own additions more (form-action)
+     */
+    public static function extendCsp(string $htaccess, array $sources, array $allowed = self::DIRECTIVES): string
     {
         if ($sources === []) {
             return $htaccess;
         }
         return (string) preg_replace_callback('/(Header\s+always\s+set\s+Content-Security-Policy\s+")([^"]*)(")/i',
-            static fn (array $m): string => $m[1] . self::extendPolicy($m[2], $sources) . $m[3], $htaccess);
+            static fn (array $m): string => $m[1] . self::extendPolicy($m[2], $sources, $allowed) . $m[3], $htaccess);
     }
 
     /**
@@ -205,8 +208,8 @@ final class CustomCode
         return in_array($mode, self::CSP_MODES, true) ? $mode : self::CSP_STRICT;
     }
 
-    /** @param array<string, list<string>> $sources */
-    public static function extendPolicy(string $policy, array $sources): string
+    /** @param array<string, list<string>> $sources @param list<string> $allowed see extendCsp() */
+    public static function extendPolicy(string $policy, array $sources, array $allowed = self::DIRECTIVES): string
     {
         $directives = [];
         foreach (array_filter(array_map('trim', explode(';', $policy))) as $part) {
@@ -214,7 +217,7 @@ final class CustomCode
             $directives[strtolower((string) array_shift($words))] = $words;
         }
         foreach ($sources as $directive => $list) {
-            if (!in_array($directive, self::DIRECTIVES, true)) {
+            if (!in_array($directive, $allowed, true)) {
                 continue;
             }
             $current = $directives[$directive] ?? ["'self'"];
