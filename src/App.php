@@ -128,9 +128,14 @@ final class App
      * Absolute site address for links Lou hands out (previews, share links, bridge URLs): base_url when it is
      * configured, otherwise the address of the current request, so a forgotten placeholder never sends people
      * to example.com. Built pages (sitemap, hreflang) still use base_url only.
+     * In the desktop profile the request's address wins: the site people look at is the local copy Lou Desktop
+     * serves on this computer, not the published one at base_url.
      */
     public function siteUrl(?Http\Request $req = null): string
     {
+        if ($req !== null && $req->origin() !== '' && $this->isDesktop()) {
+            return $req->origin();
+        }
         if ($this->baseUrlConfigured()) {
             return rtrim((string) $this->config['base_url'], '/');
         }
