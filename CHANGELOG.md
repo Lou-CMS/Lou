@@ -3,6 +3,14 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- **Windows: file paths use `/`.** Lists of files (backups, the release zip, Review, the media library) used `\`
+  between folders on Windows, so backups and release zips made there had entries other systems and Lou's own
+  update check refuse.
+
 ## 0.12.0
 
 ### New

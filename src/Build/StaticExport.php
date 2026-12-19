@@ -32,7 +32,7 @@ final class StaticExport
     public function files(string $buildDir, bool $htaccess = false): array
     {
         $endpoint = trim((string) $this->app->config['endpoint_dir'], '/');
-        $all = array_map(static fn (string $f): string => str_replace('\\', '/', $f), Fs::files($buildDir));
+        $all = Fs::files($buildDir);
         $site = [];
         $inEndpoint = [];
         foreach ($all as $f) {
