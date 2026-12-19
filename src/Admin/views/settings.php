@@ -44,6 +44,7 @@ $sel = static fn (string $a, string $b): string => $a === $b ? ' selected' : '';
   </form>
 <?= FoldCard::close() ?>
 
+<?php if (empty($desktop)): // Lou Desktop: the live site is static files elsewhere, the admin has no address of its own ?>
 <?= FoldCard::open('admin-bar', $t('Admin bar on the site'), $t('A bar at the top of the live site for people signed in to the admin.'),
     $adminBar['on'] ? [$t('On'), 'ok'] : [$t('Off'), 'muted'], $adminBar['saved']) ?>
   <?php if ($adminBar['saved']): ?><div class="alert alert-ok"><?= $adminBar['on'] ? $t('The admin bar is on. Reload a page of the live site to see it.') : $t('The admin bar is off.') ?></div><?php endif ?>
@@ -86,4 +87,5 @@ $sel = static fn (string $a, string $b): string => $a === $b ? ' selected' : '';
     </form>
   </details>
 <?= FoldCard::close() ?>
+<?php endif ?>
 </div>

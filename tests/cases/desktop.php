@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
+use Lou\Admin\AdminApp;
+use Lou\Admin\ArraySession;
+use Lou\Admin\Desktop;
+use Lou\Admin\Users;
 use Lou\App;
 use Lou\Build\Builder;
 use Lou\Build\IndexNow;
+use Lou\Build\Maintenance;
 use Lou\Build\StaticExport;
+use Lou\Db\Database;
 use Lou\LouException;
 use Lou\Support\Fs;
 
@@ -125,5 +131,77 @@ test('export: refuses a folder without a build', function () {
         throw new RuntimeException('exported nothing');
     } catch (LouException $e) {
         contains($e->getMessage(), 'Build the site first');
+    }
+});
+
+/** The desktop admin with an empty session, as Lou Desktop's window first opens it. */
+function desktop_admin(?ArraySession $session = null): array
+{
+    $app = new App(desktop_install());
+    (new Builder($app))->build();
+    $session ??= new ArraySession([]);
+    return [new AdminApp($app, new Database($app->databaseFile()), $session), $session, $app];
+}
+
+test('desktop admin: no login screen, every request is the desktop administrator', function () {
+    [$admin, $session, $app] = desktop_admin();
+    $r = $admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]));
+    check($r->status === 200, 'dashboard opens without logging in, got ' . $r->status);
+    check($session->get('user') === Desktop::USER && $session->get('role') === 'admin', 'signed in as the desktop admin');
+    $users = new Users($app->varDir . '/users.json');
+    check($users->role(Desktop::USER) === 'admin', 'the desktop account was created');
+    check(!str_contains($r->body, 'r=logout') && !str_contains($r->body, 'Signed in as'), 'no log out, no account name');
+    // a POST still needs the CSRF token from the page
+    $csrf = (string) $session->get('csrf');
+    check(strlen($csrf) === 64, 'a CSRF token');
+    $bad = $admin->handle(admin_req('POST', 'settings', ['_csrf' => 'nope']));
+    check($bad->status === 403, 'wrong CSRF token refused, got ' . $bad->status);
+    // days later: no idle or absolute timeout
+    $session->set('seen', time() - 30 * 86400);
+    $session->set('started', time() - 30 * 86400);
+    check($admin->handle(admin_req('GET', 'pages', [], ['headers' => ['accept' => 'text/html']]))->status === 200, 'no timeout');
+    check($session->get('csrf') === $csrf, 'same session (CSRF token kept)');
+});
+
+test('desktop admin: server-only screens answer 404 and are not in the menu', function () {
+    [$admin, $session] = desktop_admin();
+    foreach (['login', 'users', 'security', 'mcp', 'maintenance', 'updates', 'share-links', 'email', 'spam-protection', 'assistants'] as $route) {
+        $r = $admin->handle(admin_req('GET', $route, [], ['headers' => ['accept' => 'text/html']]));
+        check($r->status === 404, "$route is 404, got " . $r->status);
+    }
+    foreach (['logout', 'password', 'maintenance', 'update', 'mcp-switch', 'user-invite', 'share'] as $route) {
+        check($admin->handle(admin_req('POST', $route, ['_csrf' => (string) $session->get('csrf')]))->status === 404, "POST $route is 404");
+    }
+    $page = $admin->handle(admin_req('GET', 'settings', [], ['headers' => ['accept' => 'text/html']]))->body;
+    foreach (['r=users', 'r=security', 'r=mcp', 'r=maintenance', 'r=updates', 'r=share-links', 'r=email', 'r=spam-protection', 'r=admin-bar', 'r=endpoint-dir'] as $link) {
+        check(!str_contains($page, $link), "no $link on the settings page");
+    }
+    foreach (['r=pages', 'r=media', 'r=review', 'r=history', 'r=theme', 'r=backups', 'r=redirects', 'r=code', 'r=plugins', 'r=site-health'] as $link) {
+        check(str_contains($page, $link), "$link is still there");
+    }
+    $profile = $admin->handle(admin_req('GET', 'profile', [], ['headers' => ['accept' => 'text/html']]))->body;
+    check(!str_contains($profile, 'r=password') && !str_contains($profile, 'r=totp-start'), 'no password or two-step login on Profile');
+    $health = $admin->handle(admin_req('GET', 'site-health', [], ['headers' => ['accept' => 'text/html']]))->body;
+    check(!str_contains($health, 'r=health-reporting'), 'no report emails on Site health');
+});
+
+test('desktop admin: the same routes stay on a server install', function () {
+    [$admin] = admin_setup();
+    foreach (['users', 'security', 'mcp', 'maintenance', 'updates'] as $route) {
+        check($admin->handle(admin_req('GET', $route, [], ['headers' => ['accept' => 'text/html']]))->status === 200, "$route on a server");
+    }
+    check(!Desktop::hides(new App(install()), 'users'), 'nothing hidden on a server');
+});
+
+test('desktop admin: only PHP\'s built-in server on this computer may run it, and maintenance mode is refused', function () {
+    check(Desktop::hostAllowed('cli-server', '127.0.0.1') && Desktop::hostAllowed('cli-server', '::1'), 'the app\'s own server');
+    check(!Desktop::hostAllowed('fpm-fcgi', '127.0.0.1'), 'not a web server');
+    check(!Desktop::hostAllowed('cli-server', '192.168.1.20'), 'not from another computer');
+    $app = new App(desktop_install());
+    try {
+        (new Maintenance($app))->turnOn('desktop', null);
+        check(false, 'maintenance should be refused');
+    } catch (LouException $e) {
+        check(str_contains($e->getMessage(), 'not available in Lou Desktop'), $e->getMessage());
     }
 });

@@ -27,7 +27,7 @@
     <form method="post" action="<?= $self ?>?r=rebuild" class="widget-actions">
       <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
       <button class="btn" type="submit"<?= !empty($activeJob) ? ' disabled' : '' ?>><?= $t('Rebuild the live site') ?></button>
-      <a class="muted" href="<?= $self ?>?r=updates#rebuild"><?= $t('What does this do?') ?></a>
+      <?php if (empty($desktop)): ?><a class="muted" href="<?= $self ?>?r=updates#rebuild"><?= $t('What does this do?') ?></a><?php endif ?>
     </form>
     <?php endif ?>
   </section>

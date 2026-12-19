@@ -96,6 +96,7 @@ $kindBadge = static fn (string $kind): string => match ($kind) {
 </ul>
 <?php endif ?>
 
+<?php if (empty($desktop)): // Lou Desktop: no email ?>
 <div class="fold-cards">
 <?= FoldCard::open('reporting', $t('Reporting'), $reporting['email'] !== ''
     ? $t('New problems are emailed to {email}, at most once an hour.', ['email' => $reporting['email']])
@@ -118,3 +119,4 @@ $kindBadge = static fn (string $kind): string => match ($kind) {
   </details>
 <?= FoldCard::close() ?>
 </div>
+<?php endif ?>

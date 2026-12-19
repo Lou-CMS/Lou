@@ -23,7 +23,8 @@ $icons = [
     'user'    => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
     'users'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.4.6 4 2.4 4 5.5"/>',
 ];
-$menu = Lou\Admin\Menu::build(require __DIR__ . '/_menu.php', (string) ($role ?? ''), $requestQuery ?? ['r' => $route]);
+$menu = Lou\Admin\Menu::build(require __DIR__ . '/_menu.php', (string) ($role ?? ''), $requestQuery ?? ['r' => $route],
+    !empty($desktop) ? Lou\Admin\Desktop::SERVER_ONLY : []);
 $svg = static fn (string $name): string => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . $icons[$name] . '</svg>';
 $siteUrl = rtrim((string) ($baseUrl ?? ''), '/') . '/';
 // in maintenance mode the site link hands out a pass, so signed-in people still see the live site (AdminApp::siteLink())
@@ -60,7 +61,7 @@ $shell = !empty($user) && empty($flow);
     <?php else: ?>
       <span class="topbar-maint is-on" title="<?= $maintTitle ?>"><span class="switch" aria-hidden="true"></span><span class="maint-label"><span class="label-long"><?= $t('Maintenance on') ?></span><span class="label-short"><?= $t('Maintenance') ?></span></span></span>
     <?php endif ?>
-  <?php elseif ($role === 'admin'): ?>
+  <?php elseif ($role === 'admin' && empty($desktop)): ?>
     <a class="topbar-maint" href="<?= $self ?>?r=maintenance" title="<?= $t('Take the site down for visitors for a while') ?>"><span class="switch" aria-hidden="true"></span><?= $t('Maintenance') ?></a>
   <?php endif ?>
   <?php if (!empty($mcpState) && ($mcpState['enabled'] || $role === 'admin')): $mcpOn = $mcpState['enabled']; ?>
@@ -76,11 +77,15 @@ $shell = !empty($user) && empty($flow);
     </span>
   <?php endif ?>
   <span class="topbar-spacer"></span>
+  <?php if (!empty($desktop)): // Lou Desktop: one person, no account to sign out of ?>
+  <a class="topbar-user" href="<?= $self ?>?r=profile" title="<?= $t('Your profile and preferences') ?>"><?= $t('Profile') ?></a>
+  <?php else: ?>
   <a class="topbar-user" href="<?= $self ?>?r=profile" title="<?= $t('Your profile and preferences') ?>"><span class="hide-sm"><?= $t('Signed in as') ?> </span><strong><?= $e($user) ?></strong> <span class="topbar-role"><?= $e(mb_strtolower($roleName($role))) ?></span></a>
   <form method="post" action="<?= $self ?>?r=logout" class="inline">
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
     <button class="topbar-btn" type="submit"><?= $t('Log out') ?></button>
   </form>
+  <?php endif ?>
 </header>
 <nav class="sidebar" id="sidebar" aria-label="<?= $t('Admin menu') ?>">
   <ul>
@@ -97,11 +102,13 @@ $shell = !empty($user) && empty($flow);
     <?php endif ?></li>
   <?php endforeach ?>
   <?php // phones: the top bar has no room for the account, so Log out sits at the end of the menu ?>
+  <?php if (empty($desktop)): ?>
   <li class="sep side-account" role="separator"></li>
   <li class="side-account"><form method="post" action="<?= $self ?>?r=logout">
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
     <button class="side-logout" type="submit"><?= $t('Log out') ?> <small><?= $e($user) ?></small></button>
   </form></li>
+  <?php endif ?>
   </ul>
 </nav>
 <?php endif ?>

@@ -680,7 +680,13 @@ Deploy options:
   for Lou Desktop, which runs Lou on the user's computer and publishes static
   files. Live builds then write no PHP stubs, no MCP files and no maintenance
   pages, IndexNow never pings, and only the endpoint's assets are copied.
-  `site/config.php` can't set it (only the install can).
+  `site/config.php` can't set it (only the install can). The admin has no
+  login there: every request is the one `desktop` administrator
+  (`Lou\Admin\Desktop`), and screens that need a server (users, two-step
+  login, Security, MCP, maintenance, updates, shared links, email, spam
+  protection, admin bar, admin folder) answer 404 and leave the menu.
+  `admin.php` only runs a desktop admin under PHP's built-in server for a
+  loopback address; the app's own gate (a per-launch key) sits in front.
 
 ### 6.1 Renames and redirects
 

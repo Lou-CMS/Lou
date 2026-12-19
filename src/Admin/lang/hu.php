@@ -1943,6 +1943,7 @@ return [
     'Mailchimp API key must end with the data center, e.g. “-us21”' => 'A Mailchimp API-kulcs végén az adatközpont jele álljon, pl. „-us21”',
     'Mailchimp needs a list id' => 'A Mailchimphez meg kell adni egy lista azonosítót',
     'The end time has already passed.' => 'A befejezés időpontja már elmúlt.',
+    'Maintenance mode is not available in Lou Desktop.' => 'A karbantartási mód a Lou Desktopban nem érhető el.',
     'Invalid redirects:' => 'Érvénytelen átirányítások:',
     'Custom CSS' => 'Egyedi CSS',
     'For small changes to how the site looks.' => 'Kisebb megjelenésbeli változtatásokhoz.',
