@@ -742,13 +742,24 @@ final class Tools
         ];
     }
 
-    /** describe_site keys from the enabled plugins: enabled_plugins, and Forms' forms. @return array<string, mixed> */
+    /** describe_site keys from the enabled plugins: enabled_plugins, and Forms' forms and their destinations. @return array<string, mixed> */
     private function pluginDescription(App $app): array
     {
         $plugins = Plugins::of($this->app);
         $out = ['enabled_plugins' => array_keys($plugins->active())];
         if ($plugins->isActive('forms')) {
             $out['forms'] = array_map(fn ($f) => array_keys((array) ($f['fields'] ?? [])), (array) ($app->config['forms'] ?? []));
+            // where each form's submissions go on the live site (Forms 1.4+: an admin chooses that on Forms → Destinations,
+            // which assistants can't change); no secrets in it
+            try {
+                $fn = $plugins->registry()->describers()['forms'] ?? null;
+                $ctx = $plugins->context('forms');
+                $live = $fn !== null && $ctx !== null ? (array) $fn($ctx) : [];
+                if (isset($live['form_destinations'])) {
+                    $out['form_destinations'] = $live['form_destinations'];
+                }
+            } catch (\Throwable) {
+            }
         }
         foreach ($plugins->registry()->describers() as $id => $fn) {
             if ($id === 'forms') {

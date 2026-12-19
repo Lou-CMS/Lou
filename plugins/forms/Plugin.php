@@ -10,10 +10,11 @@ use Lou\Plugin\Registry;
 
 /**
  * Forms: everything visitors send to the site. The public endpoint (<endpoint folder>/submit), the template helpers
- * ($v->forms->attrs/fields/captcha), forms.js, the Forms admin page and `php lou retry|submissions`. Other plugins add
+ * ($v->forms->attrs/fields/captcha/name), forms.js, the Forms admin page and `php lou retry|submissions`. Other plugins add
  * actions and field types (extension points forms.action and forms.field), and parts of the submission page
  * (forms.submission-view, forms.submission-deleted).
- * Forms are defined under 'forms' in site/config.php; Lou keeps the mailer, the spam checks and the database.
+ * Forms are defined under 'forms' in site/config.php; admins choose where each one's submissions go on Forms →
+ * Destinations (Routing). Lou keeps the mailer, the spam checks and the database.
  */
 final class Plugin implements \Lou\Plugin\Plugin
 {
@@ -39,7 +40,11 @@ final class Plugin implements \Lou\Plugin\Plugin
             $r->adminRoute($m, $route, AdminPages::class, 'editor');
         }
         $r->adminRoute('POST', 'delete-submission', AdminPages::class, 'admin');
-        $r->menuItem('submissions', 'Forms', 'inbox', 'editor', ['submission'],
+        // Forms → Destinations: where each form's submissions go (admins; wins over site/config.php, see Routing)
+        foreach ([['GET', 'form-destinations'], ['GET', 'form-destination'], ['POST', 'form-destination'], ['POST', 'form-destination-reset']] as [$m, $route]) {
+            $r->adminRoute($m, $route, DestinationPages::class, 'admin');
+        }
+        $r->menuItem('submissions', 'Forms', 'inbox', 'editor', ['submission', 'form-destinations', 'form-destination'],
             static fn (AdminContext $a): int => (int) $a->db->run('SELECT COUNT(*) FROM submissions WHERE read_at IS NULL')->fetchColumn(), '{n} unread');
         $r->dashboard(static function (AdminContext $a): array {
             if (!\Lou\Admin\Users::atLeast($a->role(), 'editor')) {
@@ -63,7 +68,11 @@ final class Plugin implements \Lou\Plugin\Plugin
             });
         }
         $r->guide(__DIR__ . '/guide.md');
-        $r->describe(static fn (Context $c): array => ['forms' => array_keys((array) ($c->app->config['forms'] ?? []))]);
+        // assistants see where each form goes (no secrets), but only an admin changes it (Forms → Destinations)
+        $r->describe(static fn (Context $c): array => [
+            'forms' => array_keys((array) ($c->app->config['forms'] ?? [])),
+            'form_destinations' => array_map(static fn (array $def): array => Routing::summary($def), Routing::forms($c->app)),
+        ]);
         $r->usage(static fn (Context $c): array => Usage::templates($c->app->siteDir . '/templates'));
 
         $r->cli('retry', 'Re-run failed actions (email, newsletter, webhook) of stored submissions', static function (Context $c, array $args): int {

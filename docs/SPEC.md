@@ -1013,7 +1013,28 @@ definition up. Unknown ids are rejected.
   CSP sources with `Registry::csp()`). Lou's endpoint answers such a form
   id as unknown. In the desktop profile a form without a destination gets
   the `hidden` attribute and a build warning, because nothing could
-  receive it.
+  receive it. `$v->forms->name('<form>', '<field>')` prints a field's
+  name for the form's current destination (the field itself for Lou,
+  `EMAIL`/`FNAME`/`LNAME` for Mailchimp, `fields[<field>]` for
+  MailerLite), so a template that uses it works with any destination.
+- **Forms → Destinations** (admins) chooses where each form's submissions
+  go: *Lou handles them* (always kept under Forms, plus optional email with
+  `to`/`subject`/`to_by`, a newsletter list with the Newsletter plugin, a
+  webhook) or *an outside form service* (the services above). The choice
+  is a server setting (`plugins.forms.settings.destinations.<form>` in
+  `var/settings.json`, Forms 1.4.0) and, once saved, wins over the form's
+  `actions` and `destination` in `site/config.php` (actions other plugins
+  add are kept); "Use the site's files again" removes it. Saving rebuilds
+  the live site. Secrets are write-only: the Mailchimp/MailerLite API keys
+  (`mailchimp_key`, `mailerlite_key`) and webhook addresses
+  (`webhooks.<name>`, a typed one as `form_<form>`) go to `var/secrets.json`,
+  which wins over `.env.php` (webhooks merged by name). Service form ids,
+  the Web3Forms access key and embed addresses are public (they are in the
+  page) and stay in `settings.json`. Assistants see the result in
+  `describe_site` (`form_destinations`, no secrets) but can't change it.
+  When the service is Mailchimp or MailerLite and a template that shows the
+  form doesn't use `name()`, the page says so and gives a prompt for the
+  assistant. In Lou Desktop only outside services can be chosen.
 - **Routing:** an `email` action can pick its recipients from a field, e.g.
   a topic dropdown: `'to_by' => ['field' => 'topic', 'map' => ['job' =>
   'hr@example.com']]`. Values not in the map fall back to `to`. Validate the

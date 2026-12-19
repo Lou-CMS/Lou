@@ -20,8 +20,9 @@ use Lou\Support\Fs;
  *     'webhook_secret'   => '…',   // optional: signs outgoing webhooks (X-Lou-Signature)
  *   ];
  *
- * SMTP and the captcha secrets can also be set in the admin (Settings → Email, Settings → Spam protection). That is stored
- * in var/secrets.json (mode 0600) and wins over .env.php.
+ * SMTP and the captcha secrets can also be set in the admin (Settings → Email, Settings → Spam protection), and so can
+ * the newsletter API keys and a form's webhook address (Forms → Destinations). That is stored in var/secrets.json
+ * (mode 0600) and wins over .env.php; webhooks are merged by name.
  */
 final class Env
 {
@@ -31,11 +32,16 @@ final class Env
     }
 
     /** Keys the admin may store in var/secrets.json. */
-    public const ADMIN_KEYS = ['smtp', 'turnstile_secret', 'recaptcha_secret'];
+    public const ADMIN_KEYS = ['smtp', 'turnstile_secret', 'recaptcha_secret', 'mailchimp_key', 'mailerlite_key', 'webhooks'];
 
     public static function load(App $app): self
     {
-        return new self(array_replace(self::readFile($app->envFile()), self::adminSecrets($app)), $app->varDir . '/app.key');
+        $file = self::readFile($app->envFile());
+        $admin = self::adminSecrets($app);
+        if (is_array($admin['webhooks'] ?? null) && is_array($file['webhooks'] ?? null)) {
+            $admin['webhooks'] += $file['webhooks'];   // the admin's addresses by name, the others from .env.php
+        }
+        return new self(array_replace($file, $admin), $app->varDir . '/app.key');
     }
 
     /**
