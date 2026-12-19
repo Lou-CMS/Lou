@@ -225,7 +225,7 @@ final class Maintenance
             (new Builder(new App($this->app->root)))->build();
             return;
         }
-        if ($new !== $now) {
+        if (!hash_equals($now, $new)) {   // the rule holds keys derived with the app key
             // write next to it and rename: the web server never reads a half-written file
             $tmp = $file . '.tmp-' . bin2hex(random_bytes(4));
             Fs::write($tmp, $new);
