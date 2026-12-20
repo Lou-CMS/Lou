@@ -3,6 +3,12 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- Lou Desktop: Site health no longer says "Nothing leaves this server"; it speaks of this computer.
+
 ## 0.13.0
 
 ### New

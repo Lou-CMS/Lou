@@ -185,6 +185,7 @@ test('desktop admin: server-only screens answer 404 and are not in the menu', fu
     check(!str_contains($profile, 'r=password') && !str_contains($profile, 'r=totp-start'), 'no password or two-step login on Profile');
     $health = $admin->handle(admin_req('GET', 'site-health', [], ['headers' => ['accept' => 'text/html']]))->body;
     check(!str_contains($health, 'r=health-reporting'), 'no report emails on Site health');
+    check(str_contains($health, 'Nothing leaves this computer.') && !str_contains($health, 'this server'), 'Site health speaks of this computer, not a server');
 });
 
 test('desktop admin: the same routes stay on a server install', function () {
