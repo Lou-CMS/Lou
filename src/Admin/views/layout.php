@@ -114,7 +114,7 @@ $shell = !empty($user) && empty($flow);
 <?php endif ?>
 <main class="<?= $shell ? 'content' : 'wrap' ?>">
 <?php if ($shell && !empty($baseUrlMissing) && $route !== 'settings'): ?>
-  <div class="notice notice-error"><strong><?= $t('The site address is not set.') ?></strong> <?= $t('The sitemap, search engine links and the bridge URL need it.') ?>
+  <div class="notice notice-error"><strong><?= $t('The site address is not set.') ?></strong> <?= empty($desktop) ? $t('The sitemap, search engine links and the bridge URL need it.') : $t('The sitemap and search engine links need it.') ?>
     <?php if ($role === 'admin'): ?><a href="<?= $self ?>?r=settings"><?= $t('Set it in Settings') ?></a>.<?php else: ?><?= $t('Ask an admin to set it under Settings.') ?><?php endif ?></div>
 <?php endif ?>
 <?php if ($shell && !empty($needsRebuild) && !in_array($route, ['rebuild', 'updates'], true)): ?>
