@@ -32,6 +32,16 @@ final class FormHelpers
             foreach ($dest->attrs as $name => $value) {
                 $attrs .= ' ' . $name . '="' . Html::escape($value) . '"';
             }
+            if ($dest->inPage()) {
+                // forms.js sends it in the page and shows the site's own words, so the visitor stays on the site
+                $t = new Strings($this->ctx->app, $this->v->page->lang);
+                $def = (array) Routing::form($this->ctx->app, $formId);
+                $this->v->needScript($this->ctx->app->endpoint('forms.js'));
+                $attrs .= ' data-form-service="' . Html::escape($dest->service) . '"'
+                    . ' data-ok="' . Html::escape($t->get((string) ($def['success_message'] ?? 'form.success'))) . '"'
+                    . ' data-invalid="' . Html::escape($t->get('form.error')) . '"'
+                    . ' data-fail="' . Html::escape($t->get('form.error.server')) . '"';
+            }
             return $attrs;
         }
         $attrs = ' method="post" action="' . Html::escape($this->ctx->app->endpoint('submit')) . '" data-form';
@@ -136,12 +146,12 @@ final class FormHelpers
                 default => strtoupper(preg_replace('/[^A-Za-z0-9_]/', '', $field) ?? ''),
             },
             'mailerlite' => 'fields[' . preg_replace('/[^A-Za-z0-9_]/', '_', strtolower($field)) . ']',
-            // Forminit: who sent it (fi-sender-…), everything else as text blocks (fi-text-<name>)
+            // Forminit: who sent it (fi-sender-…), everything else as text blocks (fi-text-<name>). The phone is a text
+            // block too: fi-sender-phone only takes international numbers (+36…), which would turn local ones away
             'forminit'   => match (strtolower($field)) {
                 'email' => 'fi-sender-email',
                 'first_name', 'firstname', 'fname' => 'fi-sender-firstName',
                 'last_name', 'lastname', 'lname' => 'fi-sender-lastName',
-                'phone' => 'fi-sender-phone',
                 default => 'fi-text-' . preg_replace('/[^A-Za-z0-9_-]/', '-', $field),
             },
             default      => $field,

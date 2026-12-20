@@ -32,6 +32,14 @@ final class Destination
     public const SERVICES = ['formspree', 'basin', 'forminit', 'web3forms', 'netlify', 'mailchimp', 'mailerlite'];
 
     /**
+     * Services that answer a fetch() from the site (CORS, or the site itself for Netlify): forms.js sends these forms in
+     * the page and shows the site's own messages, so visitors stay on the site. Without JavaScript the form still posts
+     * the plain way and the service shows its own page. Mailchimp and MailerLite embeds only answer JSONP, which the
+     * site's security policy doesn't allow, so they (and unknown addresses) always post the plain way.
+     */
+    public const IN_PAGE = ['formspree', 'basin', 'forminit', 'getform', 'web3forms', 'netlify'];
+
+    /**
      * @param array<string, string> $hidden hidden fields the service needs
      * @param array<string, string> $attrs  extra attributes of the <form> tag
      */
@@ -92,6 +100,12 @@ final class Destination
         };
     }
 
+    /** Whether forms.js sends this form in the page (IN_PAGE). */
+    public function inPage(): bool
+    {
+        return in_array($this->service, self::IN_PAGE, true);
+    }
+
     /** scheme://host[:port] for the security policy's form-action, or null when the form posts to the site itself. */
     public function origin(): ?string
     {
@@ -102,8 +116,12 @@ final class Destination
         return strtolower($p['scheme'] . '://' . $p['host']) . (isset($p['port']) ? ':' . $p['port'] : '');
     }
 
-    /** @return list<string> the outside addresses the site's forms post to (for form-action); invalid ones are left out */
-    public static function origins(App $app): array
+    /**
+     * The outside addresses the site's forms post to (for form-action; with $inPage only those forms.js sends to, for
+     * connect-src); invalid ones are left out.
+     * @return list<string>
+     */
+    public static function origins(App $app, bool $inPage = false): array
     {
         $out = [];
         foreach (Routing::forms($app) as $formId => $form) {
@@ -111,7 +129,8 @@ final class Destination
                 continue;
             }
             try {
-                $origin = self::parse((string) $formId, $form['destination'])->origin();
+                $dest = self::parse((string) $formId, $form['destination']);
+                $origin = !$inPage || $dest->inPage() ? $dest->origin() : null;
             } catch (LouException) {
                 continue;   // the build reports it where the template uses the form
             }
