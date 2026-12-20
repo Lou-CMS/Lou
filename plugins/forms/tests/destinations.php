@@ -34,7 +34,9 @@ test('form destinations: each service gets its address, hidden fields and honeyp
     check($d->action === 'https://formspree.io/f/xyzabcd' && $d->honeypot === '_gotcha', 'formspree');
     check($d->origin() === 'https://formspree.io', 'origin');
     check(Destination::parse('c', ['service' => 'basin', 'id' => 'abc123'])->action === 'https://usebasin.com/f/abc123', 'basin');
-    check(Destination::parse('c', ['service' => 'getform', 'id' => 'abc123'])->action === 'https://getform.io/f/abc123', 'getform');
+    $fi = Destination::parse('c', ['service' => 'forminit', 'id' => 'abc123']);
+    check($fi->action === 'https://forminit.com/f/abc123' && $fi->origin() === 'https://forminit.com' && $fi->honeypot === null, 'forminit');
+    check(Destination::parse('c', ['service' => 'getform', 'id' => 'abc123'])->action === 'https://getform.io/f/abc123', 'getform (now Forminit) keeps its old address');
     $w = Destination::parse('c', ['service' => 'web3forms', 'id' => 'a1b2c3d4-0000'], 'https://example.com/thanks/');
     check($w->hidden === ['access_key' => 'a1b2c3d4-0000', 'redirect' => 'https://example.com/thanks/'] && $w->honeypot === 'botcheck', 'web3forms');
     check(!isset(Destination::parse('c', ['service' => 'web3forms', 'id' => 'a1b2c3d4'], '/thanks/')->hidden['redirect']), 'only absolute redirects');
@@ -236,6 +238,8 @@ test('form destinations: webhook addresses and API keys are write-only secrets',
 test('form destinations: Mailchimp names come from $v->forms->name(), and the page asks for them', function () {
     check(FormHelpers::serviceName('mailchimp', 'email') === 'EMAIL' && FormHelpers::serviceName('mailchimp', 'last_name') === 'LNAME', 'Mailchimp');
     check(FormHelpers::serviceName('mailerlite', 'email') === 'fields[email]', 'MailerLite');
+    check(FormHelpers::serviceName('forminit', 'email') === 'fi-sender-email' && FormHelpers::serviceName('forminit', 'first_name') === 'fi-sender-firstName'
+        && FormHelpers::serviceName('forminit', 'phone') === 'fi-sender-phone' && FormHelpers::serviceName('forminit', 'message') === 'fi-text-message', 'Forminit');
     check(FormHelpers::serviceName(null, 'email') === 'email' && FormHelpers::serviceName('formspree', 'email') === 'email', 'Lou and others keep the name');
 
     [$admin, , $app] = admin_setup();
@@ -289,4 +293,24 @@ test('form destinations: in Lou Desktop only outside services can be chosen', fu
     $r = $admin->handle(admin_req('POST', 'form-destination', ['_csrf' => $csrf, 'form' => 'contact', 'mode' => 'service', 'service' => 'web3forms', 'target' => 'a1b2c3d4-0000'], $html));
     check($r->status === 303, 'a service is fine, got ' . $r->status);
     contains((string) file_get_contents("$root/public/kapcsolat/index.html"), 'name="access_key" value="a1b2c3d4-0000"');
+});
+
+test('form destinations: Forminit (formerly Getform) from a pasted address, and old Getform forms keep working', function () {
+    [$admin, , $app] = admin_setup();
+    $html = ['headers' => ['accept' => 'text/html']];
+    $r = $admin->handle(admin_req('POST', 'form-destination', ['form' => 'contact', 'mode' => 'service', 'service' => 'forminit', 'target' => 'https://forminit.com/f/abc123xyz'], $html));
+    check($r->status === 303, 'saved, got ' . $r->status);
+    check(Routing::of($app, 'contact')['destination'] === ['service' => 'forminit', 'id' => 'abc123xyz'], 'the id from the address');
+    contains((string) file_get_contents("$app->root/public/kapcsolat/index.html"), 'action="https://forminit.com/f/abc123xyz"');
+    $page = $admin->handle(admin_req('GET', 'form-destination', [], ['query' => ['form' => 'contact']] + $html))->body;
+    contains($page, 'Forminit expects its own field names', 'the contact template has fixed names');
+    check(!str_contains($page, 'value="getform"'), 'Getform is not offered for new choices');
+
+    Settings::update($app, static function (array $s): array {
+        $s['plugins']['forms']['settings']['destinations']['contact'] = ['mode' => 'service', 'destination' => ['service' => 'getform', 'id' => 'abc123']];
+        return $s;
+    });
+    $page = $admin->handle(admin_req('GET', 'form-destination', [], ['query' => ['form' => 'contact']] + $html))->body;
+    contains($page, '<option value="getform" selected>Getform (now Forminit)</option>', 'an old Getform form shows as it is');
+    contains($page, 'Getform is now Forminit.');
 });

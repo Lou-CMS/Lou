@@ -7,7 +7,7 @@
     "exposes": {
         "public_endpoints": ["submit"],
         "stores_visitor_data": true,
-        "outside_services": ["Your SMTP server", "Form services a form posts to (if set: Formspree, Basin, Getform, Web3Forms, Netlify, Mailchimp, MailerLite or any address)", "Webhooks (if set up)", "Cloudflare Turnstile or Google reCAPTCHA (if chosen)"]
+        "outside_services": ["Your SMTP server", "Form services a form posts to (if set: Formspree, Basin, Forminit, Web3Forms, Netlify, Mailchimp, MailerLite or any address)", "Webhooks (if set up)", "Cloudflare Turnstile or Google reCAPTCHA (if chosen)"]
     },
     "data": {
         "tables": ["submissions"]

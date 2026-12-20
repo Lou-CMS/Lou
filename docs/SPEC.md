@@ -999,7 +999,8 @@ definition up. Unknown ids are rejected.
   a form service instead of Lou (sites with no PHP behind them, such as
   Lou Desktop's, need this; server sites may use it too):
   `'destination' => ['service' => 'formspree', 'id' => 'xyzabcd']`.
-  Services: `formspree`, `basin`, `getform` (id from the form's URL),
+  Services: `formspree`, `basin`, `forminit` (Getform until 2026; `getform`
+  still works with its old address) (id from the form's URL),
   `web3forms` (id = access key; redirects to the `success` page when
   `base_url` is set), `netlify` (Netlify Forms: `data-netlify`, `form-name`,
   the `success` page as action), `mailchimp` and `mailerlite` (`url` = the
@@ -1008,7 +1009,8 @@ definition up. Unknown ids are rejected.
   service's action, hidden fields and honeypot (`_gotcha`, `botcheck`,
   Mailchimp's `b_<u>_<id>`), with no token, no built-in check and no
   `forms.js`; `captcha()` prints nothing. Field names must be the ones the
-  service expects (Mailchimp `EMAIL`, MailerLite `fields[email]`). Live
+  service expects (Mailchimp `EMAIL`, MailerLite `fields[email]`, Forminit
+  `fi-sender-email`, `fi-text-<field>`). Live
   builds add the services' origins to the CSP's `form-action` (plugins add
   CSP sources with `Registry::csp()`). Lou's endpoint answers such a form
   id as unknown. In the desktop profile a form without a destination gets
@@ -1016,7 +1018,8 @@ definition up. Unknown ids are rejected.
   receive it. `$v->forms->name('<form>', '<field>')` prints a field's
   name for the form's current destination (the field itself for Lou,
   `EMAIL`/`FNAME`/`LNAME` for Mailchimp, `fields[<field>]` for
-  MailerLite), so a template that uses it works with any destination.
+  MailerLite, `fi-sender-email`/`-firstName`/`-lastName`/`-phone` and
+  `fi-text-<field>` for Forminit), so a template that uses it works with any destination.
 - **Forms → Settings** (admins, the Destinations list; Forms → Submissions is the inbox) chooses where each form's submissions
   go: *Lou handles them* (always kept under Forms, plus optional email with
   `to`/`subject`/`to_by`, a newsletter list with the Newsletter plugin, a
@@ -1032,7 +1035,7 @@ definition up. Unknown ids are rejected.
   the Web3Forms access key and embed addresses are public (they are in the
   page) and stay in `settings.json`. Assistants see the result in
   `describe_site` (`form_destinations`, no secrets) but can't change it.
-  When the service is Mailchimp or MailerLite and a template that shows the
+  When the service is Mailchimp, MailerLite or Forminit and a template that shows the
   form doesn't use `name()`, the page says so and gives a prompt for the
   assistant. In Lou Desktop only outside services can be chosen.
 - **Routing:** an `email` action can pick its recipients from a field, e.g.

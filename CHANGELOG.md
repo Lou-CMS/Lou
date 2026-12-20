@@ -12,6 +12,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   and webhook addresses are write-only. The new `$v->forms->name('<form>', '<field>')` writes the field name the
   chosen service expects, and `describe_site` shows the choices under `form_destinations`. Plugin menu items can
   now have sub-pages (Forms → Submissions / Settings). Forms 1.4.0, Newsletter 1.0.1.
+- **Forminit (formerly Getform) as a form service.** `'service' => 'forminit'` posts to Forminit, and
+  `$v->forms->name()` writes its `fi-*` field names. Existing `getform` destinations keep their old address.
+  Forms 1.4.1.
 
 ### Changed
 

@@ -16,18 +16,20 @@ use Lou\LouException;
  *       'destination' => ['service' => 'formspree', 'id' => 'xyzabcd'],
  *   ],
  *
- * Services: formspree, basin, getform (id = the form's id in its URL), web3forms (id = the access key), netlify
+ * Services: formspree, basin, forminit (id = the form's id in its URL), web3forms (id = the access key), netlify
  * (Netlify Forms, nothing else needed), mailchimp and mailerlite (url = the action of the service's own embedded
- * form), or any https address: ['url' => 'https://example.com/forms/contact'].
+ * form), or any https address: ['url' => 'https://example.com/forms/contact']. getform still works for forms set up
+ * before Getform became Forminit (its old addresses keep answering).
  *
  * The form then posts straight to the service: no token, no built-in spam check, no forms.js, nothing stored in Lou.
- * Field names must be the ones the service expects (Mailchimp: EMAIL, FNAME; MailerLite: fields[email]). Each
+ * Field names must be the ones the service expects (Mailchimp: EMAIL, FNAME; MailerLite: fields[email]; Forminit:
+ * fi-sender-email, fi-text-message); $v->forms->name() writes them. Each
  * service's own honeypot field is added where it has one. Live builds allow the service's address in the security
  * policy's form-action.
  */
 final class Destination
 {
-    public const SERVICES = ['formspree', 'basin', 'getform', 'web3forms', 'netlify', 'mailchimp', 'mailerlite'];
+    public const SERVICES = ['formspree', 'basin', 'forminit', 'web3forms', 'netlify', 'mailchimp', 'mailerlite'];
 
     /**
      * @param array<string, string> $hidden hidden fields the service needs
@@ -75,6 +77,9 @@ final class Destination
         return match ($service) {
             'formspree' => new self($service, 'https://formspree.io/f/' . $needId(), [], '_gotcha'),
             'basin'     => new self($service, 'https://usebasin.com/f/' . $needId(), [], '_gotcha'),
+            // Forminit (Getform until 2026) takes plain posts at /f/<id>; its fields are named fi-… ($v->forms->name())
+            'forminit'  => new self($service, 'https://forminit.com/f/' . $needId()),
+            // Getform's old addresses keep working: forms set up before the rename may stay as they are
             'getform'   => new self($service, 'https://getform.io/f/' . $needId(), [], '_gotcha'),
             'web3forms' => new self($service, 'https://api.web3forms.com/submit',
                 ['access_key' => $needId()] + (preg_match('#^https://#', $successUrl) ? ['redirect' => $successUrl] : []), 'botcheck'),
