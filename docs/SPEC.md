@@ -1018,8 +1018,23 @@ definition up. Unknown ids are rejected.
   receive it. `$v->forms->name('<form>', '<field>')` prints a field's
   name for the form's current destination (the field itself for Lou,
   `EMAIL`/`FNAME`/`LNAME` for Mailchimp, `fields[<field>]` for
-  MailerLite, `fi-sender-email`/`-firstName`/`-lastName`/`-phone` and
-  `fi-text-<field>` for Forminit), so a template that uses it works with any destination.
+  MailerLite, `fi-sender-email`/`-firstName`/`-lastName` and
+  `fi-text-<field>` for Forminit; the phone is `fi-text-phone`, because
+  `fi-sender-phone` only takes international numbers), so a template that
+  uses it works with any destination.
+- **Staying on the site:** for Formspree, Basin, Forminit (and Getform),
+  Web3Forms and Netlify (`Destination::IN_PAGE`), `attrs()` adds
+  `data-form-service` with the site's own success and error texts
+  (`form.success` or the form's `success_message`, `form.error`,
+  `form.error.server`) and loads `forms.js`, which sends the form with
+  `fetch()` (`Accept: application/json`, no cookies) and shows the answer in
+  the page: the service's field errors (Formspree's `errors[]`, or an
+  object of field → message) next to the fields, its message, or the
+  site's text. Live builds add those services' origins to `connect-src`.
+  Without JavaScript the form posts the plain way and the service shows its
+  own page (its redirect setting, if any, still applies). Mailchimp and
+  MailerLite embeds only answer JSONP, so they and other addresses always
+  post the plain way.
 - **Forms → Settings** (admins, the Destinations list; Forms → Submissions is the inbox) chooses where each form's submissions
   go: *Lou handles them* (always kept under Forms, plus optional email with
   `to`/`subject`/`to_by`, a newsletter list with the Newsletter plugin, a

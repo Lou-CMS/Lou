@@ -61,12 +61,14 @@ final class Plugin implements \Lou\Plugin\Plugin
             return ['glance' => [$a->render('_glance-submissions', $vars)], 'widgets' => [$a->render('_latest', $vars)]];
         });
 
-        // forms that post to an outside service (Destination) need its address in form-action
+        // forms that post to an outside service (Destination) need its address in form-action, and in connect-src
+        // when forms.js sends them in the page
         // (Lou 0.11.4 and earlier have no csp(): forms there post to Lou or to a service their own policy allows)
         if (method_exists($r, 'csp')) {
             $r->csp(static function (Context $c): array {
                 $origins = Destination::origins($c->app);
-                return $origins !== [] ? ['form-action' => $origins] : [];
+                $fetch = Destination::origins($c->app, true);   // forms.js sends these in the page (Destination::IN_PAGE)
+                return array_filter(['form-action' => $origins, 'connect-src' => $fetch]);
             });
         }
         $r->guide(__DIR__ . '/guide.md');
