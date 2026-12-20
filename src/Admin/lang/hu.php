@@ -58,6 +58,7 @@ return [
     'Password' => 'Jelszó',
     'The site address is not set.' => 'Nincs beállítva az oldal címe.',
     'The sitemap, search engine links and the bridge URL need it.' => 'Az oldaltérképhez, a keresőknek szóló linkekhez és az asszisztens-híd címéhez szükséges.',
+    'The sitemap and search engine links need it.' => 'Az oldaltérképhez és a keresőknek szóló linkekhez szükséges.',
     'Set it in Settings' => 'Állítsd be a Beállításokban',
     'Ask an admin to set it under Settings.' => 'Kérj meg egy adminisztrátort, hogy állítsa be a Beállításokban.',
     'Lou was updated to {version}.' => 'A Lou frissült: {version}.',

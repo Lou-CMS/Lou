@@ -22,8 +22,11 @@ final class NativeSession implements SessionStore
         @chmod($savePath, 0700);
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
-        ini_set('session.sid_length', '48');
-        ini_set('session.sid_bits_per_character', '6');
+        if (PHP_VERSION_ID < 80400) {
+            // longer ids than PHP's old default; PHP 8.4 deprecated both settings (its defaults are what's left)
+            ini_set('session.sid_length', '48');
+            ini_set('session.sid_bits_per_character', '6');
+        }
         ini_set('session.gc_maxlifetime', '43200');
         // Debian/Ubuntu ship gc_probability=0 and clean only their own folder, never this one
         ini_set('session.gc_probability', '1');

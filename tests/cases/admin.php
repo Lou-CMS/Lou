@@ -103,6 +103,18 @@ test('admin: requires login, CSRF, same origin and the right role', function () 
 test('admin: the session cookie survives links opened from other sites (SameSite=Lax, not Strict)', function () {
     check(NativeSession::SAMESITE === 'Lax', 'a Strict cookie is dropped on cross-site links, so PHP starts a new session and signs the person out');
     contains((string) file_get_contents(dirname(__DIR__, 2) . '/src/Admin/NativeSession.php'), "'samesite' => self::SAMESITE");
+    // PHP 8.4 deprecated session.sid_length and session.sid_bits_per_character: no warning on any supported PHP
+    $notes = [];
+    set_error_handler(static function (int $no, string $msg) use (&$notes): bool {
+        $notes[] = $msg;
+        return true;
+    }, E_DEPRECATED);
+    try {
+        new NativeSession(sys_get_temp_dir() . '/lou-session-test-' . bin2hex(random_bytes(4)), false);
+    } finally {
+        restore_error_handler();
+    }
+    check($notes === [], 'session setup is free of deprecations: ' . implode('; ', $notes));
 });
 
 test('admin: sessions expire after inactivity', function () {

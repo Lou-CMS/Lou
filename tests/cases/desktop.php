@@ -151,6 +151,8 @@ test('desktop admin: no login screen, every request is the desktop administrator
     $users = new Users($app->varDir . '/users.json');
     check($users->role(Desktop::USER) === 'admin', 'the desktop account was created');
     check(!str_contains($r->body, 'r=logout') && !str_contains($r->body, 'Signed in as'), 'no log out, no account name');
+    check(!str_contains($r->body, 'Hide the admin login.'), 'no advice to hide the admin login: it is only on this computer');
+    check(!str_contains($r->body, 'bridge URL'), 'the site address notice does not mention the bridge (no MCP on desktop)');
     // a POST still needs the CSRF token from the page
     $csrf = (string) $session->get('csrf');
     check(strlen($csrf) === 64, 'a CSRF token');

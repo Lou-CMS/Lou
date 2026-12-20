@@ -11,6 +11,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
   0.11.0, were removed. A build of templates that still call them stops with an error that names the files and the
   new calls; Site health, Review and Settings → Plugins show where they are, with a prompt for your assistant.
 
+### Fixed
+
+- No more "session.sid_length / session.sid_bits_per_character is deprecated" warnings in Site health on PHP
+  8.4 and later: Lou sets those two only on PHP 8.3.
+- Lou Desktop: the dashboard no longer suggests hiding the admin login, and the "site address is not set" notice
+  no longer mentions the assistant bridge, which the desktop app doesn't have.
+
 ### Upgrading
 
 - Before updating, check Site health: if it lists old form helpers, replace `$v->formAttrs(`, `$v->formFields(`
