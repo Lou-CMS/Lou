@@ -112,7 +112,8 @@ final class FormHelpers
 
     /**
      * The name a field gets in the form's HTML: the field's own name, or the one the form's outside service expects
-     * (Mailchimp: EMAIL, FNAME, LNAME, PHONE; MailerLite: fields[email], fields[name] …). Write fields as
+     * (Mailchimp: EMAIL, FNAME, LNAME, PHONE; MailerLite: fields[email], fields[name] …; Forminit: fi-sender-email,
+     * fi-text-message …). Write fields as
      * name="<?= $v->forms->name('newsletter', 'email') ?>" and the form keeps working whatever destination an admin
      * picks on Forms → Settings. Escaped for an attribute.
      */
@@ -135,6 +136,14 @@ final class FormHelpers
                 default => strtoupper(preg_replace('/[^A-Za-z0-9_]/', '', $field) ?? ''),
             },
             'mailerlite' => 'fields[' . preg_replace('/[^A-Za-z0-9_]/', '_', strtolower($field)) . ']',
+            // Forminit: who sent it (fi-sender-…), everything else as text blocks (fi-text-<name>)
+            'forminit'   => match (strtolower($field)) {
+                'email' => 'fi-sender-email',
+                'first_name', 'firstname', 'fname' => 'fi-sender-firstName',
+                'last_name', 'lastname', 'lname' => 'fi-sender-lastName',
+                'phone' => 'fi-sender-phone',
+                default => 'fi-text-' . preg_replace('/[^A-Za-z0-9_-]/', '-', $field),
+            },
             default      => $field,
         };
     }
