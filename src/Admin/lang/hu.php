@@ -2202,6 +2202,7 @@ return [
     'Mark all as seen' => 'Összes megnézettnek jelölése',
     'Delete every noted problem? This can’t be undone.' => 'Törlöd az összes feljegyzett problémát? Ez nem vonható vissza.',
     'Clear the log' => 'Napló ürítése',
+    'Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this computer.' => 'A Lou itt jegyzi fel, milyen problémák léptek fel ezen a webhelyen: a hibákat, és azokat a feladatokat, amelyeket az asszisztensek nem tudtak elvégezni. Semmi nem hagyja el ezt a számítógépet.',
     'Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this server unless you turn on reporting below.' => 'A Lou itt jegyzi fel, milyen problémák léptek fel ezen a webhelyen: a hibákat, és azokat a feladatokat, amelyeket az asszisztensek nem tudtak elvégezni. Semmi nem hagyja el ezt a szervert, hacsak lent be nem kapcsolod a jelentést.',
     'Nothing of this kind.' => 'Nincs ilyen probléma.',
     'No problems noted.' => 'Nincs feljegyzett probléma.',

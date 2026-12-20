@@ -16,6 +16,7 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - Admin: more space under the Dashboard's "Rebuild the live site" button.
 - Forms 1.4.2: the Forms → Settings notice about field names gives the chosen service's own example (Forminit:
   `fi-sender-email`, MailerLite: `fields[email]`), not always Mailchimp's `EMAIL`.
+- Lou Desktop: Site health no longer says "Nothing leaves this server"; it speaks of this computer.
 
 ## 0.13.0
 
