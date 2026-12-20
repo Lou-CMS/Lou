@@ -26,6 +26,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   8.4 and later: Lou sets those two only on PHP 8.3.
 - Lou Desktop: the dashboard no longer suggests hiding the admin login, and the "site address is not set" notice
   no longer mentions the assistant bridge, which the desktop app doesn't have.
+- A publish that changes `site/config.php` (for example a new form or language) builds with the new settings
+  straight away. Before, the first build still used the old ones and could stop with "Template uses unknown
+  form", until the next rebuild.
 
 ### Upgrading
 

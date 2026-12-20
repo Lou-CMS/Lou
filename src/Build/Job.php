@@ -43,7 +43,7 @@ final class Job
     public const PAUSED_AFTER = 30;
 
     /** @param array<string, mixed> $data job.json */
-    private function __construct(private readonly App $app, public readonly string $id, private array $data)
+    private function __construct(private App $app, public readonly string $id, private array $data)
     {
     }
 
@@ -278,6 +278,9 @@ final class Job
                 if ($this->kind() === self::PUBLISH && empty($this->data['applied_at'])) {
                     $this->applyStaging();
                 }
+                if (!empty($this->data['applied'])) {
+                    $builder = new Builder($this->app = self::reread($this->app));
+                }
                 $state = BuildLock::run($this->app, fn () => $builder->begin());
                 $this->data['total'] = (int) $state['total'];
                 $this->data['step'] = 'render';
@@ -330,6 +333,21 @@ final class Job
         }
         $this->data += ['applied_at' => time(), 'applied' => $applied, 'safety' => $safety, 'history' => $entry, 'submissions' => $meta['submissions']];
         $this->save();
+    }
+
+    /**
+     * The App again, with site/config.php as the publish just wrote it: this request read the old one, so a form or
+     * language added in the same publish would otherwise only count from the next build. opcache could hand back the
+     * old file for a few seconds, so it forgets it first.
+     */
+    private static function reread(App $app): App
+    {
+        $file = $app->siteDir . '/config.php';
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($file, true);
+        }
+        clearstatcache(true, $file);
+        return new App($app->root, $app->siteDir);
     }
 
     /** @param array<string, mixed> $result Builder::end()'s */
