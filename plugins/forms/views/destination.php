@@ -135,7 +135,7 @@ $prompt = $t->plain('In the site’s templates, the form {form} should work with
         </details>
         <?php if ($namesNeeded): ?>
         <div class="notice notice-warn" role="alert">
-          <p><?= $t('{service} expects its own field names (such as EMAIL), but the template still uses fixed ones, so the service would miss the email address. Ask your assistant to change the template:', ['service' => DestinationPages::serviceName($service)]) ?></p>
+          <p><?= $t('{service} expects its own field names (such as {example}), but the template still uses fixed ones, so the service would miss the email address. Ask your assistant to change the template:', ['service' => DestinationPages::serviceName($service), 'example' => \Lou\Plugin\Forms\FormHelpers::serviceName($service, 'email')]) ?></p>
           <?= CopyField::prose('destination-prompt', $prompt, $t('Prompt for your assistant'), $t('Copy')) ?>
         </div>
         <?php endif ?>

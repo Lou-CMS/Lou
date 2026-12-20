@@ -303,7 +303,7 @@ test('form destinations: Forminit (formerly Getform) from a pasted address, and 
     check(Routing::of($app, 'contact')['destination'] === ['service' => 'forminit', 'id' => 'abc123xyz'], 'the id from the address');
     contains((string) file_get_contents("$app->root/public/kapcsolat/index.html"), 'action="https://forminit.com/f/abc123xyz"');
     $page = $admin->handle(admin_req('GET', 'form-destination', [], ['query' => ['form' => 'contact']] + $html))->body;
-    contains($page, 'Forminit expects its own field names', 'the contact template has fixed names');
+    contains($page, 'Forminit expects its own field names (such as fi-sender-email)', 'the contact template has fixed names, with Forminit\'s own example');
     check(!str_contains($page, 'value="getform"'), 'Getform is not offered for new choices');
 
     Settings::update($app, static function (array $s): array {

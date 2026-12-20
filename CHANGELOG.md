@@ -3,6 +3,13 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- Forms 1.4.2: the Forms → Settings notice about field names gives the chosen service's own example (Forminit:
+  `fi-sender-email`, MailerLite: `fields[email]`), not always Mailchimp's `EMAIL`.
+
 ## 0.13.0
 
 ### New

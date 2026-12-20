@@ -2450,7 +2450,7 @@ return [
     'Form id or address' => 'Űrlapazonosító vagy cím',
     'Where to find it' => 'Hol találod',
     'A form id, access key or embed address isn’t a secret: it is in the page that visitors download.' => 'Az űrlapazonosító, a hozzáférési kulcs és a beágyazási cím nem titok: benne van a látogatók által letöltött oldalban.',
-    '{service} expects its own field names (such as EMAIL), but the template still uses fixed ones, so the service would miss the email address. Ask your assistant to change the template:' => 'A(z) {service} saját mezőneveket vár (például EMAIL), de a sablon még rögzített neveket használ, így a szolgáltatáshoz nem jutna el az e-mail-cím. Kérd meg az asszisztensedet, hogy módosítsa a sablont:',
+    '{service} expects its own field names (such as {example}), but the template still uses fixed ones, so the service would miss the email address. Ask your assistant to change the template:' => 'A(z) {service} saját mezőneveket vár (például {example}), de a sablon még rögzített neveket használ, így a szolgáltatáshoz nem jutna el az e-mail-cím. Kérd meg az asszisztensedet, hogy módosítsa a sablont:',
     'The form posts to' => 'Az űrlap ide küld:',
     'Hidden fields' => 'Rejtett mezők',
     'Spam trap field' => 'Spamcsapda-mező',
