@@ -3,13 +3,14 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.13.0
 
 ### Changed
 
 - **The old form helpers are gone.** `$v->formAttrs()`, `$v->formFields()` and `$v->captcha()`, deprecated since
   0.11.0, were removed. A build of templates that still call them stops with an error that names the files and the
   new calls; Site health, Review and Settings → Plugins show where they are, with a prompt for your assistant.
+  Forms 1.3.1 (needs Lou 0.13) updates its guide for assistants to match.
 
 ### Fixed
 
