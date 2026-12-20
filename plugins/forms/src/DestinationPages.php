@@ -20,7 +20,7 @@ use Lou\Settings;
 final class DestinationPages
 {
     /** Outside services whose form id goes in the address, those that need the embedded form's address, and Netlify. */
-    public const ID_SERVICES = ['formspree', 'basin', 'getform', 'web3forms'];
+    public const ID_SERVICES = ['formspree', 'basin', 'forminit', 'getform', 'web3forms'];
     public const URL_SERVICES = ['mailchimp', 'mailerlite', 'url'];
 
     public function __construct(private readonly AdminContext $a)
@@ -126,7 +126,7 @@ final class DestinationPages
             'webhookSet'   => (string) $env->get("webhooks.$hook", '') !== '',
             'webhookOwn'   => $hook === Routing::webhookName($id),
             'tech'         => $tech,
-            'namesNeeded'  => in_array($service, ['mailchimp', 'mailerlite'], true) && self::templatesUseName($app, $id) === false,
+            'namesNeeded'  => in_array($service, ['mailchimp', 'mailerlite', 'forminit'], true) && self::templatesUseName($app, $id) === false,
             'secretsHere'  => self::secretsHere(),
         ], $status);
     }
@@ -309,7 +309,7 @@ final class DestinationPages
     public static function serviceName(string $service): string
     {
         return [
-            'formspree' => 'Formspree', 'basin' => 'Basin', 'getform' => 'Getform', 'web3forms' => 'Web3Forms',
+            'formspree' => 'Formspree', 'basin' => 'Basin', 'forminit' => 'Forminit', 'getform' => 'Getform (now Forminit)', 'web3forms' => 'Web3Forms',
             'netlify' => 'Netlify Forms', 'mailchimp' => 'Mailchimp', 'mailerlite' => 'MailerLite',
         ][$service] ?? $service;
     }

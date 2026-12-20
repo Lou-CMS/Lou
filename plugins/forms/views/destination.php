@@ -26,13 +26,17 @@ $sel = static fn (string $a, string $b): string => $a === $b ? ' selected' : '';
 $services = [
     'formspree'  => [$t('Copy the form’s id from its address in Formspree: https://formspree.io/f/<strong>id</strong>. You can also paste the whole address.'), true],
     'basin'      => [$t('In Basin, the form’s Setup tab shows its endpoint: https://usebasin.com/f/<strong>id</strong>. You can also paste the whole address.'), true],
-    'getform'    => [$t('In Getform, the form shows its endpoint: https://getform.io/f/<strong>id</strong>. You can also paste the whole address.'), true],
+    'forminit'   => [$t('In Forminit (formerly Getform), the form shows its endpoint: https://forminit.com/f/<strong>id</strong>. You can also paste the whole address. Forminit stores only fields named the Forminit way, so the template has to use <code>$v->forms->name()</code>.'), true],
     'web3forms'  => [$t('Web3Forms emails you an access key when you enter your address on web3forms.com. The key is meant to be in the page, so it isn’t a secret.'), true],
     'netlify'    => [$t('Only for sites hosted on Netlify. Nothing to enter: Netlify finds the form when the site is deployed, and shows submissions in its dashboard.'), false],
     'mailchimp'  => [$t('In Mailchimp: Audience → Signup forms → Embedded forms. In the code it shows, copy the address after action= (it contains list-manage.com/subscribe/post).'), true],
     'mailerlite' => [$t('In MailerLite: Forms → your embedded form → HTML code. Copy the address after action= (https://assets.mailerlite.com/jsonp/…/subscribe).'), true],
     'url'        => [$t('Any service that takes a normal form post at an https:// address.'), true],
 ];
+if ($service === 'getform') {
+    // a form set up before Getform became Forminit: its old address still works, and it can stay
+    $services = ['getform' => [$t('Getform is now Forminit. Its old addresses keep working, so this form can stay as it is, or switch to Forminit with the same id.'), true]] + $services;
+}
 $prompt = $t->plain('In the site’s templates, the form {form} should work with any destination. Write the name attribute of each of its fields with $v->forms->name(), for example name=<?= $v->forms->name(\'{form}\', \'email\') ?> instead of name=email. Change nothing else.', ['form' => $id]);
 ?>
 <div class="page-head"><h1><?= $t('Destination: {form}', ['form' => $id]) ?></h1>
@@ -143,7 +147,7 @@ $prompt = $t->plain('In the site’s templates, the form {form} should work with
             <?php if ($tech['honeypot'] !== null): ?><li><?= $t('Spam trap field') ?>: <code><?= $e($tech['honeypot']) ?></code></li><?php endif ?>
             <?php if ($tech['origin'] !== null): ?><li><?= $t('Added to the security policy’s form-action') ?>: <code><?= $e($tech['origin']) ?></code></li><?php endif ?>
           </ul>
-          <p class="muted"><?= $t('Templates that write field names with <code>$v->forms->name()</code> get the service’s names (Mailchimp: EMAIL, FNAME; MailerLite: fields[email]).') ?></p>
+          <p class="muted"><?= $t('Templates that write field names with <code>$v->forms->name()</code> get the service’s names (Mailchimp: EMAIL, FNAME; MailerLite: fields[email]; Forminit: fi-sender-email, fi-text-message).') ?></p>
         </details>
         <?php endif ?>
       </div>
