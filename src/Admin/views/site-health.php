@@ -39,7 +39,9 @@ $kindBadge = static fn (string $kind): string => match ($kind) {
   </div>
 </div>
 <?php require __DIR__ . '/_deprecations.php' ?>
-<p class="lead"><?= $t('Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this server unless you turn on reporting below.') ?></p>
+<p class="lead"><?= empty($desktop)
+    ? $t('Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this server unless you turn on reporting below.')
+    : $t('Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this computer.') ?></p>
 
 <?php if ($counts['']): ?>
 <div class="inbox-bar">
