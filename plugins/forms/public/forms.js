@@ -1,4 +1,4 @@
-/* Progressive enhancement for forms marked with data-form (Lou's endpoint) or data-form-service (an outside form
+/* Progressive enhancement for forms marked with data-form (the site's own endpoint) or data-form-service (an outside form
    service). Without JS they still work as plain POSTs. */
 (function () {
   'use strict';
