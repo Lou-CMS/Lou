@@ -47,6 +47,7 @@ test('admin styles: one intro style, one form width, full-width cards, small fol
     check(!str_contains($css, 'max-width:44rem;box-shadow'), 'cards are not capped');
     contains($css, '.widget .fold:not(.fold-card):not(.fold-panel)>summary{display:inline-flex');
     contains($css, '.widget .table{border:0;box-shadow:none}');
+    contains($css, '.widget-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:1em 0}', 'a form row of buttons at the end of a card keeps the same space below as a paragraph');
     check(!preg_match('/\.flow\{[^}]*max-width/', $css), 'Review steps are full width');
 
     [$admin] = admin_setup();
