@@ -303,3 +303,14 @@ test('jobs: admins can rebuild the live site by hand from Dashboard and Updates,
     check(!Updater::needsRebuild($app) && (string) Fs::readJson($live)['build'] !== $before, 'a new live build with this Lou version');
     check($kliens->handle(admin_req('POST', 'rebuild'))->status >= 400, 'an editor cannot start one');
 });
+
+test('jobs: a publish that changes site/config.php builds with the new config in the same request', function () {
+    [$app, $db, , , $rev] = job_with_change();
+    $file = Workspace::staging($app)->siteDir() . '/config.php';
+    file_put_contents($file, str_replace("'{page} | {site}'", "'{page} ~ {site}'", (string) file_get_contents($file)));
+    $job = Job::start($app, Job::PUBLISH, 'kliens', ['rev' => $rev]);
+    $job->run(60, $db);   // a small site: applied, built and swapped in one go
+    $job = Job::load($app, $job->id);
+    check(!$job->unfinished() && $job->error() === null, 'published: ' . $job->error()?->getMessage());
+    contains((string) file_get_contents($app->outputDir() . '/en/about-us/index.html'), ' ~ ');
+});

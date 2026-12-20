@@ -3,13 +3,25 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.13.0
+
+### New
+
+- **Choose where each form's submissions go in the admin.** Forms → Settings (admins) lets you keep and email
+  them, add them to a newsletter list, send them to a webhook, or pass them to an outside form service. API keys
+  and webhook addresses are write-only. The new `$v->forms->name('<form>', '<field>')` writes the field name the
+  chosen service expects, and `describe_site` shows the choices under `form_destinations`. Plugin menu items can
+  now have sub-pages (Forms → Submissions / Settings). Forms 1.4.0, Newsletter 1.0.1.
+- **Forminit (formerly Getform) as a form service.** `'service' => 'forminit'` posts to Forminit, and
+  `$v->forms->name()` writes its `fi-*` field names. Existing `getform` destinations keep their old address.
+  Forms 1.4.1.
 
 ### Changed
 
 - **The old form helpers are gone.** `$v->formAttrs()`, `$v->formFields()` and `$v->captcha()`, deprecated since
   0.11.0, were removed. A build of templates that still call them stops with an error that names the files and the
   new calls; Site health, Review and Settings → Plugins show where they are, with a prompt for your assistant.
+  Forms 1.4.1 (needs Lou 0.13) updates its guide for assistants to match.
 
 ### Fixed
 
@@ -17,6 +29,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   8.4 and later: Lou sets those two only on PHP 8.3.
 - Lou Desktop: the dashboard no longer suggests hiding the admin login, and the "site address is not set" notice
   no longer mentions the assistant bridge, which the desktop app doesn't have.
+- A publish that changes `site/config.php` (for example a new form or language) builds with the new settings
+  straight away. Before, the first build still used the old ones and could stop with "Template uses unknown
+  form", until the next rebuild.
 
 ### Upgrading
 

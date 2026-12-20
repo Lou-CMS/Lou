@@ -31,8 +31,6 @@ final class Plugin implements \Lou\Plugin\Plugin
         $r->extensionPoint('forms.submission-deleted');
         $r->asset('forms.js');
         $r->viewHelpers(FormHelpers::class);
-        // Lou 0.10 and earlier had these on $v itself; they keep working until the deprecation period ends
-        $r->deprecatedViewHelpers(['formAttrs' => 'attrs', 'formFields' => 'fields', 'captcha' => 'captcha']);
         // the submissions table came with Lou before Forms was a plugin, so Lou's schema keeps it
         $r->dataTables(['submissions']);
 

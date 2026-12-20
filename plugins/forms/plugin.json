@@ -1,8 +1,8 @@
 {
     "id": "forms",
     "name": "Forms",
-    "version": "1.4.0",
-    "lou": ">=0.10.1 <1.0",
+    "version": "1.4.1",
+    "lou": ">=0.13 <1.0",
     "summary": "Forms on the public site (contact, quote requests, sign-ups): spam checks, stored submissions, email and webhooks.",
     "exposes": {
         "public_endpoints": ["submit"],
