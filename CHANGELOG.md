@@ -5,8 +5,17 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### Changed
+
+- Forms 1.4.2: forms that post to an outside service (Formspree, Basin, Forminit, Getform, Web3Forms, Netlify) are
+  sent in the background, so visitors stay on the site and see the site's own thank-you and error texts. These
+  services are added to the security policy's `connect-src`. Forminit phone numbers go into `fi-text-phone`.
+
 ### Fixed
 
+- Admin: more space under the Dashboard's "Rebuild the live site" button.
+- Forms 1.4.2: the Forms → Settings notice about field names gives the chosen service's own example (Forminit:
+  `fi-sender-email`, MailerLite: `fields[email]`), not always Mailchimp's `EMAIL`.
 - Lou Desktop: Site health no longer says "Nothing leaves this server"; it speaks of this computer.
 
 ## 0.13.0
