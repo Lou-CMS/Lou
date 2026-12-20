@@ -5,12 +5,20 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## 0.13.0
 
+### New
+
+- **Choose where each form's submissions go in the admin.** Forms → Settings (admins) lets you keep and email
+  them, add them to a newsletter list, send them to a webhook, or pass them to an outside form service. API keys
+  and webhook addresses are write-only. The new `$v->forms->name('<form>', '<field>')` writes the field name the
+  chosen service expects, and `describe_site` shows the choices under `form_destinations`. Plugin menu items can
+  now have sub-pages (Forms → Submissions / Settings). Forms 1.4.0, Newsletter 1.0.1.
+
 ### Changed
 
 - **The old form helpers are gone.** `$v->formAttrs()`, `$v->formFields()` and `$v->captcha()`, deprecated since
   0.11.0, were removed. A build of templates that still call them stops with an error that names the files and the
   new calls; Site health, Review and Settings → Plugins show where they are, with a prompt for your assistant.
-  Forms 1.3.1 (needs Lou 0.13) updates its guide for assistants to match.
+  Forms 1.4.1 (needs Lou 0.13) updates its guide for assistants to match.
 
 ### Fixed
 

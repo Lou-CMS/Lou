@@ -43,12 +43,13 @@ final class Destination
     }
 
     /**
-     * The destination of a form in site/config.php, or null when it posts to Lou.
+     * The form's destination (the admin's choice on Forms → Settings, else site/config.php), or null when it
+     * posts to Lou.
      * @param string $successUrl the success page's address (Netlify shows it, Web3Forms redirects to it when absolute)
      */
     public static function of(App $app, string $formId, string $successUrl = ''): ?self
     {
-        $raw = $app->config['forms'][$formId]['destination'] ?? null;
+        $raw = Routing::form($app, $formId)['destination'] ?? null;
         return $raw === null ? null : self::parse($formId, $raw, $successUrl);
     }
 
@@ -100,7 +101,7 @@ final class Destination
     public static function origins(App $app): array
     {
         $out = [];
-        foreach ((array) ($app->config['forms'] ?? []) as $formId => $form) {
+        foreach (Routing::forms($app) as $formId => $form) {
             if (!is_array($form) || !isset($form['destination'])) {
                 continue;
             }

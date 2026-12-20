@@ -77,7 +77,7 @@ final class FormProcessor
             return new Response(405, '', ['Allow' => 'POST']);
         }
         $formId = $req->input('form');
-        $def = $this->app->config['forms'][$formId] ?? null;
+        $def = Routing::form($this->app, $formId);
         if (is_array($def) && isset($def['destination'])) {
             $def = null;   // it posts to an outside service (Destination): Lou takes nothing for it, as for an unknown form
         }
@@ -217,7 +217,7 @@ final class FormProcessor
         $rows = $this->db->run("SELECT * FROM submissions WHERE status = 'partial' ORDER BY id")->fetchAll();
         $fixed = 0;
         foreach ($rows as $row) {
-            $def = $this->app->config['forms'][$row['form']] ?? null;
+            $def = Routing::form($this->app, (string) $row['form']);
             if (!is_array($def)) {
                 continue;
             }
@@ -303,7 +303,8 @@ final class FormProcessor
 
     private function issueToken(string $formId): Response
     {
-        if (!isset($this->app->config['forms'][$formId]) || isset($this->app->config['forms'][$formId]['destination'])) {
+        $def = Routing::form($this->app, $formId);
+        if ($def === null || isset($def['destination'])) {
             return Response::json(404, ['ok' => false]);
         }
         $out = ['token' => (new Token($this->integrations->env->appKey()))->create($formId, $this->time())];

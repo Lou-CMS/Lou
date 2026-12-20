@@ -37,7 +37,7 @@ final class FormHelpers
         $attrs = ' method="post" action="' . Html::escape($this->ctx->app->endpoint('submit')) . '" data-form';
         if (method_exists($this->ctx->app, 'isDesktop') && $this->ctx->app->isDesktop()) {   // Lou 0.12+
             // Lou Desktop publishes static files: with no PHP behind the site, the form could only fail, so it stays hidden
-            $this->v->site->warn("Form '$formId' is hidden: a site made in Lou Desktop has no server to send it to. Give it a destination (an outside form service) in site/config.php.");
+            $this->v->site->warn("Form '$formId' is hidden: a site made in Lou Desktop has no server to send it to. Give it a destination (an outside form service) on Forms → Settings.");
             $attrs .= ' hidden';
         }
         // a form with a file field (Form uploads plugin) has to send multipart
@@ -110,10 +110,39 @@ final class FormHelpers
         };
     }
 
+    /**
+     * The name a field gets in the form's HTML: the field's own name, or the one the form's outside service expects
+     * (Mailchimp: EMAIL, FNAME, LNAME, PHONE; MailerLite: fields[email], fields[name] …). Write fields as
+     * name="<?= $v->forms->name('newsletter', 'email') ?>" and the form keeps working whatever destination an admin
+     * picks on Forms → Settings. Escaped for an attribute.
+     */
+    public function name(string $formId, string $field): string
+    {
+        if (!isset($this->ctx->app->config['forms'][$formId])) {
+            throw new LouException("Template uses unknown form '$formId' (define it under 'forms' in site/config.php)");
+        }
+        return Html::escape(self::serviceName($this->destination($formId)?->service, $field));
+    }
+
+    /** A field's name for an outside service (null: Lou's own endpoint, the name as it is). */
+    public static function serviceName(?string $service, string $field): string
+    {
+        return match ($service) {
+            'mailchimp'  => match (strtolower($field)) {
+                'email' => 'EMAIL',
+                'name', 'first_name', 'firstname', 'fname' => 'FNAME',
+                'last_name', 'lastname', 'lname' => 'LNAME',
+                default => strtoupper(preg_replace('/[^A-Za-z0-9_]/', '', $field) ?? ''),
+            },
+            'mailerlite' => 'fields[' . preg_replace('/[^A-Za-z0-9_]/', '_', strtolower($field)) . ']',
+            default      => $field,
+        };
+    }
+
     /** The form's outside service (Destination), or null when it posts to Lou. */
     private function destination(string $formId): ?Destination
     {
-        $form = $this->ctx->app->config['forms'][$formId] ?? null;
+        $form = Routing::form($this->ctx->app, $formId);
         if (!is_array($form) || !isset($form['destination'])) {
             return null;
         }
