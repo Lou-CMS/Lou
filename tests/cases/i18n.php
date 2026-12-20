@@ -28,9 +28,18 @@ function i18n_keys(): array
         }
     }
     foreach (glob("$plugins/*/Plugin.php") as $f) {
-        preg_match_all('/->menuItem\(\s*\'[^\']*\',\s*\'([^\']*)\'(?:[^;]*?\'(\{[^\']*)\'\))?/s', (string) file_get_contents($f), $m);
+        $code = (string) file_get_contents($f);
+        preg_match_all('/->menuItem\(\s*\'[^\']*\',\s*\'([^\']*)\'(?:[^;]*?\'(\{[^\']*)\'\s*[,)])?/s', $code, $m);
         foreach ([...$m[1], ...array_filter($m[2])] as $text) {
             $keys[$text] = 'Plugin.php';
+        }
+        // the item's sub-pages: ['route' => …, 'label' => '…']
+        preg_match_all('/->menuItem\((?:[^;]*?)\;/s', $code, $calls);
+        foreach ($calls[0] as $call) {
+            preg_match_all('/\'label\' => \'([^\']*)\'/', $call, $l);
+            foreach ($l[1] as $text) {
+                $keys[$text] = 'Plugin.php';
+            }
         }
     }
     foreach (i18n_js_keys() as $text => $js) {
