@@ -856,8 +856,13 @@ final class AdminApp
                 } catch (\Throwable) {
                 }
             }
-            $out[] = ['route' => $item['route'], 'label' => $this->tr($item['label']), 'icon' => $item['icon'], 'role' => $item['role'],
+            $entry = ['route' => $item['route'], 'label' => $this->tr($item['label']), 'icon' => $item['icon'], 'role' => $item['role'],
                 'match' => $item['match'], 'count' => $count, 'title' => $item['countTitle'] !== '' ? $this->tr($item['countTitle'], ['n' => $count]) : ''];
+            if (($item['children'] ?? []) !== []) {
+                $entry['children'] = array_map(fn (array $c): array => ['route' => $c['route'], 'label' => $this->tr($c['label']),
+                    'role' => (string) ($c['role'] ?? $item['role']), 'match' => (array) ($c['match'] ?? [])], $item['children']);
+            }
+            $out[] = $entry;
         }
         return $out;
     }

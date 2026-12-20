@@ -37,7 +37,7 @@ final class FormHelpers
         $attrs = ' method="post" action="' . Html::escape($this->ctx->app->endpoint('submit')) . '" data-form';
         if (method_exists($this->ctx->app, 'isDesktop') && $this->ctx->app->isDesktop()) {   // Lou 0.12+
             // Lou Desktop publishes static files: with no PHP behind the site, the form could only fail, so it stays hidden
-            $this->v->site->warn("Form '$formId' is hidden: a site made in Lou Desktop has no server to send it to. Give it a destination (an outside form service) on Forms → Destinations.");
+            $this->v->site->warn("Form '$formId' is hidden: a site made in Lou Desktop has no server to send it to. Give it a destination (an outside form service) on Forms → Settings.");
             $attrs .= ' hidden';
         }
         // a form with a file field (Form uploads plugin) has to send multipart
@@ -114,7 +114,7 @@ final class FormHelpers
      * The name a field gets in the form's HTML: the field's own name, or the one the form's outside service expects
      * (Mailchimp: EMAIL, FNAME, LNAME, PHONE; MailerLite: fields[email], fields[name] …). Write fields as
      * name="<?= $v->forms->name('newsletter', 'email') ?>" and the form keeps working whatever destination an admin
-     * picks on Forms → Destinations. Escaped for an attribute.
+     * picks on Forms → Settings. Escaped for an attribute.
      */
     public function name(string $formId, string $field): string
     {

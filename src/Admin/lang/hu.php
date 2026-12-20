@@ -2401,7 +2401,7 @@ return [
     'Bypass link created. Copy it from the list and send it to whoever needs it.' => 'Elkészült a hozzáférési link. Másold ki a listából, és küldd el annak, akinek kell.',
     'That link was already revoked.' => 'Ezt a linket már visszavonták.',
     'Link revoked. It no longer gets past maintenance mode.' => 'Link visszavonva. Karbantartás alatt többé nem nyitja meg az oldalt.',
-    // Forms → Destinations
+    // Forms → Settings
     'Copy the form’s id from its address in Formspree: https://formspree.io/f/<strong>id</strong>. You can also paste the whole address.' => 'Másold ki az űrlap azonosítóját a Formspree-ben látható címéből: https://formspree.io/f/<strong>azonosító</strong>. A teljes címet is beillesztheted.',
     'In Basin, the form’s Setup tab shows its endpoint: https://usebasin.com/f/<strong>id</strong>. You can also paste the whole address.' => 'A Basinben az űrlap Setup lapja mutatja a címét: https://usebasin.com/f/<strong>azonosító</strong>. A teljes címet is beillesztheted.',
     'In Getform, the form shows its endpoint: https://getform.io/f/<strong>id</strong>. You can also paste the whole address.' => 'A Getformban az űrlapnál látod a címét: https://getform.io/f/<strong>azonosító</strong>. A teljes címet is beillesztheted.',
@@ -2412,7 +2412,7 @@ return [
     'Any service that takes a normal form post at an https:// address.' => 'Bármilyen szolgáltatás, amely egy https:// címen fogad hagyományos űrlapbeküldést.',
     'In the site’s templates, the form {form} should work with any destination. Write the name attribute of each of its fields with $v->forms->name(), for example name=<?= $v->forms->name(\'{form}\', \'email\') ?> instead of name=email. Change nothing else.' => 'Az oldal sablonjaiban a(z) {form} űrlapnak bármilyen célponttal működnie kell. Minden mezőjének name attribútumát a $v->forms->name() segítségével írd, például name=email helyett name=<?= $v->forms->name(\'{form}\', \'email\') ?>. Mást ne módosíts.',
     'Destination: {form}' => 'Célpont: {form}',
-    'All destinations' => 'Összes célpont',
+    'Form settings' => 'Űrlap-beállítások',
     'Choose where this form sends what visitors fill in. Fields: {fields}.' => 'Válaszd ki, hová küldje az űrlap a látogatók által kitöltött adatokat. Mezők: {fields}.',
     'Where should submissions go?' => 'Hová kerüljenek a beküldések?',
     'Lou handles them' => 'A Lou kezeli őket',
@@ -2465,7 +2465,6 @@ return [
     'added to the {service} list' => 'felvéve a(z) {service} listára',
     'sent to a webhook' => 'továbbküldve webhookra',
     'Destinations' => 'Célpontok',
-    'Back to Forms' => 'Vissza az Űrlapokhoz',
     'Where each form on the site sends what visitors fill in. A site made in Lou Desktop has no server, so its forms post to an outside form service.' => 'Hová küldi az oldal egyes űrlapjai a látogatók által kitöltött adatokat. A Lou Desktopban készült oldal mögött nincs szerver, ezért az űrlapjai külső űrlapszolgáltatásnak küldenek.',
     'Where each form on the site sends what visitors fill in: kept here and emailed to you, added to a newsletter list, or sent to an outside form service.' => 'Hová küldi az oldal egyes űrlapjai a látogatók által kitöltött adatokat: itt tárolva és neked e-mailben, hírlevéllistára, vagy egy külső űrlapszolgáltatásnak.',
     'Destination' => 'Célpont',

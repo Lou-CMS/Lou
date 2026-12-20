@@ -1017,7 +1017,7 @@ definition up. Unknown ids are rejected.
   name for the form's current destination (the field itself for Lou,
   `EMAIL`/`FNAME`/`LNAME` for Mailchimp, `fields[<field>]` for
   MailerLite), so a template that uses it works with any destination.
-- **Forms → Destinations** (admins) chooses where each form's submissions
+- **Forms → Settings** (admins, the Destinations list; Forms → Submissions is the inbox) chooses where each form's submissions
   go: *Lou handles them* (always kept under Forms, plus optional email with
   `to`/`subject`/`to_by`, a newsletter list with the Newsletter plugin, a
   webhook) or *an outside form service* (the services above). The choice

@@ -111,7 +111,7 @@ test('form destinations: on Lou Desktop a form without one is hidden, with a war
     check((bool) array_filter($res['warnings'], static fn (string $w): bool => str_contains($w, "Form 'contact' is hidden")), 'a build warning');
 });
 
-// ------------------------------------------------------------------ Forms → Destinations (admin choice, Routing)
+// ------------------------------------------------------------------ Forms → Settings (admin choice, Routing)
 
 test('form destinations: an admin choice wins over site/config.php and keeps other plugins\' actions', function () {
     $def = ['fields' => ['email' => 'required|email'], 'destination' => ['service' => 'formspree', 'id' => 'xyzabcd'], 'actions' => [
@@ -162,7 +162,9 @@ test('form destinations: admins switch a form to a service and back; editors can
     check($list->status === 200, 'list opens');
     contains($list->body, 'r=form-destination&amp;form=contact');
     contains($list->body, 'Set by the site’s files');
-    contains($admin->handle(admin_req('GET', 'submissions', [], $html))->body, 'r=form-destinations', 'Forms links to it');
+    $menu = $admin->handle(admin_req('GET', 'submissions', [], $html))->body;
+    check((bool) preg_match('~r=submissions"[^>]*><span>Submissions</span>.*?r=form-destinations"[^>]*><span>Settings</span>~s', $menu), 'Forms has Submissions and Settings sub-pages');
+    contains($list->body, '<h1>Form settings</h1>');
     $page = $admin->handle(admin_req('GET', 'form-destination', [], ['query' => ['form' => 'contact']] + $html))->body;
     contains($page, '<h1>Destination: contact</h1>');
     contains($page, 'value="info@example.com"', 'the config\'s email address is filled in');

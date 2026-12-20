@@ -84,7 +84,7 @@ test('newsletter: the example site has no subscribe action, so Newsletter stays 
     check(!str_contains($admin->handle(admin_req('GET', 'dashboard', [], $html))->body, '?r=subscribers'), 'no menu item');
 });
 
-test('newsletter: a form an admin sends to a newsletter list (Forms → Destinations) keeps the plugin in use', function () {
+test('newsletter: a form an admin sends to a newsletter list (Forms → Settings) keeps the plugin in use', function () {
     $root = install();
     $app = new App($root);
     (new Builder($app))->build();
@@ -96,5 +96,5 @@ test('newsletter: a form an admin sends to a newsletter list (Forms → Destinat
         $s['plugins']['forms']['settings']['destinations']['newsletter'] = ['mode' => 'lou', 'newsletter' => ['provider' => 'mailerlite']];
         return $s;
     });
-    check((new Manager(new App($root)))->usage('newsletter') === ['Forms → Destinations (form newsletter)'], json_encode((new Manager(new App($root)))->usage('newsletter')));
+    check((new Manager(new App($root)))->usage('newsletter') === ['Forms → Settings (form newsletter)'], json_encode((new Manager(new App($root)))->usage('newsletter')));
 });

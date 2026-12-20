@@ -13,7 +13,7 @@ use Lou\Plugin\AdminContext;
 use Lou\Settings;
 
 /**
- * Forms → Destinations (admins): where each form's submissions go. Either Lou handles them (always kept under Forms,
+ * Forms → Settings (admins), the Destinations list: where each form's submissions go. Either Lou handles them (always kept under Forms,
  * plus email, a newsletter list and a webhook), or the form posts straight to an outside form service. See Routing
  * for what is stored. Secrets (newsletter API keys, webhook addresses) go to var/secrets.json and are never shown again.
  */
@@ -38,7 +38,7 @@ final class DestinationPages
                 'admin'   => Routing::of($app, $id) !== null,
             ];
         }
-        return $this->a->page($this->a->tr('Destinations'), 'destinations', ['rows' => $rows, 'desktop' => $this->desktop()]);
+        return $this->a->page($this->a->tr('Form settings'), 'destinations', ['rows' => $rows, 'desktop' => $this->desktop()]);
     }
 
     public function rGetFormDestination(): Response

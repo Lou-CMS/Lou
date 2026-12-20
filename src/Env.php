@@ -21,7 +21,7 @@ use Lou\Support\Fs;
  *   ];
  *
  * SMTP and the captcha secrets can also be set in the admin (Settings → Email, Settings → Spam protection), and so can
- * the newsletter API keys and a form's webhook address (Forms → Destinations). That is stored in var/secrets.json
+ * the newsletter API keys and a form's webhook address (Forms → Settings). That is stored in var/secrets.json
  * (mode 0600) and wins over .env.php; webhooks are merged by name.
  */
 final class Env

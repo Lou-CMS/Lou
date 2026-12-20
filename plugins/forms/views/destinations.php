@@ -1,6 +1,6 @@
 <?php
 /**
- * Forms → Destinations: where each form's submissions go, one row per form in site/config.php.
+ * Forms → Settings: where each form's submissions go (destinations), one row per form in site/config.php.
  * @var callable $e
  * @var Lou\Admin\I18n $t
  */
@@ -25,13 +25,12 @@ $where = static function (array $s) use ($t): string {
     return implode(', ', $parts);
 };
 ?>
-<div class="page-head"><h1><?= $t('Destinations') ?></h1>
-  <div class="page-actions"><a class="btn" href="<?= $self ?>?r=submissions"><?= $t('Back to Forms') ?></a></div>
-</div>
+<div class="page-head"><h1><?= $t('Form settings') ?></h1></div>
 <p class="lead muted"><?= $desktop
     ? $t('Where each form on the site sends what visitors fill in. A site made in Lou Desktop has no server, so its forms post to an outside form service.')
     : $t('Where each form on the site sends what visitors fill in: kept here and emailed to you, added to a newsletter list, or sent to an outside form service.') ?></p>
 
+<h2><?= $t('Destinations') ?></h2>
 <?php if (!$rows): ?>
   <div class="empty"><p><?= $t('The site has no forms.') ?></p></div>
 <?php else: ?>

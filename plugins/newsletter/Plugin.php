@@ -31,11 +31,11 @@ final class Plugin implements \Lou\Plugin\Plugin
         $r->guide(__DIR__ . '/guide.md');
         $r->usage(static function (Context $c): array {
             $used = self::usedBy((array) ($c->app->config['forms'] ?? []));
-            // Forms 1.4+: an admin can send a form to the newsletter list on Forms → Destinations
+            // Forms 1.4+: an admin can send a form to the newsletter list on Forms → Settings
             if (class_exists(\Lou\Plugin\Forms\Routing::class)) {
                 foreach (\Lou\Plugin\Forms\Routing::saved($c->app) as $id => $choice) {
                     if (($choice['mode'] ?? '') === 'lou' && is_array($choice['newsletter'] ?? null)) {
-                        $used[] = "Forms → Destinations (form $id)";
+                        $used[] = "Forms → Settings (form $id)";
                     }
                 }
             }

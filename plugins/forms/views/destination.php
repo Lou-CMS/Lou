@@ -1,6 +1,6 @@
 <?php
 /**
- * Forms → Destinations → one form: Lou handles it (kept, emailed, newsletter, webhook) or an outside form service.
+ * Forms → Settings → one form: Lou handles it (kept, emailed, newsletter, webhook) or an outside form service.
  * Secrets are write-only: the page says whether one is saved, never what it is.
  * @var callable $e
  * @var Lou\Admin\I18n $t
@@ -36,7 +36,7 @@ $services = [
 $prompt = $t->plain('In the site’s templates, the form {form} should work with any destination. Write the name attribute of each of its fields with $v->forms->name(), for example name=<?= $v->forms->name(\'{form}\', \'email\') ?> instead of name=email. Change nothing else.', ['form' => $id]);
 ?>
 <div class="page-head"><h1><?= $t('Destination: {form}', ['form' => $id]) ?></h1>
-  <div class="page-actions"><a class="btn" href="<?= $self ?>?r=form-destinations"><?= $t('All destinations') ?></a></div>
+  <div class="page-actions"><a class="btn" href="<?= $self ?>?r=form-destinations"><?= $t('Form settings') ?></a></div>
 </div>
 <p class="lead muted"><?= $t('Choose where this form sends what visitors fill in. Fields: {fields}.', ['fields' => implode(', ', $fields)]) ?></p>
 

@@ -33,7 +33,6 @@ $preview = static function (array $d): string {
       <button class="btn" type="submit"><?= $t('Mark all as read') ?></button>
     </form>
     <?php endif ?>
-    <?php if ($canDestinations): ?><a class="btn" href="<?= $self ?>?r=form-destinations"><?= $t('Destinations') ?></a><?php endif ?>
     <?php if ($total): ?><a class="btn" href="<?= $self ?>?r=export<?= $form !== '' ? '&amp;form=' . $e($form) : '' ?>"><?= $t('Download CSV') ?></a><?php endif ?>
   </div>
 </div>

@@ -28,7 +28,6 @@ final class AdminPages
             // what "Mark all as read" would clear: the unread ones in the current form filter
             'unreadHere' => (int) $this->a->db->run("SELECT COUNT(*) FROM submissions $unreadWhere", $unreadParams)->fetchColumn(),
             'back' => $this->submissionsBack($form, $unread),
-            'canDestinations' => $this->a->role() === 'admin',
         ]);
     }
 

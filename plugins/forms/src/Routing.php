@@ -8,7 +8,7 @@ use Lou\App;
 use Lou\Settings;
 
 /**
- * Where each form's submissions go, as chosen by an admin on Forms → Destinations. Stored in var/settings.json under
+ * Where each form's submissions go, as chosen by an admin on Forms → Settings. Stored in var/settings.json under
  * plugins.forms.settings.destinations.<form id>, a server setting that site files and assistants can't change. Once a
  * form has one, it wins over that form's 'actions' and 'destination' in site/config.php (which stay its defaults):
  *

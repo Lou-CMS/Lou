@@ -142,10 +142,13 @@ final class Registry
      * An item in the admin's side menu, among the other plugins' items (after History).
      * @param ?callable $count fn(AdminContext): int, a badge (e.g. unread submissions)
      * @param list<string> $match other routes that mark this item as current
+     * @param list<array{route: string, label: string, role?: string, match?: list<string>}> $children sub-pages, like Lou's own
+     *        sections (the first is where the item's link goes; a user who may see only one gets a plain item)
      */
-    public function menuItem(string $route, string $label, string $icon, string $role = 'editor', array $match = [], ?callable $count = null, string $countTitle = ''): void
+    public function menuItem(string $route, string $label, string $icon, string $role = 'editor', array $match = [], ?callable $count = null, string $countTitle = '', array $children = []): void
     {
-        $this->menu[] = ['plugin' => $this->id(), 'route' => $route, 'label' => $label, 'icon' => $icon, 'role' => $role, 'match' => $match, 'count' => $count, 'countTitle' => $countTitle];
+        $this->menu[] = ['plugin' => $this->id(), 'route' => $route, 'label' => $label, 'icon' => $icon, 'role' => $role, 'match' => $match, 'count' => $count, 'countTitle' => $countTitle,
+            'children' => array_values(array_filter($children, static fn ($c): bool => is_array($c) && is_string($c['route'] ?? null) && is_string($c['label'] ?? null)))];
     }
 
     /** Lines for the Dashboard: fn(AdminContext): array{glance?: list<string html>, widgets?: list<string html>}. */

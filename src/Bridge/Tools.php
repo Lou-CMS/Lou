@@ -749,7 +749,7 @@ final class Tools
         $out = ['enabled_plugins' => array_keys($plugins->active())];
         if ($plugins->isActive('forms')) {
             $out['forms'] = array_map(fn ($f) => array_keys((array) ($f['fields'] ?? [])), (array) ($app->config['forms'] ?? []));
-            // where each form's submissions go on the live site (Forms 1.4+: an admin chooses that on Forms → Destinations,
+            // where each form's submissions go on the live site (Forms 1.4+: an admin chooses that on Forms → Settings,
             // which assistants can't change); no secrets in it
             try {
                 $fn = $plugins->registry()->describers()['forms'] ?? null;
