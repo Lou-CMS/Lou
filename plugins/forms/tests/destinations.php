@@ -68,7 +68,7 @@ test('form destinations: each service gets its address, hidden fields and honeyp
     }
 });
 
-test('form destinations: the form posts to the service, without Lou\'s token, check or script', function () {
+test('form destinations: the form posts to the service, without Lou\'s token or check, and stays on the site with JS', function () {
     $root = destination_install(['contact' => ['service' => 'formspree', 'id' => 'xyzabcd']]);
     (new Builder(new App($root)))->build();
     $contact = (string) file_get_contents("$root/public/kapcsolat/index.html");
@@ -78,12 +78,16 @@ test('form destinations: the form posts to the service, without Lou\'s token, ch
     $form = $m[0] ?? '';
     contains($form, 'formspree.io');
     check(!str_contains($form, 'name="_token"') && !str_contains($form, 'name="form"') && !str_contains($form, 'name="pow"'), 'no Lou fields');
-    check(!str_contains($contact, 'action="https://formspree.io/f/xyzabcd" data-form'), 'no forms.js hook');
+    check(!preg_match('/action="https:\/\/formspree\.io\/f\/xyzabcd"[^>]* data-form[ >]/', $contact), 'not sent to Lou\'s endpoint by forms.js');
+    // forms.js sends it in the page with the site's own words (the contact page is Hungarian)
+    contains($form, 'data-form-service="formspree" data-ok="Köszönjük, üzenetét elküldtük." data-invalid="Kérjük, ellenőrizze a megjelölt mezőket."');
+    contains($contact, '/_lou/forms.js');
     // the newsletter form in the footer still posts to Lou
     contains($contact, 'action="/_lou/submit" data-form');
     // the security policy lets the page post there
     $htaccess = (string) file_get_contents("$root/public/.htaccess");
     check((bool) preg_match('/form-action [^;"]*https:\/\/formspree\.io/', $htaccess), 'form-action allows the service');
+    check((bool) preg_match('/connect-src [^;"]*https:\/\/formspree\.io/', $htaccess), 'and connect-src, for forms.js');
 });
 
 test('form destinations: Netlify Forms are marked for Netlify and show the success page', function () {
@@ -111,6 +115,9 @@ test('form destinations: on Lou Desktop a form without one is hidden, with a war
     check((bool) preg_match('/<form class="form"[^>]* hidden>/', $contact), 'the contact form is hidden');
     check(str_contains($contact, 'action="https://assets.mailerlite.com/jsonp/1/forms/2/subscribe"'), 'the newsletter form posts to MailerLite');
     check((bool) array_filter($res['warnings'], static fn (string $w): bool => str_contains($w, "Form 'contact' is hidden")), 'a build warning');
+    // MailerLite only answers JSONP: a plain post, and nothing for connect-src
+    check(!str_contains($contact, 'data-form-service'), 'MailerLite posts the plain way');
+    check(!preg_match('/connect-src [^;"]*mailerlite/', (string) file_get_contents("$root/public/.htaccess")), 'no connect-src for it');
 });
 
 // ------------------------------------------------------------------ Forms → Settings (admin choice, Routing)
@@ -239,7 +246,8 @@ test('form destinations: Mailchimp names come from $v->forms->name(), and the pa
     check(FormHelpers::serviceName('mailchimp', 'email') === 'EMAIL' && FormHelpers::serviceName('mailchimp', 'last_name') === 'LNAME', 'Mailchimp');
     check(FormHelpers::serviceName('mailerlite', 'email') === 'fields[email]', 'MailerLite');
     check(FormHelpers::serviceName('forminit', 'email') === 'fi-sender-email' && FormHelpers::serviceName('forminit', 'first_name') === 'fi-sender-firstName'
-        && FormHelpers::serviceName('forminit', 'phone') === 'fi-sender-phone' && FormHelpers::serviceName('forminit', 'message') === 'fi-text-message', 'Forminit');
+        && FormHelpers::serviceName('forminit', 'phone') === 'fi-text-phone' && FormHelpers::serviceName('forminit', 'message') === 'fi-text-message',
+        'Forminit (the phone as text: fi-sender-phone only takes international numbers)');
     check(FormHelpers::serviceName(null, 'email') === 'email' && FormHelpers::serviceName('formspree', 'email') === 'email', 'Lou and others keep the name');
 
     [$admin, , $app] = admin_setup();

@@ -1,4 +1,5 @@
-/* Progressive enhancement for forms marked with data-form. Without JS they still work as plain POSTs. */
+/* Progressive enhancement for forms marked with data-form (Lou's endpoint) or data-form-service (an outside form
+   service). Without JS they still work as plain POSTs. */
 (function () {
   'use strict';
   // forms whose token (and built-in spam check, when the form has a "pow" field) is being fetched or solved
@@ -101,6 +102,57 @@
       if (button) button.disabled = false;
     });
   }
+
+  // a form that posts to an outside form service (data-form-service): send it in the page, so the visitor stays on the
+  // site and sees the site's own words; without JS it posts the plain way and the service shows its own page
+  function serviceErrors(d) {
+    var out = {};
+    if (Array.isArray(d.errors)) {
+      d.errors.forEach(function (er) { if (er && er.field && er.message) out[er.field] = er.message; });   // Formspree
+    } else if (d.errors && typeof d.errors === 'object') {
+      Object.keys(d.errors).forEach(function (k) { out[k] = String(d.errors[k]); });
+    }
+    return out;
+  }
+
+  function serviceSubmit(e) {
+    var form = e.currentTarget;
+    e.preventDefault();
+    var button = form.querySelector('[type=submit]');
+    if (button) button.disabled = true;
+    clearErrors(form);
+    var data = new FormData(form);
+    var opts = { method: 'POST', headers: { Accept: 'application/json' }, credentials: 'omit' };
+    if (form.dataset.formService === 'netlify' && !form.querySelector('input[type=file]')) {
+      // Netlify Forms takes a urlencoded post to any page of the site
+      opts.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+      opts.body = new URLSearchParams(data).toString();
+    } else {
+      opts.body = data;
+    }
+    fetch(form.action, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d || {} }; });
+    }).then(function (res) {
+      if (res.ok && res.d.success !== false && res.d.ok !== false) {
+        form.reset();
+        status(form, form.dataset.ok || '', true);
+        return;
+      }
+      var errors = serviceErrors(res.d);
+      var fields = Object.keys(errors).filter(function (k) { return form.elements[k]; });
+      showErrors(form, errors);
+      var first = Array.isArray(res.d.errors) && res.d.errors[0] && !res.d.errors[0].field ? res.d.errors[0].message : '';
+      status(form, fields.length ? form.dataset.invalid || '' : (first || res.d.message || res.d.error || form.dataset.fail || ''), false);
+    }).catch(function () {
+      status(form, form.dataset.fail || 'Network error', false);
+    }).then(function () {
+      if (button) button.disabled = false;
+    });
+  }
+
+  document.querySelectorAll('form[data-form-service]').forEach(function (form) {
+    form.addEventListener('submit', serviceSubmit);
+  });
 
   document.querySelectorAll('form[data-form]').forEach(function (form) {
     form.addEventListener('focusin', function () { fetchToken(form); }, { once: true });
