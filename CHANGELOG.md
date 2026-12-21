@@ -3,6 +3,12 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- Admin: the code boxes on Settings → Custom code have the usual space above them.
+
 ## 0.13.1
 
 ### Changed
