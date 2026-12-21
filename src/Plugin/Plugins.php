@@ -74,6 +74,18 @@ final class Plugins
         return $this->app->root . '/local-plugins';
     }
 
+    /**
+     * A local plugin that is part of the desktop app itself (Lou Desktop's Publish screen): named in .env.php's
+     * 'app_plugins' list, and only in the desktop profile. The app installs and switches it on by itself, so Settings
+     * → Plugins says where it comes from and offers no Disable or Remove.
+     */
+    public function partOfApp(string $id): bool
+    {
+        $m = $this->get($id);
+        return $m !== null && !$m->official && $this->app->isDesktop()
+            && in_array($id, (array) Env::load($this->app)->get('app_plugins', []), true);
+    }
+
     /** Whether .env.php lets this install load (and upload) plugins not made by Lou. */
     public function localAllowed(): bool
     {
