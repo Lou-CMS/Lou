@@ -3,7 +3,7 @@
 /** @var callable $e */
 /** @var Lou\Admin\I18n $t */
 /** @var callable $time */
-/** @var array<string, array{m: Lou\Plugin\Manifest, enabled: bool, problem: ?string, usage: list<string>, data: array{tables: list<string>, var: list<string>}, menu: list<string>}> $rows */
+/** @var array<string, array{m: Lou\Plugin\Manifest, enabled: bool, app: bool, problem: ?string, usage: list<string>, data: array{tables: list<string>, var: list<string>}, menu: list<string>}> $rows */
 /** @var array<string, array<string, mixed>> $available */
 /** @var array<string, string> $updates */
 $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
@@ -27,7 +27,8 @@ $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
     <tbody>
     <?php foreach ($rows as $id => $row): $m = $row['m']; ?>
       <tr><td><strong><?= $e($m->name) ?></strong> <span class="muted"><?= $e($m->version) ?></span>
-          <?php if (!$m->official): ?> <span class="badge badge-warn"><?= $t('Not from Lou') ?></span><?php endif ?>
+          <?php if ($row['app']): ?> <span class="badge badge-muted"><?= $t('Part of Lou Desktop') ?></span>
+          <?php elseif (!$m->official): ?> <span class="badge badge-warn"><?= $t('Not from Lou') ?></span><?php endif ?>
           <?php if (isset($updates[$id])): ?> <span class="badge badge-new"><?= $t('{version} available', ['version' => $updates[$id]]) ?></span><?php endif ?>
           <?php if ($m->summary !== ''): ?><br><?= $e($m->summary) ?><?php endif ?>
           <?php if ($row['problem'] !== null): ?><br><span class="badge badge-warn"><?= $t('Not working') ?></span> <small><?= $e($row['problem']) ?></small><?php endif ?>
@@ -42,13 +43,16 @@ $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
               <?php if ($m->exposes['outside_services']): ?><dt><?= $t('Outside services') ?></dt><dd><?= $e(implode('; ', $m->exposes['outside_services'])) ?></dd><?php endif ?>
               <?php if ($row['menu']): ?><dt><?= $t('Adds to the admin') ?></dt><dd><?= $e(implode(', ', $row['menu'])) ?></dd><?php endif ?>
               <?php if ($row['data']['tables']): ?><dt><?= $t('Database') ?></dt><dd><?php foreach ($row['data']['tables'] as $tb): ?><code><?= $e($tb) ?></code> <?php endforeach ?></dd><?php endif ?>
-              <dt><?= $t('Signed') ?></dt><dd><?= $m->official ? $t('Yes, by Lou') : $t('No: a local plugin, installed by someone with access to this server') ?></dd>
+              <dt><?= $t('Signed') ?></dt><dd><?= $m->official ? $t('Yes, by Lou') : ($row['app'] ? $t('No: it comes with Lou Desktop, which installs and updates it') : $t('No: a local plugin, installed by someone with access to this server')) ?></dd>
               <dt><?= $t('Needs Lou') ?></dt><dd><code><?= $e($m->lou) ?></code></dd>
             </dl>
           </details></td>
         <td><?= $row['enabled'] ? '<span class="badge">' . $t('Enabled') . '</span>' : '<span class="badge badge-muted">' . $t('Disabled') . '</span>' ?></td>
         <td class="cell-actions"><div class="plugin-actions">
-          <?php if ($row['enabled']): ?>
+          <?php if ($row['app']): // a must-use plugin: the app needs it, so the button is there but greyed out, with the reason ?>
+            <button class="btn" type="button" disabled aria-describedby="app-plugin-<?= $e($id) ?>"><?= $t('Disable') ?></button>
+            <small class="muted" id="app-plugin-<?= $e($id) ?>"><?= $t('Lou Desktop needs it to work.') ?></small>
+          <?php elseif ($row['enabled']): ?>
             <form method="post" action="<?= $self ?>?r=plugin-disable" class="inline"><?= $csrfField ?><input type="hidden" name="id" value="<?= $e($id) ?>">
               <button class="btn" type="submit"><?= $t('Disable') ?></button></form>
           <?php else: ?>
@@ -58,7 +62,7 @@ $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
           <?php if (isset($updates[$id])): ?>
             <form method="post" action="<?= $self ?>?r=plugin-install" class="inline"><?= $csrfField ?><input type="hidden" name="id" value="<?= $e($id) ?>">
               <button class="btn btn-primary" type="submit"><?= $t('Update') ?></button></form>
-          <?php elseif (!$row['enabled']): ?>
+          <?php elseif (!$row['enabled'] && !$row['app']): ?>
             <a class="btn btn-danger" href="<?= $self ?>?r=plugin-remove&amp;id=<?= $e(rawurlencode($id)) ?>"><?= $t('Remove') ?></a>
           <?php endif ?>
         </div></td></tr>

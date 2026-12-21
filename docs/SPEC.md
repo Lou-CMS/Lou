@@ -687,6 +687,9 @@ Deploy options:
   protection, admin bar, admin folder) answer 404 and leave the menu.
   `admin.php` only runs a desktop admin under PHP's built-in server for a
   loopback address; the app's own gate (a per-launch key) sits in front.
+  The app's own local plugins are named in `.env.php` as `'app_plugins'`
+  (desktop profile only): Settings → Plugins marks them "Part of Lou Desktop"
+  and won't disable or remove them.
 
 ### 6.1 Renames and redirects
 

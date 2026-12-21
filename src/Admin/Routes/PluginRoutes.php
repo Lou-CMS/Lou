@@ -40,6 +40,7 @@ trait PluginRoutes
             $rows[$id] = [
                 'm'          => $m,
                 'enabled'    => $plugins->isEnabled($id),
+                'app'        => $plugins->partOfApp($id),
                 'problem'    => $plugins->problems()[$id] ?? null,
                 'usage'      => $plugins->isEnabled($id) ? $manager->usage($id) : [],
                 'data'       => Store::dataOf($m),
@@ -54,7 +55,8 @@ trait PluginRoutes
             'updates'      => $offers['updates'],
             'checkedAt'    => $manager->index()->cached()['generated'] ?? null,
             'folderProblems' => array_diff_key($plugins->problems(), $rows),
-            'localAllowed' => $plugins->localAllowed(),
+            // the desktop app allows local plugins for its own: one person on their own computer, no warning for that
+            'localAllowed' => $plugins->localAllowed() && !$this->app->isDesktop(),
             'hasTotp'      => $this->users()->hasTotp((string) $this->user()),
             'deprecated'   => \Lou\Plugin\Deprecations::find($this->app),
         ]);
@@ -76,9 +78,18 @@ trait PluginRoutes
         return $this->done('plugins', $this->tr('{name} is enabled. The live site was rebuilt.', ['name' => $m->name]));
     }
 
+    /** The desktop app's own plugins (Plugins::partOfApp) stay: the app needs them and turns them back on anyway. */
+    private function refusePartOfApp(string $id): void
+    {
+        if ($this->plugins()->partOfApp($id)) {
+            throw new LouException($this->tr('{name} is part of Lou Desktop and can\'t be disabled or removed.', ['name' => $this->plugins()->get($id)?->name ?? $id]));
+        }
+    }
+
     private function rPostPluginDisable(): Response
     {
         $id = $this->pluginId();
+        $this->refusePartOfApp($id);
         $used = $this->pluginManager()->usage($id);
         $name = $this->plugins()->get($id)?->name ?? $id;
         if ($used) {
@@ -150,6 +161,7 @@ trait PluginRoutes
     {
         $id = (string) ($this->req->query['id'] ?? '');
         $m = $this->plugins()->get($id) ?? throw new LouException($this->tr('Unknown plugin'));
+        $this->refusePartOfApp($id);
         if ($this->plugins()->isEnabled($id)) {
             throw new LouException($this->tr('Disable {name} before removing it.', ['name' => $m->name]));
         }
@@ -159,6 +171,7 @@ trait PluginRoutes
     private function rPostPluginRemove(): Response
     {
         $id = $this->pluginId();
+        $this->refusePartOfApp($id);
         $m = $this->plugins()->get($id) ?? throw new LouException($this->tr('Unknown plugin'));
         $deleteData = $this->req->input('data') === 'delete';
         $backup = '';

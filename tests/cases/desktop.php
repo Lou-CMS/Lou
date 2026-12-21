@@ -236,3 +236,34 @@ test('Fs::files: relative paths with / between folders, whatever the folder argu
     check(Fs::files("$dir/") === ['a/b/c.txt', 'top.txt'], 'a trailing slash on the folder changes nothing');
     Fs::removeDir($dir);
 });
+
+test('desktop admin: the app\'s own plugins say so and can\'t be disabled or removed', function () {
+    [$admin, $session, $app] = desktop_admin();
+    $zip = Lou\Plugin\Package::build(plugin_fixture(), temp_dir(), null);
+    Fs::write("$app->root/.env.php", "<?php return ['profile' => 'desktop', 'local_plugins' => true, 'app_plugins' => ['hello']];\n");
+    $app = new App($app->root);
+    (new Lou\Plugin\Store($app))->installZip($zip);
+    plugin_manager($app)->enable('hello');
+    $admin = new AdminApp($app, new Database($app->databaseFile()), $session);
+    check(Lou\Plugin\Plugins::of($app)->partOfApp('hello'), 'named in app_plugins');
+    $page = $admin->handle(admin_req('GET', 'plugins', [], ['headers' => ['accept' => 'text/html']]))->body;
+    contains($page, 'Part of Lou Desktop');
+    check(!str_contains($page, 'Not from Lou'), 'not called a plugin from someone else');
+    check(!str_contains($page, 'Local plugins are allowed on this server.'), 'no server warning on desktop');
+    check(!preg_match('/plugin-disable"[^>]*>[^<]*<input[^>]*>\s*<input type="hidden" name="id" value="hello"/', $page), 'no Disable button for it');
+    check(str_contains($page, 'value="forms"'), 'other plugins keep theirs');
+    contains($page, 'disabled aria-describedby="app-plugin-hello"');
+    contains($page, 'Lou Desktop needs it to work.');
+    $csrf = (string) $session->get('csrf');
+    $r = $admin->handle(admin_req('POST', 'plugin-disable', ['_csrf' => $csrf, 'id' => 'hello'], ['headers' => ['accept' => 'text/html']]));
+    contains($r->body, 'part of Lou Desktop');
+    check(Lou\Plugin\Plugins::of(new App($app->root))->isEnabled('hello'), 'still enabled');
+    $r = $admin->handle(admin_req('POST', 'plugin-remove', ['_csrf' => $csrf, 'id' => 'hello', 'data' => 'keep'], ['headers' => ['accept' => 'text/html']]));
+    check(is_dir("$app->root/local-plugins/hello"), 'not removed');
+
+    // the same list on a server install means nothing: only the desktop profile has app plugins
+    $server = install();
+    Fs::write("$server/.env.php", "<?php return ['local_plugins' => true, 'app_plugins' => ['hello']];\n");
+    (new Lou\Plugin\Store(new App($server)))->installZip($zip);
+    check(!Lou\Plugin\Plugins::of(new App($server))->partOfApp('hello'), 'not on a server');
+});

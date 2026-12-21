@@ -10,6 +10,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - Forms 1.4.2: forms that post to an outside service (Formspree, Basin, Forminit, Getform, Web3Forms, Netlify) are
   sent in the background, so visitors stay on the site and see the site's own thank-you and error texts. These
   services are added to the security policy's `connect-src`. Forminit phone numbers go into `fi-text-phone`.
+- Lou Desktop: plugins that come with the app (its Publish screen) say "Part of Lou Desktop" in Settings → Plugins
+  instead of "Not from Lou", and their Disable button is greyed out with the reason. The local plugins warning,
+  meant for servers, is gone there.
 
 ### Fixed
 
