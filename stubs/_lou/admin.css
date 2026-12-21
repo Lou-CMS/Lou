@@ -371,6 +371,7 @@ time{white-space:nowrap}
 .fold-card[open] .fold-card-sum{display:none}
 .fold-card-body{padding:.1rem 1.1rem 1rem}
 .fold-card-body>:first-child{margin-top:1rem}
+.fold-card-body>label{display:block}   /* an inline label ignores the margin above */
 .settings-section.fold-card>summary{margin-top:0}
 .page-head .fold-tools{margin-left:auto}
 .badge-err{background:var(--err-bg);color:var(--err)}

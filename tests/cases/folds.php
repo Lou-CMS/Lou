@@ -98,3 +98,9 @@ test('phones: list tables stack as cards with their column names, and the top ba
     contains($css, '.topbar-user,.topbar>form.inline,.topbar-maint:not(.is-on),.topbar-mcp:not(.is-on){display:none!important}', 'only what is on stays in the phone top bar');
     contains($css, 'body.menu-open .sidebar{transform:none;box-shadow:', 'the closed menu casts no shadow');
 });
+
+test('fold cards: a field that comes first in a card keeps its space above', function () {
+    $css = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.css');
+    contains($css, '.fold-card-body>:first-child{margin-top:1rem}');
+    contains($css, '.fold-card-body>label{display:block}', 'an inline label would ignore that margin');
+});
