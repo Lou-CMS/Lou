@@ -870,11 +870,12 @@ opts in with one helper; pages without it load nothing extra.
   search", shown when a template has a search box), the results page,
   scripts, forms, hidden elements and anything inside an element with
   `data-search="off"`. A page's body is capped at 20,000 characters.
-- **Files.** `/<endpoint_dir>/search/<lang>.<hash>.json` per language;
-  the builder writes its address into the pages (`data-search`) after
-  rendering them, so a publish never serves an old index. The folder's own
-  `.htaccess` lets browsers keep the files for a year (the names change
-  with the content) and compresses them. Previews get their own index
+- **Files.** `/<endpoint_dir>/search/<lang>.index.json` per language.
+  The name stays the same, so an edit changes only the pages it touches
+  (a publish to a web host sends those, not the whole site); browsers ask
+  for a newer one before using it (`no-cache`). The shards below have a
+  hash in their folder's name and are kept for a year. The folder's own
+  `.htaccess` sets both and compresses the files. Previews get their own index
   under their secret address.
 - **Two forms, chosen by size.** Up to `search.shard_over_kb` (default
   300) KB of JSON per language, the file holds every page's

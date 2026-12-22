@@ -148,7 +148,6 @@ final class Builder
             // feeds are written after the pages (and only by live builds), but links to them are fine in previews too
             'auditPaths' => [...array_values($manifest), ...array_column(array_filter($rules, fn ($r) => $r['to'] !== null), 'from'), ...Feeds::paths($site)],
             'prevLastmod' => $prevLastmod, 'lastmod' => $live ? LastMod::update($prevLastmod, $site, gmdate('Y-m-d')) : [],
-            'searchSlots' => [], // where each page names its search index (SearchIndex::reserve())
             'total' => count($site->allPages()) + count($site->pagedPages()), 'next' => 0, 'homeHtml' => null, 'deps' => [], 'hiddenLinks' => [],
         ];
         $this->ctx($state, $site);
@@ -190,11 +189,7 @@ final class Builder
                 if ($page->id === Page::HOME && $page->pageNo === 1 && $page->lang === $site->defaultLanguage()) {
                     $state['homeHtml'] = $html;   // its icon links give the admin's tab icon (SiteIcon)
                 }
-                [$html, $slots] = SearchIndex::reserve(self::injected($html, $state['inject'], $page), $state['urlPrefix'] . $this->app->endpoint('search'));
-                $rel = $this->writePage($site, $page, $state['tmp'], $html);
-                if ($slots !== []) {
-                    $state['searchSlots'][$rel] = $slots;
-                }
+                $this->writePage($site, $page, $state['tmp'], self::injected($html, $state['inject'], $page));
             }
             $state['next'] = $i;
             // and what rendering found (array_unique in end() drops the repeats)
@@ -293,8 +288,7 @@ final class Builder
             }
             // the search index (the endpoint folder's search/, also inside previews), then its address in the pages
             $searchDir = $this->app->endpoint('search');
-            $manifests = $c['search']->write($tmp . $searchDir, $state['urlPrefix'] . $searchDir);
-            SearchIndex::fill($tmp, $manifests, $state['searchSlots']);
+            $c['search']->write($tmp . $searchDir, $state['urlPrefix'] . $searchDir);
         } catch (\Throwable $e) {
             $this->abandon($state);
             throw $e;
@@ -336,7 +330,7 @@ final class Builder
 
         return ['id' => $id, 'output' => $out, 'pages' => $state['total'], 'warnings' => array_values(array_unique($warnings)), 'redirects' => $state['report'],
             'seo' => $c['audit']->finish(), 'indexnow' => $pinged ?? null, 'hidden_links' => array_values($state['hiddenLinks'])]
-            + ($live ? [] : ['deps' => $state['deps'], 'hashes' => self::hashes($site), 'search' => $manifests]);
+            + ($live ? [] : ['deps' => $state['deps'], 'hashes' => self::hashes($site)]);
     }
 
     /** Throw away an unfinished build's temp folder (a failed part, a cancelled job). The live site was never touched. */
@@ -395,7 +389,7 @@ final class Builder
      * template, parent, kind, visibility or list changed. Pages re-rendered: the changed ones, and every page whose
      * last render read them (Site::startReads()). The preview's search index is not updated until its next full build.
      *
-     * @param array{deps: array<string, list<string>>, hashes: array<string, array{0: string, 1: string, 2: string}>, search?: array<string, string>} $state
+     * @param array{deps: array<string, list<string>>, hashes: array<string, array{0: string, 1: string, 2: string}>} $state
      * @param array<string, list<string>> $changed
      * @param list<string> $assets
      * @return ?array{id: string, pages: int, rendered: list<string>, warnings: list<string>, deps: array, hashes: array}
@@ -457,7 +451,6 @@ final class Builder
                 $site->startReads();
                 $html = (new View($site, $page, $mode))->render();
                 $deps[$key] = $site->stopReads();
-                $html = SearchIndex::fillHtml($html, $state['search'] ?? []);
                 $this->writePage($site, $page, $out, self::injected($html, $inject, $page));
                 $rendered[] = $key;
             }
@@ -467,8 +460,7 @@ final class Builder
             }
             $embeds->writeThumbs($out);
             return ['id' => gmdate('Ymd-His') . '-' . bin2hex(random_bytes(3)), 'pages' => count($rendered), 'rendered' => $rendered,
-                'warnings' => array_values(array_unique([...$site->warnings(), ...$embeds->warnings()])), 'deps' => $deps, 'hashes' => $hashes,
-                'search' => $state['search'] ?? []];
+                'warnings' => array_values(array_unique([...$site->warnings(), ...$embeds->warnings()])), 'deps' => $deps, 'hashes' => $hashes];
         });
     }
 
@@ -507,13 +499,10 @@ final class Builder
         return str_contains($html, '</body>') ? str_replace('</body>', $snippet . "\n</body>", $html) : $html . $snippet;
     }
 
-    /** @return string the file written, relative to $dir */
-    private function writePage(Site $site, Page $page, string $dir, string $html): string
+    private function writePage(Site $site, Page $page, string $dir, string $html): void
     {
         $url = $site->path($page->id, $page->lang);
-        $rel = ltrim(str_ends_with($url, '.html') ? $url : $url . 'index.html', '/');
-        Fs::write("$dir/$rel", $html);
-        return $rel;
+        Fs::write(str_ends_with($url, '.html') ? $dir . $url : $dir . $url . 'index.html', $html);
     }
 
     /**

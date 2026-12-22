@@ -478,10 +478,10 @@ final class View
             . '  <noscript><p>' . Html::escape($s['nojs']) . "</p></noscript>\n</div>";
     }
 
-    /** data-* attributes search.js reads: the index (filled in by the builder) and the texts it shows. */
+    /** data-* attributes search.js reads: the index's address and the texts it shows. */
     private function searchData(): string
     {
-        $out = ' data-search="' . SearchIndex::marker($this->page->lang) . '"';
+        $out = ' data-search="' . Html::escape($this->site->urlPrefix . $this->site->app->endpoint('search') . '/' . SearchIndex::fileName($this->page->lang)) . '"';
         foreach (SearchIndex::strings($this->site, $this->page->lang) as $key => $text) {
             if (!in_array($key, ['label', 'submit', 'nojs'], true)) {
                 $out .= ' data-' . str_replace('_', '-', $key) . '="' . Html::escape($text) . '"';
