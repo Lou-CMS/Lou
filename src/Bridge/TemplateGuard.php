@@ -11,6 +11,7 @@ namespace Lou\Bridge;
  *   - method/property access only on $v (the View helper) and on plain variables holding arrays/scalars,
  *     and never through ->app (Lou's internals: config, server paths)
  *   - no namespace-relative names (namespace\system() would call \system())
+ *   - no pipe operator (PHP 8.5+): 'x' |> 'system' calls a function without naming it in a call
  *   - no eval, include/require, backticks, variable functions/variables, static calls, `new`, superglobals
  *
  * @return list<string> problems (empty = OK)
@@ -65,6 +66,9 @@ final class TemplateGuard
             } elseif ($t->is(T_NAME_RELATIVE)) {
                 // namespace\foo resolves to \foo in a template, so it would slip past the function list
                 $bad("namespace-relative name '" . $t->text . "'");
+            } elseif ($t->text === '|>') {
+                // compared as text: T_PIPE only exists since PHP 8.5 (older versions refuse it as a syntax error)
+                $bad('the pipe operator (|>)');
             } elseif ($t->text === '`') {
                 $bad('backtick shell execution');
             } elseif ($t->is(T_VARIABLE) && in_array($t->text, self::SUPERGLOBALS, true)) {

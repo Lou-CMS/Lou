@@ -24,12 +24,14 @@ final class InstallerApp
     /**
      * @param string $docroot the folder install.php is in
      * @param string $script  install.php itself (deleted after installing into a document root it stays in)
+     * @param string|null $webRoot the folder the domain serves, when known (it can be above $docroot)
      */
     public function __construct(
         private readonly string $root,
         private readonly string $docroot,
         private readonly string $script,
         ?Installer $installer = null,
+        private readonly ?string $webRoot = null,
     ) {
         $this->installer = $installer ?? new Installer($root);
     }
@@ -37,13 +39,38 @@ final class InstallerApp
     public static function run(string $root, string $docroot, string $script): void
     {
         try {
-            (new self($root, $docroot, $script))->handle(Request::fromGlobals())->send();
+            (new self($root, $docroot, $script, null, self::webRoot($script, $_SERVER)))->handle(Request::fromGlobals())->send();
         } catch (\Throwable $e) {
             @file_put_contents($root . '/var/error.log', gmdate('c') . ' install.php: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() . "\n", FILE_APPEND | LOCK_EX);
             // anyone can open this page: the details (paths, file names) go to the log only
             Response::html(500, '<!doctype html><title>Error</title><p>The installer failed. The details are in '
                 . Html::escape((new Installer($root))->display($root . '/var/error.log')) . '.</p>')->send();
         }
+    }
+
+    /**
+     * The folder the domain serves: install.php's own path without the path it was opened at. /home/acme/public_html
+     * for public_html/lou/public/install.php opened as /lou/public/install.php. DOCUMENT_ROOT is only used when it
+     * leads to this very file, because some hosts report one that has nothing to do with the domain.
+     * @param array<string, mixed> $server $_SERVER
+     */
+    public static function webRoot(string $script, array $server): ?string
+    {
+        $file = str_replace('\\', '/', realpath($script) ?: $script);
+        $url = '/' . ltrim((string) ($server['SCRIPT_NAME'] ?? ''), '/');
+        if ($url !== '/' && str_ends_with($file, $url)) {
+            return substr($file, 0, -strlen($url)) ?: '/';
+        }
+        $docroot = (string) ($server['DOCUMENT_ROOT'] ?? '');
+        $served = $docroot !== '' ? realpath($docroot . $url) : false;
+        return $served !== false && str_replace('\\', '/', $served) === $file ? (realpath($docroot) ?: null) : null;
+    }
+
+    /** Whether visitors could download Lou's code and var/ (setup key, password hashes, database, backups). */
+    private function exposed(): bool
+    {
+        $norm = static fn (string $p): string => rtrim(str_replace('\\', '/', realpath($p) ?: $p), '/') . '/';
+        return $this->webRoot !== null && str_starts_with($norm($this->root), $norm($this->webRoot));
     }
 
     public function handle(Request $req): Response
@@ -58,6 +85,14 @@ final class InstallerApp
             $this->removeScript();
             // public: says nothing about where the admin is
             return $this->page(404, 'done', ['already' => true, 'warnings' => [], 'site' => '', 'admin' => '', 'endpoint' => (new \Lou\App($this->root))->endpoint()]);
+        }
+        if ($this->exposed()) {
+            // before the form, which writes the setup key into var/
+            $lou = basename($this->root);
+            return new Response(500, "The $lou/ folder is inside the web root, where its code, setup key and data could be downloaded.\n"
+                . "Nothing was installed. Either point the domain's document root at $lou/public, or move $lou/ out of the web root,\n"
+                . "next to it, and copy $lou/public/install.php into the web root. Then open /install.php again.\n",
+                ['Content-Type' => 'text/plain; charset=utf-8']);
         }
         if ($req->method === 'POST') {
             return $this->post($req);
