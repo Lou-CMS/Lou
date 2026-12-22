@@ -136,7 +136,8 @@ final class SeoAudit
             if (!preg_match('#\salt\s*=#i', $tag)) {
                 $this->issues[] = "$label: an image has no alt attribute: " . mb_substr($tag, 0, 120);
             }
-            if (preg_match('#\ssrc\s*=\s*"([^"]*)"#i', $tag, $m)) {
+            // a picture with smaller copies (srcset) is downloaded whole only on big screens
+            if (!preg_match('#\ssrcset\s*=#i', $tag) && preg_match('#\ssrc\s*=\s*"([^"]*)"#i', $tag, $m)) {
                 $this->checkImageSize($label, $this->local(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
             }
         }

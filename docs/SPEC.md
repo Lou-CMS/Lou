@@ -458,6 +458,20 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
   design shows the picture at, so the image dialog offers a crop to it (8).
   Without it the editor measures the picture on the page. A malformed ratio
   fails the build; production HTML gets nothing from it.
+- **Responsive pictures:** `image()` (and `globalImage()`) give a JPEG, PNG
+  or WebP under `/assets/` a `srcset` of smaller copies, 480, 960 and
+  1440 px wide (only those narrower than the picture), plus the picture
+  itself. The build makes the copies once, keeps them in `var/cache/sizes/`
+  by the picture's content and writes the ones in use to
+  `/assets/sizes/<width>/<path under assets>`. Tell the browser how wide the
+  picture is shown with `sizes`:
+  `$v->image('hero.image', sizes: '(min-width: 760px) 50vw, 100vw')`.
+  Without it, lazy pictures get `auto, 100vw` (the browser measures them)
+  and the others `100vw`. The editor shows the picture alone. Uploads are
+  at most 1920 px wide; a site that wants bigger ones sets
+  `'admin' => ['image_max_width' => 2400]` in `site/config.php`. The SEO
+  check doesn't flag a big picture that has smaller copies, since only big
+  screens download it whole.
 - **Repeating items** come from JSON lists (`"features": [ {...}, {...} ]`).
   Mark each rendered item with `$v->item("features.$i")` so the editor can
   duplicate, move and delete it:

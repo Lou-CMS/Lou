@@ -9,6 +9,7 @@ use Lou\Admin\AdminBar;
 use Lou\Bridge\McpSwitch;
 use Lou\App;
 use Lou\Content\Embeds;
+use Lou\Content\ImageSizes;
 use Lou\Content\History;
 use Lou\Content\Page;
 use Lou\Content\Seo;
@@ -234,6 +235,7 @@ final class Builder
                 $warnings[] = "Custom CSS: $note";
             }
             $embeds->writeThumbs($tmp);
+            $site->imageSizes()->write($tmp);
             array_push($warnings, ...$embeds->warnings());
             if ($live) {
                 // stubs/.htaccess goes to the web root, stubs/_lou/ to the endpoint folder (setting endpoint_dir)
@@ -351,7 +353,8 @@ final class Builder
     public function export(array $state): array
     {
         $c = $this->ctx($state);
-        return ['embedsState' => $c['embeds']->exportState(), 'auditState' => $c['audit']->exportState(), 'searchState' => $c['search']->exportState()] + $state;
+        return ['embedsState' => $c['embeds']->exportState(), 'sizesState' => $c['site']->imageSizes()->exportState(),
+            'auditState' => $c['audit']->exportState(), 'searchState' => $c['search']->exportState()] + $state;
     }
 
     /**
@@ -369,6 +372,9 @@ final class Builder
         $embeds = new Embeds($this->app, $this->http ?? new CurlHttpClient(8));
         $embeds->importState($state['embedsState'] ?? []);
         $site->useEmbeds($embeds);
+        $sizes = new ImageSizes($this->app, true);
+        $sizes->importState($state['sizesState'] ?? []);
+        $site->useImageSizes($sizes);
         $audit = new SeoAudit($site, $state['auditPaths'], $state['urlPrefix']);
         $audit->importState($state['auditState'] ?? []);
         $search = new SearchIndex($site, self::shardOverKb($this->app));
@@ -407,6 +413,7 @@ final class Builder
             $site = Site::load($this->app, $urlPrefix, false);
             $embeds = new Embeds($this->app, $this->http ?? new CurlHttpClient(8));
             $site->useEmbeds($embeds);
+            $site->useImageSizes(new ImageSizes($this->app, true));
             $hashes = self::hashes($site);
             if (array_keys($hashes) != array_keys($state['hashes'] ?? []) || array_keys($state['deps'] ?? []) != array_keys($hashes)) {
                 return null;   // pages came or went
@@ -459,6 +466,7 @@ final class Builder
                 is_file($from) ? Fs::copyFile($from, "$out/$rel", true) : @unlink("$out/$rel");
             }
             $embeds->writeThumbs($out);
+            $site->imageSizes()->write($out);
             return ['id' => gmdate('Ymd-His') . '-' . bin2hex(random_bytes(3)), 'pages' => count($rendered), 'rendered' => $rendered,
                 'warnings' => array_values(array_unique([...$site->warnings(), ...$embeds->warnings()])), 'deps' => $deps, 'hashes' => $hashes];
         });
