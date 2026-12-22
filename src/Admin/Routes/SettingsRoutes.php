@@ -38,7 +38,6 @@ trait SettingsRoutes
             'current'    => (string) $this->app->config['base_url'],
             'configured' => $this->app->baseUrlConfigured(),
             'suggested'  => $this->access()->origin() === '' ? $this->req->origin() : '',   // on the admin's own address, the request's address is not the site's
-            'saved'      => isset($this->req->query['saved']),
             'adminBar'   => [
                 'on'     => $this->adminBar()->enabled(),
                 'saved'  => isset($this->req->query['bar-saved']),
@@ -192,9 +191,8 @@ trait SettingsRoutes
         Settings::update($this->app, static function (array $s) use ($on): array {
             $s['indexnow'] = ['enabled' => $on, 'key' => (string) ($s['indexnow']['key'] ?? '') ?: IndexNow::newKey()];
             return $s;
-        });
+        }, $this->rebuildLive(...));   // publishes or removes the key file
         $this->db->audit('admin', 'settings', 'indexnow ' . ($on ? 'on' : 'off'), $this->user());
-        (new Builder(new App($this->app->root)))->build();   // publishes or removes the key file
         return $this->done('search-engines', $on
             ? $this->tr('IndexNow is on. Changed pages are sent to the search engines each time you publish.')
             : $this->tr('IndexNow is off.'));
@@ -203,12 +201,12 @@ trait SettingsRoutes
     private function rPostSettings(): Response
     {
         $baseUrl = App::normalizeBaseUrl($this->req->input('base_url'));
-        Settings::put($this->app, 'base_url', $baseUrl);
-        $this->db->audit('admin', 'settings', 'base_url ' . $baseUrl, $this->user());
         // the sitemap, hreflang and canonical links are built from base_url
-        (new Builder(new App($this->app->root)))->build();
-        (new Previews($this->app))->rebuild();
-        return Response::redirect($this->self() . '?r=settings&saved=1');
+        if (!Settings::put($this->app, 'base_url', $baseUrl, $this->rebuildLive(...))) {
+            return $this->done('settings', $this->tr('Nothing changed.'));
+        }
+        $this->db->audit('admin', 'settings', 'base_url ' . $baseUrl, $this->user());
+        return $this->done('settings', $this->tr('Saved. The live site was rebuilt with the new address.'));
     }
 
     /** Maintenance mode: take the site down for visitors for a while (the top bar shows its state on every page). */

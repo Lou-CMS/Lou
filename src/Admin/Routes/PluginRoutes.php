@@ -28,7 +28,7 @@ trait PluginRoutes
 
     private function pluginManager(): Manager
     {
-        return $this->pluginManager ??= new Manager($this->app);
+        return $this->pluginManager ??= new Manager($this->app, rebuild: $this->rebuildLive(...));
     }
 
     private function rGetPlugins(): Response

@@ -58,11 +58,10 @@ final class DestinationPages
         foreach ($secrets as $key => $value) {
             Env::storeAdminSecret($app, $key, $value);
         }
-        $root = $app->root;
         Settings::update($app, static function (array $s) use ($id, $choice): array {
             $s['plugins']['forms']['settings']['destinations'][$id] = $choice;
             return $s;
-        }, static fn () => (new Builder(new App($root)))->build());
+        }, $this->rebuild());
         $this->a->db->audit('admin', 'form-destination', $id . ': ' . self::describe(Routing::summary(Routing::apply($id, (array) $app->config['forms'][$id], $choice))), $this->a->user());
         return $this->a->doneAt('r=form-destination&form=' . rawurlencode($id), $this->a->tr('Destination saved. The live site was rebuilt.'));
     }
@@ -72,13 +71,19 @@ final class DestinationPages
     {
         $app = $this->a->app();
         $id = $this->formId($this->a->req->input('form'));
-        $root = $app->root;
         Settings::update($app, static function (array $s) use ($id): array {
             unset($s['plugins']['forms']['settings']['destinations'][$id]);
             return $s;
-        }, static fn () => (new Builder(new App($root)))->build());
+        }, $this->rebuild());
         $this->a->db->audit('admin', 'form-destination', "$id: site files", $this->a->user());
         return $this->a->doneAt('r=form-destination&form=' . rawurlencode($id), $this->a->tr('The site’s files decide this form’s destination again. The live site was rebuilt.'));
+    }
+
+    /** Rebuilds the live site: with the admin's progress page where Lou has one for settings (after 0.13.2). */
+    private function rebuild(): \Closure
+    {
+        $root = $this->a->app()->root;
+        return method_exists($this->a, 'rebuildLive') ? $this->a->rebuildLive(...) : static fn () => (new Builder(new App($root)))->build();
     }
 
     /** One line for the audit log. @param array<string, mixed> $s Routing::summary() */

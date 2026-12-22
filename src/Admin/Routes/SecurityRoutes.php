@@ -249,7 +249,7 @@ trait SecurityRoutes
         Settings::update($this->app, static function (array $s) use ($forms, $strength): array {
             $s['protection'] = ['forms' => $forms, 'strength' => $strength] + (array) ($s['protection'] ?? []);
             return $s;
-        }, fn () => (new Builder(new App($this->app->root)))->build());
+        }, $this->rebuildLive(...));
         $this->db->audit('admin', 'settings', 'spam protection: ' . implode(', ', array_map(static fn (string $id, array $f): string => "$id {$f['captcha']} {$f['max']}/" . ($f['window'] / 60) . 'min', array_keys($forms), $forms)), $this->user());
         return $this->done('spam-protection', $this->tr('Spam protection saved. The live site was rebuilt.'));
     }
@@ -306,7 +306,7 @@ trait SecurityRoutes
             }
             $s['protection'] = ['keys' => $keys] + (array) ($s['protection'] ?? []);
             return $s;
-        }, $rebuild ? fn () => (new Builder(new App($this->app->root)))->build() : null);
+        }, $rebuild ? $this->rebuildLive(...) : null);
         $this->db->audit('admin', 'settings', "captcha keys $type " . ($remove ? 'removed' : 'saved'), $this->user());
         return $this->done('spam-protection#keys', $remove ? $this->tr('The {service} keys were removed.', ['service' => $this->captchaName($type)])
             : $this->tr('The {service} keys were checked and saved.', ['service' => $this->captchaName($type)]));
@@ -348,7 +348,7 @@ trait SecurityRoutes
         if (!in_array($mode, CustomCode::CSP_MODES, true)) {
             throw new LouException($this->tr('Unknown setting'));
         }
-        Settings::put($this->app, 'csp', $mode === CustomCode::CSP_STRICT ? null : $mode, fn () => (new Builder(new App($this->app->root)))->build());
+        Settings::put($this->app, 'csp', $mode === CustomCode::CSP_STRICT ? null : $mode, $this->rebuildLive(...));
         $this->db->audit('admin', 'settings', "csp $mode", $this->user());
         return $this->done('security', match ($mode) {
             CustomCode::CSP_STRICT => $this->tr('The strict security policy is on again. The live site was rebuilt.'),
@@ -381,7 +381,7 @@ trait SecurityRoutes
             }
         }
         $policy = PermissionsPolicy::fromInput($modes, $origins);
-        $changed = Settings::put($this->app, 'permissions', $policy->toSettings(), fn () => (new Builder(new App($this->app->root)))->build());
+        $changed = Settings::put($this->app, 'permissions', $policy->toSettings(), $this->rebuildLive(...));
         if (!$changed) {
             return $this->done('security#permissions', $this->tr('Nothing changed.'));
         }

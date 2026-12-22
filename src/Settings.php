@@ -35,10 +35,11 @@ final class Settings
     /**
      * Change the settings: $change gets the current ones and returns the new ones (it may throw to change nothing).
      * $then runs after the file is written, only if something changed, usually a rebuild that needs the new
-     * settings. When it throws, the keys that changed get their old values back and the exception goes on.
+     * settings; it gets the settings before and after. When it throws, the keys that changed get their old values
+     * back and the exception goes on.
      *
      * @param callable(array<string, mixed>): array<string, mixed> $change
-     * @param ?callable(): void $then
+     * @param ?callable(array<string, mixed>, array<string, mixed>): void $then
      * @return bool whether anything changed
      */
     public static function update(App $app, callable $change, ?callable $then = null): bool
@@ -51,22 +52,9 @@ final class Settings
         }
         if ($then !== null) {
             try {
-                $then();
+                $then($before, $after);
             } catch (\Throwable $e) {
-                // put back only what this change touched, so a change someone else saved meanwhile stays
-                self::locked($app, static function (array $current) use ($before, $after): array {
-                    foreach (array_keys($before + $after) as $key) {
-                        if (($before[$key] ?? null) === ($after[$key] ?? null) && array_key_exists($key, $before) === array_key_exists($key, $after)) {
-                            continue;
-                        }
-                        if (array_key_exists($key, $before)) {
-                            $current[$key] = $before[$key];
-                        } else {
-                            unset($current[$key]);
-                        }
-                    }
-                    return $current;
-                });
+                self::putBack($app, self::diff($before, $after));
                 throw $e;
             }
         }
@@ -74,8 +62,48 @@ final class Settings
     }
 
     /**
+     * What a change did, for putBack(): each changed key with its old and new value (a missing one is left out).
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     * @return array<string, array{old?: mixed, new?: mixed}>
+     */
+    public static function diff(array $before, array $after): array
+    {
+        $diff = [];
+        foreach (array_keys($before + $after) as $key) {
+            $d = (array_key_exists($key, $before) ? ['old' => $before[$key]] : []) + (array_key_exists($key, $after) ? ['new' => $after[$key]] : []);
+            if (count($d) < 2 || $d['old'] !== $d['new']) {
+                $diff[$key] = $d;
+            }
+        }
+        return $diff;
+    }
+
+    /**
+     * Take a change back: only the keys it touched, and only where its value is still there, so a change someone else
+     * saved meanwhile stays.
+     * @param array<string, array{old?: mixed, new?: mixed}> $diff
+     */
+    public static function putBack(App $app, array $diff): void
+    {
+        self::locked($app, static function (array $current) use ($diff): array {
+            foreach ($diff as $key => $d) {
+                if (array_key_exists($key, $current) !== array_key_exists('new', $d) || ($current[$key] ?? null) != ($d['new'] ?? null)) {
+                    continue;
+                }
+                if (array_key_exists('old', $d)) {
+                    $current[$key] = $d['old'];
+                } else {
+                    unset($current[$key]);
+                }
+            }
+            return $current;
+        });
+    }
+
+    /**
      * Set one setting (null removes it). See update() for $then.
-     * @param ?callable(): void $then
+     * @param ?callable(array<string, mixed>, array<string, mixed>): void $then
      */
     public static function put(App $app, string $key, mixed $value, ?callable $then = null): bool
     {

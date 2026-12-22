@@ -10,8 +10,7 @@ $sel = static fn (string $a, string $b): string => $a === $b ? ' selected' : '';
 
 <div class="fold-cards">
 <?= FoldCard::open('site-address', $t('Site address'), $configured ? $e($current) : $t('The site address is not set yet.'),
-    $configured ? null : [$t('Not set'), 'err'], $saved || !$configured) ?>
-  <?php if ($saved): ?><div class="alert alert-ok"><?= $t('Saved. The live site was rebuilt with the new address.') ?></div><?php endif ?>
+    $configured ? null : [$t('Not set'), 'err'], !$configured) ?>
   <?php if (!$configured): ?>
     <div class="alert alert-error"><strong><?= $t('The site address is not set yet.') ?></strong><?= $current !== '' ? ' ' . $t('It is still the example, <code>{url}</code>.', ['url' => $current]) : '' ?> <?= $t('Until it is, the sitemap and search engine links are wrong.') ?></div>
   <?php endif ?>

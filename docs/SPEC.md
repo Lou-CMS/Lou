@@ -547,15 +547,23 @@ until the time is up, at least one) and `end()` (assets, search index, swap);
 `export()` into `var/jobs/<id>/build.json`. A job's steps are prepare (a
 publish's backup, history and staging → `site/`, then `begin`), render and
 finish (`end`, Git, audit, previews marked out of date). Each request runs
-parts for `Job::budget()` seconds: 10, or half of `max_execution_time` if
-that is lower. A small site is done in the first request and shows the same
-result page as before.
+parts for `Job::budget()` seconds, or half of `max_execution_time` if that is
+lower: 0.5 for the click that starts it (`Job::FIRST`), 2 for each part the
+progress page asks for (`Job::STEP`, so the bar keeps moving), 10 for a reload
+without JavaScript. A small site is done in the first request and shows the
+same result page as before.
 - The progress page (`?r=job&job=<id>`) shows a bar. admin.js posts to
   `job-step` again and again (each runs the next slice and returns percent
   and a label); on network errors it waits 2, 4, 8, then 10 seconds and
   retries. Without JavaScript, the page reloads itself through a
   `<noscript>` meta refresh whose address carries the job's secret, and
   each load runs a slice. Opening the page without the secret runs nothing.
+- A settings change that rebuilds the live site is a job too (`rebuildLive()`
+  as the `$then` of `Settings::update()`; plugins: `AdminContext::rebuildLive()`).
+  When half a second isn't enough, the admin goes to the progress page and
+  from there to the page the setting is on. A failed or cancelled build takes
+  the setting back (`Settings::putBack()`). Not so for the endpoint folder and
+  the admin's own address: they move the admin itself, so they build in one go.
 - One job at a time (`var/jobs/active.json`). While one is unfinished, a
   new publish, Rebuild now, an undo and a live `php lou build` are refused.
   A job nobody has driven for 30 seconds (the tab was closed) is **paused**:

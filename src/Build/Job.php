@@ -12,6 +12,7 @@ use Lou\Content\Workspace;
 use Lou\Db\Database;
 use Lou\LouException;
 use Lou\Setup\DesignImport;
+use Lou\Settings;
 use Lou\Support\Fs;
 use Lou\Support\Git;
 
@@ -47,16 +48,22 @@ final class Job
     {
     }
 
-    /** Seconds a request spends on a job: 10, or less when PHP's time limit is lower (half of it). */
-    public static function budget(): float
+    /** The click that starts a job: a small site is done in it, a bigger one gets its progress page this soon. */
+    public const FIRST = 0.5;
+    /** One part driven by the progress page: how often the bar moves. */
+    public const STEP = 2.0;
+
+    /** Seconds a request spends on a job: $most, or less when PHP's time limit is lower (half of it). */
+    public static function budget(float $most = 10.0): float
     {
         $max = (int) ini_get('max_execution_time');
-        return $max > 0 ? max(1.0, min(10.0, $max / 2)) : 10.0;
+        return $max > 0 ? max(1.0, min($most, $max / 2)) : $most;
     }
 
     /**
      * Start a job. Refused while another one is unfinished.
-     * @param array<string, mixed> $params publish: rev (the staging revision reviewed), force (overwrite conflicts)
+     * @param array<string, mixed> $params publish: rev (the staging revision reviewed), force (overwrite conflicts);
+     *     rebuild: settings (Settings::diff() of the change it is for, taken back when the build fails or is cancelled)
      */
     public static function start(App $app, string $kind, string $by, array $params = []): self
     {
@@ -184,6 +191,25 @@ final class Job
         return isset($this->data['error']) ? new LouException((string) $this->data['error'], $this->data['error_details'] ?? [], $this->data['error_vars'] ?? []) : null;
     }
 
+    /** Where to go once it is done and what to say there, for a rebuild that belongs to a settings change. */
+    public function then(string $query, string $message): void
+    {
+        $this->data['then'] = ['query' => $query, 'message' => $message];
+        $this->save();
+    }
+
+    /** @return array{query: string, message: string}|null */
+    public function after(): ?array
+    {
+        return $this->data['then'] ?? null;
+    }
+
+    /** Whether this rebuild is for a settings change. */
+    public function forSettings(): bool
+    {
+        return !empty($this->data['params']['settings']);
+    }
+
     /** Seconds spent running parts so far. */
     public function seconds(): float
     {
@@ -261,6 +287,7 @@ final class Job
                 (new Builder($this->app))->abandon(Fs::readJson($this->path('build.json')));
                 @unlink($this->path('build.json'));
             }
+            $this->takeBackSettings();
             $this->data['step'] = 'cancelled';
             $this->save();
             $this->release();
@@ -391,12 +418,21 @@ final class Job
         }
     }
 
+    /** The live site stays as it was, so the setting it was rebuilt for goes back too. */
+    private function takeBackSettings(): void
+    {
+        if ($this->forSettings()) {
+            Settings::putBack($this->app, $this->data['params']['settings']);
+        }
+    }
+
     private function fail(\Throwable $e): void
     {
         if (is_file($this->path('build.json'))) {
             (new Builder($this->app))->abandon(Fs::readJson($this->path('build.json')));
             @unlink($this->path('build.json'));
         }
+        $this->takeBackSettings();
         $this->data['step'] = 'failed';
         // the message as LouException carries it, so the admin can show it in the person's language
         $this->data['error'] = $e instanceof LouException ? $e->text : $e->getMessage();
