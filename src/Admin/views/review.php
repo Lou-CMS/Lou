@@ -128,7 +128,7 @@ $diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): 
   <li class="<?= $nMine ? 'is-current' : '' ?>"><strong><?= $t('1. Your draft') ?></strong>
     <span><?= $nMine ? $t('{changes} only you can see', ['changes' => $changesN($nMine)]) : $t('No unsubmitted changes') ?></span></li>
   <li class="<?= $nStaged ? 'is-current' : '' ?>"><strong><?= $t('2. Waiting for review') ?></strong>
-    <span><?= $nStaged ? $changesN($nStaged) : $t('Nothing waiting') ?></span></li>
+    <span><?= $nStaged ? $e($changesN($nStaged)) : $t('Nothing waiting') ?></span></li>
   <li class="<?= !$nMine && !$nStaged ? 'is-current' : '' ?>"><strong><?= $t('3. Live') ?></strong>
     <span><?= $live ? $t('Published {!time}', ['time' => $time((string) $live['at'])]) : $t('Not published yet') ?></span></li>
 </ol>
