@@ -99,7 +99,7 @@ test('forms: valid submission is stored and emailed with reply-to', function () 
     check(count($mailer->sent) === 1, 'one email');
     $m = $mailer->sent[0];
     check($m->to === ['info@example.com'] && $m->replyTo === 'teszt@example.com', 'recipients');
-    contains($m->subject, 'Új üzenet: Teszt Elek');
+    contains($m->subject, 'New message: Teszt Elek');
     check(!str_contains($m->text, 'phone:'), 'empty fields are left out of the email');
 });
 

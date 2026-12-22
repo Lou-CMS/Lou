@@ -240,12 +240,12 @@ its text, slug and terms, and showing it again brings it back as it was.
 
 ```php
 // site/config.php
-'languages'        => ['hu', 'en'],
-'default_language' => 'hu',
-'prefix_default'   => false,   // hu at /, en at /en/
+'languages'        => ['en', 'hu'],
+'default_language' => 'en',
+'prefix_default'   => false,   // en at /, hu at /hu/
 ```
 
-- URLs: `/rolunk/` (hu, default, no prefix) and `/en/about-us/` (en).
+- URLs: `/about-us/` (en, default, no prefix) and `/hu/rolunk/` (hu).
 - Every page gets `<html lang>`, `hreflang` alternates (including
   `x-default`), and `sitemap.xml` lists the alternates.
 - The language switcher links to the **same page** in the other language,
@@ -849,7 +849,7 @@ opts in with one helper; pages without it load nothing extra.
   `$v->scripts()` add `search.js` from the endpoint folder. Use it in the
   header partial. `$v->searchResults()` lists every result for `?q=`, in a
   page whose `template` is `search` (the starter site has one at
-  `/kereses/` and `/en/search/`, with `noindex`). When such a page exists,
+  `/search/` and `/hu/kereses/`, with `noindex`). When such a page exists,
   the form's `action` points there and Enter opens it; without one, Enter
   opens the highlighted or first result. Lou ships no CSS for it: the
   theme styles `.search`, `.search__input`, `.search__list` (options are

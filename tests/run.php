@@ -50,12 +50,28 @@ function contains(string $haystack, string $needle, string $msg = ''): void
     check(str_contains($haystack, $needle), $msg ?: "Expected to find: $needle");
 }
 
-/** Fresh install root with a copy of the example site. */
-function install(): string
+/** Fresh install root with a copy of the example site exactly as Lou ships it: English at /, Hungarian at /hu/. */
+function installExample(): string
 {
     $root = sys_get_temp_dir() . '/lou-test-' . bin2hex(random_bytes(4));
     register_shutdown_function(fn () => Fs::removeDir($root));
     Fs::copyDir(dirname(__DIR__) . '/site', "$root/site");
+    return $root;
+}
+
+/**
+ * The example site with Hungarian as the default language (at /) and English at /en/. Most tests use this one,
+ * so English assumed as the default anywhere in Lou shows up as a failure.
+ */
+function install(): string
+{
+    $root = installExample();
+    $config = (string) file_get_contents("$root/site/config.php");
+    foreach (["'Example Ltd.'" => "'Példa Kft.'", "['en', 'hu']" => "['hu', 'en']", "'default_language' => 'en'" => "'default_language' => 'hu'"] as $from => $to) {
+        check(substr_count($config, $from) === 1, "site/config.php should have $from once");
+        $config = str_replace($from, $to, $config);
+    }
+    Fs::write("$root/site/config.php", $config);
     return $root;
 }
 
@@ -86,6 +102,20 @@ test('builds every page in both languages with pretty URLs', function () {
               'sitemap.xml', 'robots.txt', '.htaccess', 'en/.htaccess', 'assets/css/site.css', '_lou/.htaccess'] as $f) {
         check(is_file("$root/public/$f"), "missing public/$f");
     }
+});
+
+test('the example site ships with English at / and Hungarian at /hu/', function () {
+    $root = installExample();
+    $r = (new Builder(new App($root)))->build();
+    check($r['pages'] === 14, "expected 14 pages, got {$r['pages']}");
+    foreach (['about-us/index.html', 'contact/index.html', 'hu/rolunk/index.html', 'hu/kapcsolat/index.html', '404.html', 'hu/404.html'] as $f) {
+        check(is_file("$root/public/$f"), "missing public/$f");
+    }
+    $home = file_get_contents("$root/public/index.html");
+    contains($home, '<html lang="en">');
+    contains($home, 'hreflang="x-default" href="https://example.com/"');
+    contains($home, 'hreflang="hu" href="https://example.com/hu/"');
+    contains(file_get_contents("$root/public/hu/index.html"), '<html lang="hu">');
 });
 
 test('escapes text, sanitises rich text, adds lang + hreflang', function () {
