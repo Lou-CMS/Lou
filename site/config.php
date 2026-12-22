@@ -2,11 +2,11 @@
 
 // Site settings. No secrets here: those go in ../.env.php (never committed).
 return [
-    'name'             => 'Példa Kft.',
+    'name'             => 'Example Ltd.',
     'base_url'         => 'https://example.com',
-    'languages'        => ['hu', 'en'],
-    'default_language' => 'hu',
-    'prefix_default'   => false,   // hu at /, en at /en/
+    'languages'        => ['en', 'hu'],
+    'default_language' => 'en',
+    'prefix_default'   => false,   // en at /, hu at /hu/
 
     // Search engines and social sharing. Every key is optional; these are the defaults.
     'seo' => [
@@ -21,7 +21,7 @@ return [
     'mail' => [
         'transport' => 'log',      // 'smtp' in production (credentials in .env.php), 'log' writes to var/mail.log
         'from'      => 'web@example.com',
-        'from_name' => 'Példa Kft. weboldal',
+        'from_name' => 'Example Ltd. website',
     ],
 
     // Public captcha keys (secrets go in .env.php), or set both in Admin → Settings → Spam protection.
@@ -44,7 +44,7 @@ return [
             ],
             'actions' => [
                 ['store'],
-                ['email', 'to' => ['info@example.com'], 'subject' => '[{site}] Új üzenet: {name}'],
+                ['email', 'to' => ['info@example.com'], 'subject' => '[{site}] New message: {name}'],
                 // ['webhook', 'webhook' => 'zapier_contact'],   // URL in .env.php webhooks.zapier_contact
             ],
             'success' => ['page' => 'thank-you'],

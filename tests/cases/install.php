@@ -547,7 +547,7 @@ test('installer: a fixed public_html gets the site built into it, the host files
     $r = $i->install(install_form($i), null, $docroot);
     $settings = Fs::readJson("$root/var/settings.json");
     check($settings['output_swap'] === 'contents' && $settings['output_dir'] === realpath($docroot), 'builds into public_html');
-    check(is_file("$docroot/rolunk/index.html") && is_file("$docroot/cgi-bin/x.cgi"), 'site built, host files kept');
+    check(is_file("$docroot/about-us/index.html") && is_file("$docroot/cgi-bin/x.cgi"), 'site built, host files kept');
     check(str_contains((string) file_get_contents("$docroot/index.html"), '<html'), 'the default page was replaced');
     check(glob("$root/var/replaced/*/index.html") !== [], '…and kept in var/replaced/');
     check((bool) array_filter($r['warnings'], fn ($w) => str_contains($w, 'var/replaced')), 'and reported');
@@ -583,7 +583,7 @@ test('installer: seeds site/ from an uploaded GitHub-style zip or a Lou backup',
     $i = new Installer($root, all_ok($root));
     $i->install(install_form($i, ['starter' => 'upload']), $zipFile, "$root/public");
     check(is_file("$root/site/menu.json") && !is_file("$root/site/README.md") && !is_dir("$root/site/lou"), 'took the shallowest site folder only');
-    check(is_file("$root/public/rolunk/index.html"), 'built');
+    check(is_file("$root/public/about-us/index.html"), 'built');
 
     // a Lou backup brings its submissions database along
     $app = new App($root);

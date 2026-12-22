@@ -7,6 +7,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### Changed
 
+- The example site that new installs start from is in English first (at `/`), with Hungarian second (at `/hu/`).
+  Existing sites keep their languages and addresses.
 - Admin: "Staging" is now called "Waiting for review" on the Dashboard, Review and everywhere else. The steps work
   as before.
 - Publishing and rebuilding a bigger site shows the progress bar after half a second instead of ten, and the bar
