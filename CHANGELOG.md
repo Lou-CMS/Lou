@@ -14,6 +14,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - Settings that rebuild the live site (site address, search engines, security policy, browser features, spam
   protection, plugins, a form's destination) show the same progress page on bigger sites. Cancel stops the rebuild
   and takes the setting back. While a publish is unfinished, these settings ask to finish or cancel it first.
+- Building a big site reads and writes far fewer files: the settings, stylesheets and the share image are read once
+  instead of once per page, and the search index's address goes into the finished pages without writing each one
+  again. It matters most on Windows (Lou Desktop) and on slow disks. Forms 1.4.4.
 - Restoring a backup refuses a zip that unpacks to far more than its size (a zip bomb) or holds over 100,000 files.
 
 ## 0.13.2

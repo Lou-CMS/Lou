@@ -7,6 +7,7 @@ namespace Lou\Build;
 use Lou\Content\Page;
 use Lou\Content\Seo;
 use Lou\Content\Site;
+use Lou\LouException;
 use Lou\Support\Fs;
 
 /**
@@ -22,6 +23,8 @@ final class SearchIndex
 {
     /** Stands for a language's index address in rendered pages until the index exists (see fill()). */
     public const MARKER = '__LOU_SEARCH_INDEX_';
+    /** Length of the content hash in an index's file name (<lang>.<hash>.json). */
+    private const HASH = 10;
     public const DEFAULT_SHARD_OVER_KB = 300;
     /** A shard bigger than this (raw JSON) is split once more by the first three letters. */
     public const SPLIT_OVER_BYTES = 65536;
@@ -112,14 +115,53 @@ final class SearchIndex
     }
 
     /**
-     * Puts the index addresses into every built HTML file that has a search box or results (pages, error pages,
-     * maintenance pages), once the index is written.
-     * @param array<string, string> $manifests language → web path, from write()
+     * A page with the index address left open. The name of the index depends on every page's text, so it is known only
+     * after the last page, but its length is known now: the page is written with zeros in its place, and fill() then
+     * writes just those few bytes instead of reading and replacing each file (slow on Windows, where the virus
+     * scanner looks at every file written).
+     * @param string $webDir the web path of the index folder, as for write()
+     * @return array{0: string, 1: list<array{0: int, 1: string}>} the HTML, and where each hash goes for which language
      */
-    public static function fill(string $dir, array $manifests): void
+    public static function reserve(string $html, string $webDir): array
     {
+        $slots = [];
+        $from = 0;
+        while (($at = strpos($html, self::MARKER, $from)) !== false
+            && preg_match('/\G' . preg_quote(self::MARKER, '/') . '([A-Za-z0-9-]+)__/', $html, $m, 0, $at)) {
+            $start = self::attr("$webDir/$m[1].");
+            $html = substr_replace($html, $start . str_repeat('0', self::HASH) . '.json', $at, strlen($m[0]));
+            $slots[] = [$at + strlen($start), $m[1]];
+            $from = $at + strlen($start);
+        }
+        return [$html, $slots];
+    }
+
+    /**
+     * Puts the index addresses into the built HTML files that have a search box or results, once the index is written:
+     * pages where reserve() left room, and any other file with the marker (error pages, maintenance pages).
+     * @param array<string, string> $manifests language → web path, from write()
+     * @param array<string, list<array{0: int, 1: string}>> $slots file → what reserve() returned for it
+     */
+    public static function fill(string $dir, array $manifests, array $slots = []): void
+    {
+        foreach ($slots as $rel => $places) {
+            $h = fopen("$dir/$rel", 'r+b');
+            if ($h === false) {
+                throw new LouException("Cannot write file: $dir/$rel");
+            }
+            foreach ($places as [$at, $lang]) {
+                $hash = isset($manifests[$lang]) ? substr($manifests[$lang], -self::HASH - strlen('.json'), self::HASH) : '';
+                if ($hash !== '' && (fseek($h, $at) !== 0 || fwrite($h, $hash) !== self::HASH)) {
+                    fclose($h);
+                    throw new LouException("Cannot write file: $dir/$rel");
+                }
+            }
+            if (!fclose($h)) {
+                throw new LouException("Cannot write file: $dir/$rel");
+            }
+        }
         foreach (Fs::files($dir) as $rel) {
-            if (!str_ends_with($rel, '.html')) {
+            if (!str_ends_with($rel, '.html') || isset($slots[$rel])) {
                 continue;
             }
             $html = (string) file_get_contents("$dir/$rel");
@@ -137,9 +179,14 @@ final class SearchIndex
         }
         $map = [];
         foreach ($manifests as $lang => $url) {
-            $map[self::marker($lang)] = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $map[self::marker($lang)] = self::attr($url);
         }
         return strtr($html, $map);
+    }
+
+    private static function attr(string $url): string
+    {
+        return htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /** Whether a page goes in: not a special page, not hidden from search engines, not "search": false, not the results page. */
@@ -181,7 +228,7 @@ final class SearchIndex
             $single = self::json(['v' => 1, 'mode' => 'single', 'pages' => array_map(
                 fn (array $d) => [$d['url'], $d['title'], $d['desc'], $d['headings'], $d['body']], $docs)]);
             $manifest = strlen($single) > $this->shardOverKb * 1024 ? $this->writeShards($lang, $docs, $dir, $webDir) : $single;
-            $name = $lang . '.' . substr(hash('sha256', $manifest), 0, 10) . '.json';
+            $name = $lang . '.' . substr(hash('sha256', $manifest), 0, self::HASH) . '.json';
             Fs::write("$dir/$name", $manifest);
             $out[$lang] = "$webDir/$name";
         }

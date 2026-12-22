@@ -34,8 +34,6 @@ final class View
     private bool $needsEmbedJs = false;
     private int $searchBoxes = 0;
     private string $content = '';
-    /** @var array<string, string> */
-    private array $assetHashes = [];
     private ?Seo $seo = null;
 
     public function __construct(
@@ -62,7 +60,8 @@ final class View
             $html = $this->renderFile($name, []);
         }
         // Admin → Theme → Custom CSS comes after the theme's stylesheets, whatever the layout looks like
-        return \Lou\Build\CustomCss::inject($html, $this->site->app->siteDir, $this->site->urlPrefix);
+        return \Lou\Build\CustomCss::inject($html, $this->site->once('custom-css', fn (): string
+            => \Lou\Build\CustomCss::linkTag($this->site->app->siteDir, $this->site->urlPrefix)));
     }
 
     /** Wrap this template's output in the named layout. */
@@ -89,7 +88,7 @@ final class View
             throw new LouException("Invalid template name '$name'");
         }
         $file = $this->site->app->siteDir . "/templates/$name.php";
-        if (!is_file($file)) {
+        if (!$this->site->once("template $name", static fn (): bool => is_file($file))) {
             throw new LouException("Template not found: templates/$name.php");
         }
         $v = $this;
@@ -632,11 +631,11 @@ final class View
             return $url; // external or absolute URL
         }
         $prefix = $this->site->urlPrefix;
-        if (!isset($this->assetHashes[$url])) {
+        $hash = $this->site->once("asset-hash $url", function () use ($url): string {
             $file = $this->site->app->siteDir . $url;
-            $this->assetHashes[$url] = is_file($file) ? substr(md5_file($file) ?: '', 0, 8) : '';
-        }
-        return $prefix . ($this->assetHashes[$url] !== '' ? $url . '?v=' . $this->assetHashes[$url] : $url);
+            return is_file($file) ? substr(md5_file($file) ?: '', 0, 8) : '';
+        });
+        return $prefix . ($hash !== '' ? "$url?v=$hash" : $url);
     }
 
     /**

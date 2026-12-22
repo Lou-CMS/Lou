@@ -118,6 +118,21 @@ test('search: a new publish gets a new index address only when the text changed'
     contains(json_encode($m, JSON_UNESCAPED_UNICODE), 'Quokka experts');
 });
 
+test('search: pages are written once, with room for the index address that is filled in at the end', function () {
+    $html = '<a data-search="' . SearchIndex::marker('en') . '">é</a><b data-search="' . SearchIndex::marker('pt-br') . '"></b>';
+    [$out, $slots] = SearchIndex::reserve($html, '/_lou/search');
+    check(!str_contains($out, SearchIndex::MARKER) && count($slots) === 2, 'no marker left, two places');
+    $dir = sys_get_temp_dir() . '/lou-slots-' . bin2hex(random_bytes(4));
+    \Lou\Support\Fs::write("$dir/a/index.html", $out);
+    \Lou\Support\Fs::write("$dir/404.html", $html);
+    $m = ['en' => '/_lou/search/en.0123456789.json', 'pt-br' => '/_lou/search/pt-br.abcdef0123.json'];
+    SearchIndex::fill($dir, $m, ['a/index.html' => $slots]);
+    check(file_get_contents("$dir/a/index.html") === SearchIndex::fillHtml($html, $m), 'the page is the same as filled in whole');
+    check(file_get_contents("$dir/404.html") === SearchIndex::fillHtml($html, $m), 'other files with a marker are filled too');
+    \Lou\Support\Fs::removeDir($dir);
+    check(SearchIndex::reserve('<p>none</p>', '/x') === ['<p>none</p>', []], 'a page without search stays as it is');
+});
+
 test('search: pages without a search box load no search script', function () {
     $root = install();
     file_put_contents("$root/site/templates/partials/header.php", str_replace('<?= $v->search() ?>', '',

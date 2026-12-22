@@ -35,7 +35,7 @@ final class FormHelpers
             if ($dest->inPage()) {
                 // forms.js sends it in the page and shows the site's own words, so the visitor stays on the site
                 $t = new Strings($this->ctx->app, $this->v->page->lang);
-                $def = (array) Routing::form($this->ctx->app, $formId);
+                $def = (array) $this->form($formId);
                 $this->v->needScript($this->ctx->app->endpoint('forms.js'));
                 $attrs .= ' data-form-service="' . Html::escape($dest->service) . '"'
                     . ' data-ok="' . Html::escape($t->get((string) ($def['success_message'] ?? 'form.success'))) . '"'
@@ -158,10 +158,18 @@ final class FormHelpers
         };
     }
 
+    /** The form as it works now; one page after the other asks, so the settings are read once per build. */
+    private function form(string $formId): ?array
+    {
+        $site = $this->v->site;
+        $forms = fn (): array => Routing::forms($this->ctx->app);
+        return (method_exists($site, 'once') ? $site->once('forms', $forms) : $forms())[$formId] ?? null;   // Lou before 0.14 has no once()
+    }
+
     /** The form's outside service (Destination), or null when it posts to Lou. */
     private function destination(string $formId): ?Destination
     {
-        $form = Routing::form($this->ctx->app, $formId);
+        $form = $this->form($formId);
         if (!is_array($form) || !isset($form['destination'])) {
             return null;
         }
