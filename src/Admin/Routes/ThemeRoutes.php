@@ -296,8 +296,8 @@ trait ThemeRoutes
             $this->rebuildDraftPreviews();
         } elseif (!$r['skipped'] && !$r['rejected'] && !$r['replaced']) {
             $vars = ['name' => $name, 'changes' => $this->tr('{n} change|{n} changes', ['n' => count($r['written']) + count($r['deleted'])])];
-            return $this->done('review', ($replace ? $this->tr('The switch to the theme {name} is on staging ({changes}).', $vars)
-                    : $this->tr('The new design from {name} is on staging ({changes}).', $vars))
+            return $this->done('review', ($replace ? $this->tr('The switch to the theme {name} is waiting for review ({changes}).', $vars)
+                    : $this->tr('The new design from {name} is waiting for review ({changes}).', $vars))
                 . ($r['ready'] ? ' ' . $this->tr('Check the preview, then publish.') : ''));
         }
         return $this->page($this->tr('Theme'), 'design-import', $r);

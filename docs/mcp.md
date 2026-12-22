@@ -51,10 +51,10 @@ Apps that take only a URL can use `https://example.com/_app/mcp.php?key=lou_…`
 
 ## How an assistant works with the site
 
-1. `describe_site` first. It explains how the site is built (content model, templates and their `$v` helpers, rules), and lists the languages, pages, templates and forms. It also shows the assistant's draft and what is waiting on staging.
+1. `describe_site` first. It explains how the site is built (content model, templates and their `$v` helpers, rules), and lists the languages, pages, templates and forms. It also shows the assistant's draft and what is waiting for review.
 2. It reads and changes files, entries, pages and the menu in **its own draft**, just like an admin user's draft.
 3. `build_preview` builds the draft at a secret preview link and reports warnings and redirects.
-4. `submit_for_review` moves the changes to staging with a summary for the reviewer. A person then publishes them under **Admin → Review**. There is no publish tool.
+4. `submit_for_review` sends the changes for review with a summary for the reviewer. A person then publishes them under **Admin → Review**. There is no publish tool.
 
 ## Tools
 

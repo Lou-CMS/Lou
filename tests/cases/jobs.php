@@ -182,9 +182,9 @@ test('jobs: a failure ends the job with its error and frees the way', function (
     $job->run(INF, $db);
     $job = Job::load($app, $job->id);
     check($job->step() === 'failed' && Job::active($app) === null, 'failed and released');
-    contains((string) $job->error()?->getMessage(), 'Staging changed');
+    contains((string) $job->error()?->getMessage(), 'The changes waiting for review changed');
     $page = $bence->handle(admin_req('GET', 'job', [], ['query' => ['job' => $job->id], 'headers' => ['accept' => 'text/html']]));
-    contains($page->body, 'Staging changed');
+    contains($page->body, 'The changes waiting for review changed');
 });
 
 test('jobs: only an admin can watch or run a rebuild; the CLI shows, finishes and cancels jobs', function () {

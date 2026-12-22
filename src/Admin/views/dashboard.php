@@ -37,8 +37,8 @@
     <ol class="steps">
       <li class="<?= $drafted ? 'is-active' : '' ?>"><strong><?= $t('Your draft') ?></strong>
         <span><?= $drafted ? $t('{n} changed file, not submitted yet|{n} changed files, not submitted yet', ['n' => $drafted]) : $t('No unsubmitted changes') ?></span></li>
-      <li class="<?= $stagingOpen ? 'is-active' : '' ?>"><strong><?= $t('Staging') ?></strong>
-        <span><?= $stagingOpen ? $t('{files} from {subs}, waiting for review', ['files' => $t->plain('{n} file|{n} files', ['n' => $staged]), 'subs' => $t->plain('{n} submission|{n} submissions', ['n' => $stagingSubs])]) : $t('Nothing waiting to be published') ?></span></li>
+      <li class="<?= $stagingOpen ? 'is-active' : '' ?>"><strong><?= $t('Waiting for review') ?></strong>
+        <span><?= $stagingOpen ? $t('{files} from {subs}', ['files' => $t->plain('{n} file|{n} files', ['n' => $staged]), 'subs' => $t->plain('{n} submission|{n} submissions', ['n' => $stagingSubs])]) : $t('Nothing waiting to be published') ?></span></li>
       <li class="<?= $unpublished && !$stagingOpen ? 'is-active' : '' ?>"><strong><?= $t('Live') ?></strong>
         <span><?= $unpublished && !$stagingOpen ? $t('Site changes (such as redirects) are not live yet') : $t('Up to date') ?></span></li>
     </ol>

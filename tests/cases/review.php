@@ -97,9 +97,9 @@ test('review: submitting builds the staging preview; Review shows plain changes,
     check($preview !== null && (int) $preview['rev'] === (int) $s->meta()['rev'], 'the preview was built on submit and is current');
     check(is_file($app->outputDir() . parse_url($preview['url'], PHP_URL_PATH) . 'en/about-us/index.html'), 'preview files exist');
     $page = $admin->handle(admin_req('GET', 'review', [], $html))->body;
-    contains($page, 'Submitted 2 changes to staging. The preview is ready.');
+    contains($page, 'Submitted 2 changes for review. The preview is ready.');
     contains($page, 'Open preview');
-    contains($page, '2 changes waiting for review');
+    contains($page, '2. Waiting for review</strong>');
     contains($page, 'Publish 2 changes');
     contains($page, 'by bence');
     contains($page, 'r=staging-revert');
@@ -122,7 +122,7 @@ test('review: Undo takes one change off staging; undoing the last one closes sta
     check($s->changedFiles() === ['content/pages/about/en.json'], 'only the page is left: ' . implode(',', $s->changedFiles()));
     check($s->lastPreview()['rev'] === $s->meta()['rev'] && $s->meta()['rev'] > $rev, 'preview rebuilt for what is left');
     check(!str_contains((string) file_get_contents($app->siteDir . '/assets/css/site.css'), 'fdf6e3'), 'live untouched');
-    contains($admin->handle(admin_req('GET', 'review', [], $html))->body, 'Took 1 change off staging.');
+    contains($admin->handle(admin_req('GET', 'review', [], $html))->body, 'Took back 1 change that was waiting for review.');
 
     check($admin->handle(admin_req('POST', 'staging-revert', ['files' => ['menu.json']]))->status === 422, 'only staged files');
     $admin->handle(admin_req('POST', 'staging-revert', ['files' => ['content/pages/about/en.json']], $html));
@@ -145,7 +145,7 @@ test('review: a design zip goes straight to staging with a preview, unless the d
     check($s->changedFiles() === ['assets/css/site.css'] && !Workspace::draft($app, 'user:bence')->exists(), 'on staging, draft empty');
     check($s->meta()['submissions'][0]['summary'] === 'Site design from acme-main.zip', $s->meta()['submissions'][0]['summary']);
     check($s->lastPreview() !== null, 'preview built');
-    contains($admin->handle(admin_req('GET', 'review', [], $html))->body, 'The new design from acme-main.zip is on staging (1 change). Check the preview, then publish.');
+    contains($admin->handle(admin_req('GET', 'review', [], $html))->body, 'The new design from acme-main.zip is waiting for review (1 change). Check the preview, then publish.');
 
     // with other edits in the draft, the import waits there
     $admin->handle(admin_req('POST', 'reject'));
@@ -183,7 +183,7 @@ test('theme: the design zip upload lives on the Theme page, not on Updates', fun
     contains($page, 'Last theme upload: <strong>acme-main.zip</strong>');
     contains($page, 'Your draft has theme changes that are not submitted yet (1 file).');
     $admin->handle(admin_req('POST', 'submit', ['summary' => 'theme'], $html));
-    contains($get('theme')->body, 'Theme changes are waiting for review on staging (1 file).');
+    contains($get('theme')->body, 'Theme changes are waiting for review (1 file).');
 
     [$editor] = admin_setup('editor');
     check($editor->handle(admin_req('GET', 'theme', [], $html))->status === 403, 'admins only');
@@ -252,7 +252,7 @@ test('theme library: uploads are kept, previewed on live content without touchin
     $r = $admin->handle(admin_req('POST', 'theme-activate', ['id' => $green], $html));
     check($r->status === 303 && str_ends_with($r->headers['Location'], '?r=review'), 'to Review');
     $rv = $admin->handle(admin_req('GET', 'review', [], $html))->body;
-    contains($rv, 'The switch to the theme acme-green-again.zip is on staging (2 changes).');
+    contains($rv, 'The switch to the theme acme-green-again.zip is waiting for review (2 changes).');
     $admin->handle(admin_req('POST', 'reject', [], $html));
 
     // delete: not the theme in use; removes its preview too

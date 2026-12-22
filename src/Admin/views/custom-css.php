@@ -24,7 +24,7 @@
 <?php endif ?>
 
 <?php if ($staged): ?>
-  <div class="alert"><?= $t('A change to the custom CSS is waiting for review on staging.') ?> <a href="<?= $self ?>?r=review#staging"><?= $t('Go to Review') ?></a></div>
+  <div class="alert"><?= $t('A change to the custom CSS is waiting for review.') ?> <a href="<?= $self ?>?r=review#staging"><?= $t('Go to Review') ?></a></div>
 <?php endif ?>
 <?php if ($drafted): ?>
   <div class="alert"><?= $t('Your draft changes the custom CSS. Open the preview on the Review page to see it, then submit it.') ?> <a href="<?= $self ?>?r=review#draft"><?= $t('Go to Review') ?></a></div>

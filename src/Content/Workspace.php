@@ -85,7 +85,7 @@ final class Workspace
     public function meta(): array
     {
         if (!$this->exists()) {
-            throw new LouException($this->kind === 'staging' ? 'Nothing is on staging' : 'There is no draft');
+            throw new LouException($this->kind === 'staging' ? 'Nothing is waiting for review' : 'There is no draft');
         }
         return Fs::readJson($this->dir . '/workspace.json');
     }
@@ -447,8 +447,8 @@ final class Workspace
         $conflicts = $this->conflicts();
         if ($conflicts && !$force) {
             throw new LouException($this->kind === 'draft'
-                ? 'Someone else changed these files on staging since you started:'
-                : 'These files were changed on the live site since staging was opened:', $conflicts);
+                ? 'Someone else’s changes to these files were submitted for review since you started:'
+                : 'These files were changed on the live site since the changes waiting for review were submitted:', $conflicts);
         }
         if ($this->kind === 'draft') {
             self::staging($this->app)->open();

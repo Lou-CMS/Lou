@@ -3,6 +3,14 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Changed
+
+- Admin: "Staging" is now called "Waiting for review" on the Dashboard, Review and everywhere else. The steps work
+  as before.
+- Restoring a backup refuses a zip that unpacks to far more than its size (a zip bomb) or holds over 100,000 files.
+
 ## 0.13.2
 
 A security release. Update soon, above all on PHP 8.5 or newer with MCP on.

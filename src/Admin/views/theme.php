@@ -20,7 +20,7 @@
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="current">
     <button class="btn" type="submit" title="<?= $t('A zip you can upload under Theme on this or another Lou site. It holds only the design: no page texts, settings or uploaded photos.') ?>"><?= $t('Download the current theme') ?></button></form>
   <?php if ($themeStaged): ?>
-    <div class="alert"><?= $t('Theme changes are waiting for review on staging ({changes}).', ['changes' => $t->plain('{n} file|{n} files', ['n' => $themeStaged])]) ?> <a href="<?= $self ?>?r=review#staging"><?= $t('Go to Review') ?></a></div>
+    <div class="alert"><?= $t('Theme changes are waiting for review ({changes}).', ['changes' => $t->plain('{n} file|{n} files', ['n' => $themeStaged])]) ?> <a href="<?= $self ?>?r=review#staging"><?= $t('Go to Review') ?></a></div>
   <?php endif ?>
   <?php if ($themeDrafted): ?>
     <div class="alert"><?= $t('Your draft has theme changes that are not submitted yet ({changes}).', ['changes' => $t->plain('{n} file|{n} files', ['n' => $themeDrafted])]) ?> <a href="<?= $self ?>?r=review#draft"><?= $t('Go to Review') ?></a></div>
@@ -85,7 +85,7 @@
     <p><?= $t('Use a zip of the client site\'s repository (GitHub: Code → Download ZIP) or any zip with a <code>site/</code> folder, up to {max}.', ['max' => $maxUpload]) ?>
       <?= $t('Files under <code>templates/</code> and <code>assets/</code> follow the zip, except files changed on the server since the last deploy: those keep the server\'s version and are listed after the upload.') ?>
       <?= $t('Content, <code>menu.json</code>, <code>config.php</code> and editor uploads are never touched. Templates go through the same safety checks as assistants\' templates.') ?></p>
-    <p><?= $t('The changes land in your draft. With “Send it to Review” ticked and nothing else in your draft, they are submitted to staging at once and the preview is built; otherwise submit them under Review yourself.') ?></p>
+    <p><?= $t('The changes land in your draft. With “Send it to Review” ticked and nothing else in your draft, they are submitted for review at once and the preview is built; otherwise submit them under Review yourself.') ?></p>
   </details>
   <details class="fold fold-small">
     <summary><?= $t('Technical details') ?></summary>

@@ -37,7 +37,7 @@ return [
         ['route' => 'media', 'label' => $t->plain('Library'), 'match' => ['media-item']],
         ['route' => 'media-cleanup', 'label' => $t->plain('Clean up')],
     ]],
-    ['route' => 'review', 'label' => $t->plain('Review'), 'icon' => 'check', 'count' => $staged, 'title' => $t->plain('{n} staged', ['n' => $staged])],
+    ['route' => 'review', 'label' => $t->plain('Review'), 'icon' => 'check', 'count' => $staged, 'title' => $t->plain('{n} waiting for review', ['n' => $staged])],
     // History: undo a single file through the draft, or (admins) put a whole earlier live site back right away
     ['route' => 'history', 'label' => $t->plain('History'), 'icon' => 'clock', 'children' => [
         ['route' => 'history', 'label' => $t->plain('Changes'), 'match' => ['history-entry']],

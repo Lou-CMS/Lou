@@ -96,7 +96,7 @@ If a client site lives in its own repository but the server can't pull it, open 
 
 Every uploaded zip is also kept under **Admin → Theme → Themes**, together with the theme that was in use before it. From there you can:
 
-- **Preview** a theme on the current content. Nothing changes on the site, in drafts or on staging. If the theme lacks a template some pages use, the preview lists those pages instead.
+- **Preview** a theme on the current content. Nothing changes on the site, in drafts or in what is waiting for review. If the theme lacks a template some pages use, the preview lists those pages instead.
 - **Use this theme** to switch to it. The design becomes exactly that theme's, files changed on the server since the last upload included (the result page lists them), and the switch goes to Review like any other change.
 - **Delete** a theme you no longer need. The theme in use can't be deleted.
 

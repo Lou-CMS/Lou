@@ -13,7 +13,7 @@ $pending = $staged + $drafted;
   <?php if ($editUrl !== null): ?>
     <a class="louab-item" href="<?= $e($editUrl) ?>"><?= $ico('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>') ?><span class="louab-label"><?= $t('Edit this page') ?></span></a>
   <?php endif ?>
-  <a class="louab-item" href="<?= $e($admin) ?>?r=review" title="<?= $staged ? $t('{n} staged, waiting to publish', ['n' => $staged]) : ($drafted ? $t('Your draft has changes that are not submitted yet') : $t('Nothing waiting to publish')) ?>"><?= $ico('<path d="M4 12l5 5L20 6"/>') ?><span class="louab-label"><?= $t('Review') ?></span><?php if ($pending): ?> <span class="louab-count"><?= $pending ?></span><?php endif ?></a>
+  <a class="louab-item" href="<?= $e($admin) ?>?r=review" title="<?= $staged ? $t('{n} waiting for review', ['n' => $staged]) : ($drafted ? $t('Your draft has changes that are not submitted yet') : $t('Nothing waiting to publish')) ?>"><?= $ico('<path d="M4 12l5 5L20 6"/>') ?><span class="louab-label"><?= $t('Review') ?></span><?php if ($pending): ?> <span class="louab-count"><?= $pending ?></span><?php endif ?></a>
   <?php if ($maintenance): ?>
     <?php if ($role === 'admin'): ?>
       <a class="louab-item louab-warn" href="<?= $e($admin) ?>?r=maintenance" title="<?= $t('The site is down for visitors: they see the maintenance page.') ?>"><?= $t('Maintenance on') ?></a>

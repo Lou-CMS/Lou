@@ -1872,7 +1872,10 @@ There's a **single-file backup and restore** of everything that makes up the sit
   replaced; every other part stays as it is (missing parts of `site/` are
   taken from the live site before it goes to staging). Edit history and
   stored themes from a backup get the same checks (no dotfiles, PHP passes
-  `TemplateGuard`). The database, edit history and stored themes are
+  `TemplateGuard`). A zip bomb is refused before anything is unpacked: at most
+  100,000 files, and 512 MB unpacked or 20 times the zip's own size, whichever
+  is more, so large real backups (mostly media) pass. The database, edit
+  history and stored themes are
   restored right away; when only those are restored, nothing goes to Review.
   The installer only seeds a site from a backup that holds both content and
   design. The CLI restore needs shell access and replaces `site/` directly.
