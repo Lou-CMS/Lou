@@ -680,6 +680,34 @@ test('installer web page: names folders relative to Lou\'s parent folder, no abs
     check(!str_contains($side->body, dirname($root)), 'no absolute path for the web root either');
 });
 
+test('installer web page: refuses to install when the web root holds Lou\'s folder, before writing the setup key', function () {
+    $root = unpacked_release();
+    $web = dirname($root);
+    $app = fn (?string $webRoot) => new InstallerApp($root, "$root/public", "$root/public/install.php", new Installer($root, all_ok($root)), $webRoot);
+    $post = ['admin_user' => 'a', '_csrf' => str_repeat('a', 64)];
+    foreach (['its parent' => $web, 'Lou\'s folder itself' => $root, 'the file system root' => '/'] as $label => $bad) {
+        foreach (['GET', 'POST'] as $method) {
+            $r = $app($bad)->handle(new Request($method, [], $method === 'POST' ? $post : [], ['host' => 'example.com', 'cookie' => 'lou_install=' . str_repeat('a', 64)]));
+            check($r->status === 500 && str_contains($r->body, 'inside the web root'), "$method refused: $label");
+            check(!str_contains($r->body, $web), 'no absolute path');
+        }
+    }
+    check(!is_file("$root/var/install-key.txt"), 'no setup key was written');
+    foreach ([null, "$root/public", "$web/public_html", substr($root, 0, -1)] as $ok) {
+        check($app($ok)->handle(new Request('GET', [], [], ['host' => 'example.com']))->status === 200, 'fine: ' . var_export($ok, true));
+    }
+
+    $script = "$root/public/install.php";
+    $name = basename($root);
+    $real = realpath($root);
+    check(InstallerApp::webRoot($script, ['SCRIPT_NAME' => '/install.php']) === "$real/public", 'the document root is lou/public');
+    check(InstallerApp::webRoot($script, ['SCRIPT_NAME' => '/public/install.php', 'DOCUMENT_ROOT' => '/srv/other']) === $real, 'the document root is lou/');
+    check(InstallerApp::webRoot($script, ['SCRIPT_NAME' => "/$name/public/install.php"]) === dirname($real), 'lou/ was uploaded into the document root');
+    check(InstallerApp::webRoot($script, ['SCRIPT_NAME' => '/x.php', 'DOCUMENT_ROOT' => '/']) === null, 'a document root that does not lead here says nothing');
+    symlink("$root/public", "$web/site");
+    check(InstallerApp::webRoot($script, ['SCRIPT_NAME' => '/site/install.php', 'DOCUMENT_ROOT' => $web]) === dirname($real), 'through a symlink');
+});
+
 test('installer: display() and redact() hide absolute paths; visitor PHP checks drop the patch version and binary', function () {
     $i = new Installer('/home/acme/lou');
     check($i->display('/home/acme/lou/var/install-key.txt') === 'lou/var/install-key.txt', 'inside Lou\'s folder');

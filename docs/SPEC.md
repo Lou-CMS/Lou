@@ -596,7 +596,9 @@ Deploy options:
   `site/` from a starter or an uploaded zip (Lou backup, or any zip with a
   site folder such as a GitHub download of a client repo), saves the site
   address, output location and email, builds, and creates the first admin
-  last; it is locked once a user exists. Updates (Admin → Updates, `php lou
+  last; it is locked once a user exists. It refuses to run when the domain
+  serves the folder that holds Lou (`/lou/public/install.php`), because `var/`
+  could then be downloaded. Updates (Admin → Updates, `php lou
   update`) download or accept a release zip, verify every file against
   `release.json` and its Ed25519 signature (public key in
   `src/Setup/release-key.pub`), swap in the code with the Deployer, and ask
@@ -2430,6 +2432,7 @@ without approval.
   static calls, include/require, eval, backticks, superglobals, closures,
   variable variables and functions, calls whose callee is a value (`'f'()`,
   `('f')()`, `$a[0]()`, `$v->field('f')()`), first-class callables `f(...)`,
+  the pipe operator (`'x' |> 'f'`, PHP 8.5+),
   dynamic member names, method calls on anything but `$v`. Parse errors are
   reported.
 - JSON must parse. SVG must not contain scripts, event handlers,

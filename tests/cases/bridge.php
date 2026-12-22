@@ -57,6 +57,9 @@ test('bridge: template guard allows view helpers and blocks code execution', fun
         "<?php 'phpinfo'() ?>", '<?php "phpinfo"() ?>', "<?php ('php' . 'info')() ?>", "<?php \$a = ['phpinfo']; \$a[0]() ?>",
         "<?php ['Lou\\\\Support\\\\Fs', 'files']('/') ?>", '<?php $f = "phpinfo"; "{$f}"() ?>', "<?= \$v->field('f')() ?>",
         "<?php \$x = <<<EOT\nphpinfo\nEOT;\n(<<<EOT\nphpinfo\nEOT)() ?>", '<?php $c = strlen(...) ?>',
+        // the pipe operator calls whatever is on its right (PHP 8.5+; a syntax error before)
+        "<?= 'id' |> 'system' ?>", '<?php $f = "system"; echo "id" |> $f; ?>', "<?= 'id'|>'system' ?>",
+        "<?= 'id' |> ('sys' . 'tem') ?>", "<?= 'id' /* x */ |> ['system'][0] ?>", '<?= $v->field("a") |> $v->field("b") ?>',
         // namespace\\x() resolves to \\x() in a template (found by the nightly review)
         '<?php namespace\\system("id") ?>', '<?= namespace\\strtoupper("a") ?>', '<?php echo namespace\\PHP_VERSION ?>',
         // magic constants and PHP constants print server paths and versions into the preview

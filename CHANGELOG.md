@@ -3,10 +3,17 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.13.2
+
+A security release. Update soon, above all on PHP 8.5 or newer with MCP on.
 
 ### Fixed
 
+- Security: on PHP 8.5 and newer, the check on templates written by assistants (also used for uploaded designs and
+  restored backups) let the new pipe operator (`|>`) through, so a template could call any PHP function. An assistant
+  could reach this from its own draft. PHP 8.3 and 8.4 are not affected.
+- Security: the installer refuses to run when the whole `lou/` folder is inside the web root, also when it is opened
+  as `/lou/public/install.php`. Before, it installed there, and `var/` could be downloaded.
 - Admin: the code boxes on Settings → Custom code have the usual space above them.
 
 ## 0.13.1
