@@ -39,6 +39,24 @@ final class Fs
         }
     }
 
+    /**
+     * Write a new file straight to its name, for a folder nobody reads yet (a build before the swap). Half the time of
+     * write() on Windows, where the virus scanner looks at a file again after its rename. An existing file (maybe a
+     * hard link of another one) is replaced as write() does it.
+     */
+    public static function create(string $file, string $contents): void
+    {
+        if (is_file($file)) {
+            self::write($file, $contents);
+            return;
+        }
+        self::ensureDir(dirname($file));
+        if (@file_put_contents($file, $contents) !== strlen($contents)) {
+            @unlink($file);
+            throw new LouException("Cannot write file: $file");
+        }
+    }
+
     /** rename() over an existing file; on Windows a reader holding the file open can make it fail for a moment. */
     private static function replace(string $from, string $to): bool
     {

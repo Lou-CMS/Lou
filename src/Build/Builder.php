@@ -189,7 +189,7 @@ final class Builder
                 if ($page->id === Page::HOME && $page->pageNo === 1 && $page->lang === $site->defaultLanguage()) {
                     $state['homeHtml'] = $html;   // its icon links give the admin's tab icon (SiteIcon)
                 }
-                $this->writePage($site, $page, $state['tmp'], self::injected($html, $state['inject'], $page));
+                Fs::create($state['tmp'] . self::pageFile($site, $page), self::injected($html, $state['inject'], $page));
             }
             $state['next'] = $i;
             // and what rendering found (array_unique in end() drops the repeats)
@@ -451,7 +451,7 @@ final class Builder
                 $site->startReads();
                 $html = (new View($site, $page, $mode))->render();
                 $deps[$key] = $site->stopReads();
-                $this->writePage($site, $page, $out, self::injected($html, $inject, $page));
+                Fs::write($out . self::pageFile($site, $page), self::injected($html, $inject, $page));
                 $rendered[] = $key;
             }
             foreach ($assets as $rel) {
@@ -499,10 +499,11 @@ final class Builder
         return str_contains($html, '</body>') ? str_replace('</body>', $snippet . "\n</body>", $html) : $html . $snippet;
     }
 
-    private function writePage(Site $site, Page $page, string $dir, string $html): void
+    /** A page's file in the build, starting with a slash. */
+    private static function pageFile(Site $site, Page $page): string
     {
         $url = $site->path($page->id, $page->lang);
-        Fs::write(str_ends_with($url, '.html') ? $dir . $url : $dir . $url . 'index.html', $html);
+        return str_ends_with($url, '.html') ? $url : $url . 'index.html';
     }
 
     /**

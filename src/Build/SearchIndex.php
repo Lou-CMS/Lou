@@ -197,7 +197,7 @@ final class SearchIndex
         ksort($files, SORT_STRING);
         $hash = substr(hash('sha256', implode("\0", array_keys($files)) . "\0" . implode("\0", $files)), 0, 10);
         foreach ($files as $prefix => $json) {
-            Fs::write("$dir/$lang-$hash/" . bin2hex((string) $prefix) . '.json', $json);
+            Fs::create("$dir/$lang-$hash/" . bin2hex((string) $prefix) . '.json', $json);
         }
         sort($split, SORT_STRING);
         // the list of shards saves search.js a request (and a 404) for prefixes no word has
