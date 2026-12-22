@@ -189,7 +189,7 @@ final class Builder
                 if ($page->id === Page::HOME && $page->pageNo === 1 && $page->lang === $site->defaultLanguage()) {
                     $state['homeHtml'] = $html;   // its icon links give the admin's tab icon (SiteIcon)
                 }
-                $this->writePage($site, $page, $state['tmp'], self::injected($html, $state['inject'], $page));
+                Fs::create($state['tmp'] . self::pageFile($site, $page), self::injected($html, $state['inject'], $page));
             }
             $state['next'] = $i;
             // and what rendering found (array_unique in end() drops the repeats)
@@ -288,8 +288,7 @@ final class Builder
             }
             // the search index (the endpoint folder's search/, also inside previews), then its address in the pages
             $searchDir = $this->app->endpoint('search');
-            $manifests = $c['search']->write($tmp . $searchDir, $state['urlPrefix'] . $searchDir);
-            SearchIndex::fill($tmp, $manifests);
+            $c['search']->write($tmp . $searchDir, $state['urlPrefix'] . $searchDir);
         } catch (\Throwable $e) {
             $this->abandon($state);
             throw $e;
@@ -331,7 +330,7 @@ final class Builder
 
         return ['id' => $id, 'output' => $out, 'pages' => $state['total'], 'warnings' => array_values(array_unique($warnings)), 'redirects' => $state['report'],
             'seo' => $c['audit']->finish(), 'indexnow' => $pinged ?? null, 'hidden_links' => array_values($state['hiddenLinks'])]
-            + ($live ? [] : ['deps' => $state['deps'], 'hashes' => self::hashes($site), 'search' => $manifests]);
+            + ($live ? [] : ['deps' => $state['deps'], 'hashes' => self::hashes($site)]);
     }
 
     /** Throw away an unfinished build's temp folder (a failed part, a cancelled job). The live site was never touched. */
@@ -390,7 +389,7 @@ final class Builder
      * template, parent, kind, visibility or list changed. Pages re-rendered: the changed ones, and every page whose
      * last render read them (Site::startReads()). The preview's search index is not updated until its next full build.
      *
-     * @param array{deps: array<string, list<string>>, hashes: array<string, array{0: string, 1: string, 2: string}>, search?: array<string, string>} $state
+     * @param array{deps: array<string, list<string>>, hashes: array<string, array{0: string, 1: string, 2: string}>} $state
      * @param array<string, list<string>> $changed
      * @param list<string> $assets
      * @return ?array{id: string, pages: int, rendered: list<string>, warnings: list<string>, deps: array, hashes: array}
@@ -452,8 +451,7 @@ final class Builder
                 $site->startReads();
                 $html = (new View($site, $page, $mode))->render();
                 $deps[$key] = $site->stopReads();
-                $html = SearchIndex::fillHtml($html, $state['search'] ?? []);
-                $this->writePage($site, $page, $out, self::injected($html, $inject, $page));
+                Fs::write($out . self::pageFile($site, $page), self::injected($html, $inject, $page));
                 $rendered[] = $key;
             }
             foreach ($assets as $rel) {
@@ -462,8 +460,7 @@ final class Builder
             }
             $embeds->writeThumbs($out);
             return ['id' => gmdate('Ymd-His') . '-' . bin2hex(random_bytes(3)), 'pages' => count($rendered), 'rendered' => $rendered,
-                'warnings' => array_values(array_unique([...$site->warnings(), ...$embeds->warnings()])), 'deps' => $deps, 'hashes' => $hashes,
-                'search' => $state['search'] ?? []];
+                'warnings' => array_values(array_unique([...$site->warnings(), ...$embeds->warnings()])), 'deps' => $deps, 'hashes' => $hashes];
         });
     }
 
@@ -502,10 +499,11 @@ final class Builder
         return str_contains($html, '</body>') ? str_replace('</body>', $snippet . "\n</body>", $html) : $html . $snippet;
     }
 
-    private function writePage(Site $site, Page $page, string $dir, string $html): void
+    /** A page's file in the build, starting with a slash. */
+    private static function pageFile(Site $site, Page $page): string
     {
         $url = $site->path($page->id, $page->lang);
-        Fs::write(str_ends_with($url, '.html') ? $dir . $url : $dir . $url . 'index.html', $html);
+        return str_ends_with($url, '.html') ? $url : $url . 'index.html';
     }
 
     /**

@@ -125,9 +125,15 @@ final class Seo
         $src = (string) $img['src'];
         $w = (int) ($img['width'] ?? 0);
         $h = (int) ($img['height'] ?? 0);
-        if (($w <= 0 || $h <= 0) && ($file = $this->assetFile($src)) !== null) {
-            $size = @getimagesize($file);
-            [$w, $h] = $size ? [(int) $size[0], (int) $size[1]] : [0, 0];
+        if ($w <= 0 || $h <= 0) {
+            [$w, $h] = $this->site->once("image-size $src", function () use ($src, $w, $h): array {
+                $file = $this->assetFile($src);
+                if ($file === null) {
+                    return [$w, $h];
+                }
+                $size = @getimagesize($file);
+                return $size ? [(int) $size[0], (int) $size[1]] : [0, 0];
+            });
         }
         return ['src' => $src, 'alt' => trim((string) ($img['alt'] ?? '')), 'width' => $w, 'height' => $h, 'from' => $from];
     }

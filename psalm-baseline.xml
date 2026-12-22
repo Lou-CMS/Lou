@@ -820,6 +820,8 @@
       <code><![CDATA[file_get_contents($file)]]></code>
       <code><![CDATA[file_get_contents($file)]]></code>
       <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_put_contents($file, $contents)]]></code>
+      <code><![CDATA[file_put_contents($file, $contents)]]></code>
       <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
       <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
       <code><![CDATA[file_put_contents($tmp, $contents)]]></code>
@@ -864,6 +866,8 @@
       <code><![CDATA[rmdir($dir)]]></code>
       <code><![CDATA[rmdir($dir)]]></code>
       <code><![CDATA[rmdir($dir)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
       <code><![CDATA[unlink($from)]]></code>
       <code><![CDATA[unlink($from)]]></code>
       <code><![CDATA[unlink($tmp)]]></code>

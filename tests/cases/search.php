@@ -89,7 +89,10 @@ test('search: the build writes one index per language and puts its address in th
 
     foreach (Fs::files("$root/public") as $rel) {
         if (str_ends_with($rel, '.html')) {
-            check(!str_contains((string) file_get_contents("$root/public/$rel"), SearchIndex::MARKER), "$rel still has the placeholder");
+            preg_match_all('/ data-search="([^"]+)"/', (string) file_get_contents("$root/public/$rel"), $m);
+            foreach ($m[1] as $url) {
+                check(is_file("$root/public$url"), "$rel points at $url");
+            }
         }
     }
     $page = (string) file_get_contents("$root/public/en/about-us/index.html");
@@ -98,24 +101,29 @@ test('search: the build writes one index per language and puts its address in th
     contains($page, 'role="combobox"');
     contains($page, 'data-count="{n} results"');
     check(is_file("$root/public/_lou/search.js"), 'search.js is in the endpoint folder');
-    contains((string) file_get_contents("$root/public/_lou/search/.htaccess"), 'max-age=31536000', 'the hashed files are cached');
+    $ht = (string) file_get_contents("$root/public/_lou/search/.htaccess");
+    contains($ht, 'max-age=31536000', 'the hashed files are cached');
+    contains($ht, "<FilesMatch \"\\.index\\.json$\">", 'the index itself is checked each time');
     contains((string) file_get_contents("$root/public/en/search/index.html"), 'data-search-results');
     contains((string) file_get_contents("$root/public/kereses/index.html"), 'Írjon be legalább 2 betűt');
 });
 
-test('search: a new publish gets a new index address only when the text changed', function () {
+test('search: an edit changes the index and the page, not the address in every other page', function () {
     $root = install();
     $app = new App($root);
     (new Builder($app))->build();
     [, $first] = search_manifest($root, 'en/index.html');
-    (new Builder($app))->build();
-    [, $same] = search_manifest($root, 'en/index.html');
-    check($first === $same, 'same text, same address');
+    $hashes = fn (): array => array_map(fn ($f) => md5_file("$root/public/$f"), array_combine($all = Fs::files("$root/public"), $all));
+    $before = $hashes();
     editJson("$root/site/content/pages/about/en.json", fn ($d) => array_replace_recursive($d, ['fields' => ['hero' => ['title' => 'Quokka experts']]]));
     (new Builder($app))->build();
-    [$m, $changed] = search_manifest($root, 'en/index.html');
-    check($first !== $changed, 'changed text, new address');
+    [$m, $same] = search_manifest($root, 'en/index.html');
+    check($first === $same, 'the same address');
     contains(json_encode($m, JSON_UNESCAPED_UNICODE), 'Quokka experts');
+    $changed = array_keys(array_diff_assoc($hashes(), $before));
+    sort($changed);
+    check(array_diff($changed, ['_lou/search/en.index.json', 'en/about-us/index.html', 'sitemap.xml']) === [] && in_array('en/about-us/index.html', $changed, true),
+        'changed: ' . implode(', ', $changed));
 });
 
 test('search: pages without a search box load no search script', function () {
@@ -160,7 +168,7 @@ test('search: a shard that is too big is split by three letters', function () {
     $site = Site::load(new App($root));
     $ix = new SearchIndex($site, 0, 40);
     $page = $site->page('about', 'en');
-    $ix->add($page, '<main><p>Packaging packs packets pa paste pasta</p></main><form data-search="' . SearchIndex::marker('en') . '"></form>', '/en/about-us/');
+    $ix->add($page, '<main><p>Packaging packs packets pa paste pasta</p></main><form data-search="/s/en.index.json"></form>', '/en/about-us/');
     $out = $ix->write("$root/out", '/s');
     $m = Fs::readJson("$root/out/" . basename($out['en']));
     check(in_array('pa', $m['split'], true), 'the big "pa" shard is split: ' . json_encode($m['split']));
@@ -173,7 +181,7 @@ test('search: previews have their own index under the preview address', function
     $root = install();
     (new Builder(new App($root)))->build(View::MODE_PREVIEW, "$root/var/pv", '/_lou/p/abc');
     $html = (string) file_get_contents("$root/var/pv/en/about-us/index.html");
-    check((bool) preg_match('/data-search="(\/_lou\/p\/abc\/_lou\/search\/en\.[0-9a-f]+\.json)"/', $html, $m), 'the preview box points into the preview');
+    check((bool) preg_match('/data-search="(\/_lou\/p\/abc\/_lou\/search\/en\.index\.json)"/', $html, $m), 'the preview box points into the preview');
     $index = Fs::readJson("$root/var/pv" . substr($m[1], strlen('/_lou/p/abc')));
     check(in_array('/_lou/p/abc/en/about-us/', search_urls($index), true), 'result links stay inside the preview');
 });

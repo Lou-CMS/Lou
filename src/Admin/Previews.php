@@ -308,7 +308,7 @@ final class Previews
         if (str_starts_with((string) ($entry['source'] ?? ''), 'theme:')) {
             @unlink($this->stateFile($token));   // a theme preview is put together in a temp folder each time: always built whole
         } else {
-            Fs::writeJson($this->stateFile($token), ['lou' => App::VERSION, 'files' => self::fileState($source->siteDir), 'deps' => $result['deps'] ?? [], 'hashes' => $result['hashes'] ?? [], 'search' => $result['search'] ?? []]);
+            Fs::writeJson($this->stateFile($token), ['lou' => App::VERSION, 'files' => self::fileState($source->siteDir), 'deps' => $result['deps'] ?? [], 'hashes' => $result['hashes'] ?? []]);
         }
         $this->clearStale($token);
         return $this->lastResult = $result;
@@ -357,7 +357,7 @@ final class Previews
             $this->build($token, $entry);
             return null;
         }
-        Fs::writeJson($stateFile, ['lou' => App::VERSION, 'files' => $files, 'deps' => $result['deps'], 'hashes' => $result['hashes'], 'search' => $result['search']]);
+        Fs::writeJson($stateFile, ['lou' => App::VERSION, 'files' => $files, 'deps' => $result['deps'], 'hashes' => $result['hashes']]);
         Fs::write("$dir/version.json", (string) json_encode(['v' => $result['id'] . '-' . bin2hex(random_bytes(4))]));
         return $result['rendered'];
     }

@@ -135,10 +135,9 @@ final class CustomCss
         return '<link rel="stylesheet" href="' . Html::escape($prefix . self::URL . '?v=' . substr(md5($css), 0, 8)) . '">';
     }
 
-    /** Put the link right before </head>, after the theme's stylesheets. Pages without a </head> are left as they are. */
-    public static function inject(string $html, string $siteDir, string $prefix = ''): string
+    /** Put the link (linkTag()) right before </head>, after the theme's stylesheets. Pages without a </head> are left as they are. */
+    public static function inject(string $html, string $tag): string
     {
-        $tag = self::linkTag($siteDir, $prefix);
         if ($tag === '' || ($at = stripos($html, '</head>')) === false) {
             return $html;
         }

@@ -109,3 +109,15 @@ test('site hash: file hashes are remembered between requests and forgotten when 
     touch("$root/site/$pdf", time() + 5);
     check(Builder::siteHash($app) !== $second, 'a file changed in place gets a new modification time: noticed');
 });
+
+test('hard links: Fs::create writes a new file in one go and never writes into an existing one', function () {
+    $dir = install() . '/var/create';
+    Fs::create("$dir/deep/new.html", 'one');
+    check(file_get_contents("$dir/deep/new.html") === 'one' && Fs::files($dir) === ['deep/new.html'], 'written, no temp file left');
+    if (links_work($dir)) {
+        link("$dir/deep/new.html", "$dir/other.html");
+    }
+    Fs::create("$dir/deep/new.html", 'two');
+    check(file_get_contents("$dir/deep/new.html") === 'two', 'an existing file is replaced');
+    check(!is_file("$dir/other.html") || file_get_contents("$dir/other.html") === 'one', 'a hard link of it keeps its contents');
+});

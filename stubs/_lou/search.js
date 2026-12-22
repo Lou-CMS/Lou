@@ -30,15 +30,15 @@
   // ------------------------------------------------------------------ the index
 
   var loaded = {};
-  function getJSON(url) {
-    return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+  function getJSON(url, fresh) {
+    return fetch(url, { credentials: 'same-origin', cache: fresh ? 'no-cache' : 'default' }).then(function (r) {
       if (r.ok) return r.json();
       throw new Error('HTTP ' + r.status);
     });
   }
   function index(url) {
     if (!loaded[url]) {
-      loaded[url] = getJSON(url).then(function (m) { return m.mode === 'shards' ? sharded(m) : single(m); });
+      loaded[url] = getJSON(url, true).then(function (m) { return m.mode === 'shards' ? sharded(m) : single(m); });
       loaded[url].catch(function () { delete loaded[url]; }); // try again on the next use
     }
     return loaded[url];

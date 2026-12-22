@@ -20,8 +20,6 @@ use Lou\Support\Fs;
  */
 final class SearchIndex
 {
-    /** Stands for a language's index address in rendered pages until the index exists (see fill()). */
-    public const MARKER = '__LOU_SEARCH_INDEX_';
     public const DEFAULT_SHARD_OVER_KB = 300;
     /** A shard bigger than this (raw JSON) is split once more by the first three letters. */
     public const SPLIT_OVER_BYTES = 65536;
@@ -106,40 +104,14 @@ final class SearchIndex
         $this->used = (bool) ($state['used'] ?? false);
     }
 
-    public static function marker(string $lang): string
-    {
-        return self::MARKER . $lang . '__';
-    }
-
     /**
-     * Puts the index addresses into every built HTML file that has a search box or results (pages, error pages,
-     * maintenance pages), once the index is written.
-     * @param array<string, string> $manifests language → web path, from write()
+     * A language's index file in the index folder. The name never changes, so pages can name it before it exists and
+     * an edit changes only the pages it touches: a publish to a web host then sends a few files, not every page.
+     * Browsers check for a new one each time (search.js, .htaccess below). The shards it names do change names.
      */
-    public static function fill(string $dir, array $manifests): void
+    public static function fileName(string $lang): string
     {
-        foreach (Fs::files($dir) as $rel) {
-            if (!str_ends_with($rel, '.html')) {
-                continue;
-            }
-            $html = (string) file_get_contents("$dir/$rel");
-            if (str_contains($html, self::MARKER)) {
-                Fs::write("$dir/$rel", self::fillHtml($html, $manifests));
-            }
-        }
-    }
-
-    /** fill() for one page's HTML (a preview's partial update re-renders single pages). @param array<string, string> $manifests */
-    public static function fillHtml(string $html, array $manifests): string
-    {
-        if (!str_contains($html, self::MARKER)) {
-            return $html;
-        }
-        $map = [];
-        foreach ($manifests as $lang => $url) {
-            $map[self::marker($lang)] = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        }
-        return strtr($html, $map);
+        return "$lang.index.json";
     }
 
     /** Whether a page goes in: not a special page, not hidden from search engines, not "search": false, not the results page. */
@@ -152,7 +124,7 @@ final class SearchIndex
 
     public function add(Page $page, string $html, string $url): void
     {
-        $this->used = $this->used || str_contains($html, self::MARKER);
+        $this->used = $this->used || str_contains($html, ' data-search="');
         if (!$this->includes($page)) {
             return;
         }
@@ -181,12 +153,12 @@ final class SearchIndex
             $single = self::json(['v' => 1, 'mode' => 'single', 'pages' => array_map(
                 fn (array $d) => [$d['url'], $d['title'], $d['desc'], $d['headings'], $d['body']], $docs)]);
             $manifest = strlen($single) > $this->shardOverKb * 1024 ? $this->writeShards($lang, $docs, $dir, $webDir) : $single;
-            $name = $lang . '.' . substr(hash('sha256', $manifest), 0, 10) . '.json';
+            $name = self::fileName($lang);
             Fs::write("$dir/$name", $manifest);
             $out[$lang] = "$webDir/$name";
         }
-        // the endpoint folder says no-store; these names change with their content, so they can be kept for a year
-        Fs::write("$dir/.htaccess", "<IfModule mod_headers.c>\n    Header always set Cache-Control \"public, max-age=31536000, immutable\"\n</IfModule>\n"
+        // the endpoint folder says no-store; the shards' names change with their content, so they can be kept for a year
+        Fs::write("$dir/.htaccess", "<IfModule mod_headers.c>\n    Header always set Cache-Control \"public, max-age=31536000, immutable\"\n    <FilesMatch \"\\.index\\.json$\">\n        Header always set Cache-Control \"no-cache\"\n    </FilesMatch>\n</IfModule>\n"
             . "<IfModule mod_deflate.c>\n    AddOutputFilterByType DEFLATE application/json\n</IfModule>\n");
         return $out;
     }
@@ -225,7 +197,7 @@ final class SearchIndex
         ksort($files, SORT_STRING);
         $hash = substr(hash('sha256', implode("\0", array_keys($files)) . "\0" . implode("\0", $files)), 0, 10);
         foreach ($files as $prefix => $json) {
-            Fs::write("$dir/$lang-$hash/" . bin2hex((string) $prefix) . '.json', $json);
+            Fs::create("$dir/$lang-$hash/" . bin2hex((string) $prefix) . '.json', $json);
         }
         sort($split, SORT_STRING);
         // the list of shards saves search.js a request (and a 404) for prefixes no word has

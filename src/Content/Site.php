@@ -33,6 +33,8 @@ final class Site
     /** @var array<string, list<Entry>> memoised list contents, "id|lang" => entries */
     private array $lists = [];
     private ?Embeds $embeds = null;
+    /** @var array<string, mixed> see once() */
+    private array $once = [];
     /** Live builds leave hidden pages out of allPages() (set once loading and checks are done, which see every page). */
     private bool $live = false;
     /** @var array<string, array<string, string>> links from built pages to hidden ones, see noteLink() */
@@ -63,6 +65,21 @@ final class Site
     /** @param string $urlPrefix prepended to every URL (preview builds served from a sub-path) */
     private function __construct(public readonly App $app, public readonly string $urlPrefix = '')
     {
+    }
+
+    /**
+     * Something every page of a build asks for again (a stylesheet's hash, the share image's size), worked out once
+     * per loaded site. Reading the same file for each of a thousand pages is what makes builds slow on Windows.
+     * @template T
+     * @param \Closure(): T $make
+     * @return T
+     */
+    public function once(string $key, \Closure $make): mixed
+    {
+        if (!array_key_exists($key, $this->once)) {
+            $this->once[$key] = $make();
+        }
+        return $this->once[$key];
     }
 
     /**
