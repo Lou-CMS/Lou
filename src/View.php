@@ -636,19 +636,14 @@ final class View
     /** "<copy> 480w, …, <picture> <width>w" for a picture under /assets/ that has smaller copies, else "". */
     private function srcset(string $src): string
     {
-        if (!str_starts_with($src, '/assets/')) {
-            return '';
-        }
         return $this->site->once("srcset $src", function () use ($src): string {
-            $file = $this->site->app->siteDir . (string) parse_url($src, PHP_URL_PATH);
-            $hash = is_file($file) ? (md5_file($file) ?: '') : '';
-            $copies = $this->site->imageSizes()->copies($src, $hash);
-            if ($copies === [] || ($size = @getimagesize($file)) === false) {
+            $sizes = $this->site->imageSizes()->copies($src);
+            if ($sizes === null) {
                 return '';
             }
-            $v = substr($hash, 0, 8);
-            $list = array_map(fn(array $c): string => $this->site->urlPrefix . $c['path'] . "?v=$v {$c['width']}w", $copies);
-            $list[] = $this->assetUrl($src) . ' ' . $size[0] . 'w';
+            $v = substr($sizes['hash'], 0, 8);
+            $list = array_map(fn(array $c): string => $this->site->urlPrefix . $c['path'] . "?v=$v {$c['width']}w", $sizes['copies']);
+            $list[] = $this->assetUrl($src) . ' ' . $sizes['width'] . 'w';
             return implode(', ', $list);
         });
     }

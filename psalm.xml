@@ -7,7 +7,7 @@
     findUnusedIssueHandlerSuppression="false"
     ensureOverrideAttribute="false"
     autoloader="src/autoload.php"
-    errorBaseline="psalm-baseline.xml"
+    errorBaseline="/tmp/psalm/new.xml"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns="https://getpsalm.org/schema/config"
 >

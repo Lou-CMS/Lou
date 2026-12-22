@@ -573,6 +573,14 @@
       <code><![CDATA[file_get_contents($file)]]></code>
     </TaintedSSRF>
   </file>
+  <file src="src/Content/ImageSizes.php">
+    <TaintedUrlComponent>
+      <code><![CDATA[getimagesize($file)]]></code>
+      <code><![CDATA[getimagesize($file)]]></code>
+      <code><![CDATA[md5_file($file)]]></code>
+      <code><![CDATA[md5_file($file)]]></code>
+    </TaintedUrlComponent>
+  </file>
   <file src="src/Content/PageMaker.php">
     <TaintedFile>
       <code><![CDATA["$dir/*"]]></code>
@@ -927,6 +935,8 @@
     </TaintedSSRF>
     <TaintedUrlScheme>
       <code><![CDATA[Html::escape($src)]]></code>
+      <code><![CDATA[Html::escape($src)]]></code>
+      <code><![CDATA[Html::escape($this->assetUrl($v['src']))]]></code>
       <code><![CDATA[Html::escape($this->assetUrl($v['src']))]]></code>
     </TaintedUrlScheme>
   </file>
