@@ -262,7 +262,7 @@ test('bridge: assistant edits its draft, previews, submits to staging; publishin
     contains($editor->handle(admin_req('GET', 'review', [], ['headers' => ['accept' => 'text/html']]))->body, '/rolunk/');
 
     $r = $editor->handle(admin_req('POST', 'publish', ['rev' => 'stale'], ['headers' => ['accept' => 'text/html']]));
-    contains($r->body, 'changed while you were reviewing');
+    contains($r->body, 'changed while you were looking at them');
     $r = $editor->handle(admin_req('POST', 'publish', ['rev' => (string) $staging->meta()['rev']], ['headers' => ['accept' => 'text/html']]));
     check($r->status === 200, 'publish: ' . strip_tags($r->body));
     check(str_contains(file_get_contents($app->siteDir . '/assets/css/site.css'), 'lou-test'), 'applied to site/');

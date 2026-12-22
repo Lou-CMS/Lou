@@ -52,7 +52,11 @@ $shell = !empty($user) && empty($flow);
   <a class="topbar-brand" href="<?= $self ?>?r=dashboard" title="<?= $t('Dashboard') ?>"><img class="brand-icon" src="<?= $e($endpoint) ?>/icon.svg" alt="" width="20" height="20"><?= \Lou\Admin\Brand::wordmark() ?></a>
   <a class="topbar-site" href="<?= $e($siteLink) ?>" target="_blank" rel="noopener"><?= $e($siteName) ?> <?= $svg('ext') ?><span class="sr"><?= $t('(opens the live site)') ?></span></a>
   <?php if ($staged || $drafted): ?>
-    <a class="topbar-status" href="<?= $self ?>?r=review"><?= $staged ? $t('{n} staged', ['n' => $staged]) : $t('Draft') ?><span class="hide-sm"><?= $staged ? ',&nbsp;' . $t('waiting to publish') : '&nbsp;' . $t('not submitted') ?></span></a>
+    <?php if ($staged): $waiting = $t('{n} waiting for review', ['n' => $staged]); /* phones: only the count, like the menu's badge */ ?>
+    <a class="topbar-status" href="<?= $self ?>?r=review" title="<?= $waiting ?>" aria-label="<?= $waiting ?>"><span class="hide-sm"><?= $waiting ?></span><span class="count" aria-hidden="true"><?= (int) $staged ?></span></a>
+    <?php else: ?>
+    <a class="topbar-status" href="<?= $self ?>?r=review"><?= $t('Draft') ?><span class="hide-sm">&nbsp;<?= $t('not submitted') ?></span></a>
+    <?php endif ?>
   <?php endif ?>
   <?php if (!empty($maintenance)): ?>
     <?php $maintTitle = $t('The site is down for visitors: they see the maintenance page.') ?>

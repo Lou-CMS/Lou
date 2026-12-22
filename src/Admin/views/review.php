@@ -60,7 +60,7 @@ $changes = static function (array $list, string $where, array $diffs) use ($e, $
             <?php endif ?>
             <?php if ($where === 'draft' || $canPublish): ?>
             <form method="post" action="<?= $self ?>?r=<?= $where === 'draft' ? 'revert' : 'staging-revert' ?>" class="inline"
-                  data-confirm="<?= $where === 'draft' ? $t('Undo your change to {label}?', ['label' => $it['label']]) : $t('Take the change to {label} off staging? It goes back to the live version.', ['label' => $it['label']]) ?>">
+                  data-confirm="<?= $where === 'draft' ? $t('Undo your change to {label}?', ['label' => $it['label']]) : $t('Take back the change to {label}, which is waiting for review? It goes back to the live version.', ['label' => $it['label']]) ?>">
               <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
               <input type="hidden" name="files[]" value="<?= $e($it['path']) ?>">
               <button class="link" type="submit"><?= $t('Undo') ?></button>
@@ -127,8 +127,8 @@ $diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): 
 <ol class="flow" aria-label="<?= $t('Where changes are') ?>">
   <li class="<?= $nMine ? 'is-current' : '' ?>"><strong><?= $t('1. Your draft') ?></strong>
     <span><?= $nMine ? $t('{changes} only you can see', ['changes' => $changesN($nMine)]) : $t('No unsubmitted changes') ?></span></li>
-  <li class="<?= $nStaged ? 'is-current' : '' ?>"><strong><?= $t('2. Staging') ?></strong>
-    <span><?= $nStaged ? $t('{changes} waiting for review', ['changes' => $changesN($nStaged)]) : $t('Nothing waiting') ?></span></li>
+  <li class="<?= $nStaged ? 'is-current' : '' ?>"><strong><?= $t('2. Waiting for review') ?></strong>
+    <span><?= $nStaged ? $changesN($nStaged) : $t('Nothing waiting') ?></span></li>
   <li class="<?= !$nMine && !$nStaged ? 'is-current' : '' ?>"><strong><?= $t('3. Live') ?></strong>
     <span><?= $live ? $t('Published {!time}', ['time' => $time((string) $live['at'])]) : $t('Not published yet') ?></span></li>
 </ol>
@@ -149,7 +149,7 @@ $diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): 
   <section class="card wide review-card" id="draft">
     <h2><?= $t('Your draft') ?></h2>
     <p class="muted"><?= $t('Only you see these until you submit them. Undo takes back one change.') ?></p>
-    <?php if ($mine['conflicts']): ?><p class="alert alert-error"><?= $t('Someone else changed some of the same things on staging meanwhile. You\'ll be asked what to do when you submit.') ?></p><?php endif ?>
+    <?php if ($mine['conflicts']): ?><p class="alert alert-error"><?= $t('Meanwhile, someone else submitted changes to some of the same things. You\'ll be asked what to do when you submit.') ?></p><?php endif ?>
     <?php $expandAll($mine['items'], $mine['diffs'], '#draft-changes') ?>
     <div id="draft-changes"><?php $changes($mine['items'], 'draft', $mine['diffs']) ?></div>
     <form method="post" action="<?= $self ?>?r=submit" class="stack review-submit">
@@ -157,7 +157,7 @@ $diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): 
       <label><?= $t('What did you change?') ?> <small class="muted"><?= $t('(optional, shown to the reviewer and kept in the history)') ?></small>
         <textarea name="summary" rows="2" maxlength="2000"></textarea></label>
       <div class="actions">
-        <button class="btn btn-primary" type="submit"><?= $t('Submit to staging') ?></button>
+        <button class="btn btn-primary" type="submit"><?= $t('Submit for review') ?></button>
         <span class="muted"><?= $t('A preview is built for the reviewer.') ?></span>
       </div>
       <?php if ($customCode): ?><p class="muted"><?= $t('Previews don\'t include the custom code (analytics, tracking). It only runs on the live site.') ?></p><?php endif ?>
@@ -256,7 +256,7 @@ $diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): 
         <?php if ($conflicts): ?><label class="check"><input type="checkbox" name="force" value="1"> <?= $t('Overwrite') ?></label><?php endif ?>
         <button class="btn btn-primary" type="submit"<?= $problems || !$items ? ' disabled' : '' ?>><?= $t('Publish {changes}', ['changes' => $changesN($nStaged)]) ?></button>
       </form>
-      <form method="post" action="<?= $self ?>?r=reject" class="inline" data-confirm="<?= $t('Throw away everything on staging? Drafts are not affected.') ?>">
+      <form method="post" action="<?= $self ?>?r=reject" class="inline" data-confirm="<?= $t('Throw away all changes waiting for review? Drafts are not affected.') ?>">
         <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
         <button class="btn btn-danger" type="submit"><?= $t('Reject all') ?></button>
       </form>

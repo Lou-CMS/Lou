@@ -199,5 +199,5 @@ $instructions = 'You edit a website through the Lou tools. Always call describe_
   <li><code><?= $e($oauthUrls['issuer']) ?>/.well-known/oauth-authorization-server</code></li>
 </ul>
 <p><?= $t('Access tokens last an hour and refresh tokens 90 days; refresh tokens change on every use. Only SHA-256 hashes of secrets, codes and tokens are stored.') ?></p>
-<p class="muted"><?= $t('Each assistant works in its own draft. When it submits, its changes go to staging, and they go live when someone publishes them.') ?></p>
+<p class="muted"><?= $t('Each assistant works in its own draft. When it submits, its changes wait for review, and they go live when someone publishes them.') ?></p>
 </details>

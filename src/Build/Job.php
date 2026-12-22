@@ -316,7 +316,7 @@ final class Job
         }
         $meta = $s->meta();
         if ((string) ($p['rev'] ?? '') !== (string) $meta['rev']) {
-            throw new LouException('Staging changed while you were reviewing it. Review it again.');
+            throw new LouException('The changes waiting for review changed while you were looking at them. Review them again.');
         }
         $history = new History($this->app);
         $safety = basename((new Backup($this->app))->create(null, null, 30));

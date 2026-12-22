@@ -55,7 +55,7 @@ trait ReviewRoutes
             return $this->page($this->tr('Conflict'), 'conflict', ['conflicts' => $details, 'summary' => $this->req->input('summary')], 409);
         }
         $files = $this->submitDraft($d, $this->req->input('summary'), $this->req->input('force') === '1', $ready);
-        return $this->done('review', $this->tr('Submitted {n} change to staging.|Submitted {n} changes to staging.', ['n' => count($files)])
+        return $this->done('review', $this->tr('Submitted {n} change for review.|Submitted {n} changes for review.', ['n' => count($files)])
             . ($ready ? ' ' . $this->tr('The preview is ready.') : ''));
     }
 
@@ -132,7 +132,7 @@ trait ReviewRoutes
         $s = Workspace::staging($this->app);
         $problems = $s->validate();
         if ($problems) {
-            throw new LouException($this->tr('Staging has problems:'), $problems);
+            throw new LouException($this->tr('The changes waiting for review have problems:'), $problems);
         }
         $p = (new Previews($this->app))->stable('staging', 'staging', $this->user());
         $s->recordPreview($this->app->siteUrl($this->req) . Previews::urlPrefix($this->app, $p['token']) . '/', $p['result']);
@@ -213,7 +213,7 @@ trait ReviewRoutes
         $previews->revokeSource('staging');
         $previews->rebuild();
         $this->db->audit('editor', 'reject-staging', implode(', ', $files), $this->user());
-        return $this->done('review', $this->tr('Everything on staging was discarded. The live site was not touched.'));
+        return $this->done('review', $this->tr('All changes waiting for review were discarded. The live site was not touched.'));
     }
 
     /** Take single changes back off staging (they return to the live version); the rest stays for review. */
@@ -222,7 +222,7 @@ trait ReviewRoutes
         $s = Workspace::staging($this->app);
         $files = array_values(array_intersect(array_filter((array) ($this->req->post['files'] ?? []), 'is_string'), $s->changedFiles()));
         if (!$files) {
-            throw new LouException($this->tr('That change is no longer on staging.'));
+            throw new LouException($this->tr('That change is no longer waiting for review.'));
         }
         $s->revert($files);
         $previews = new Previews($this->app);
@@ -235,7 +235,7 @@ trait ReviewRoutes
             $previews->rebuild(null, $p ? [$p['token']] : []);
         }
         $this->db->audit('editor', 'unstage', implode(', ', $files), $this->user());
-        return $this->done('review', $this->tr('Took {n} change off staging. The live site was not touched.|Took {n} changes off staging. The live site was not touched.', ['n' => count($files)]));
+        return $this->done('review', $this->tr('Took back {n} change that was waiting for review. The live site was not touched.|Took back {n} changes that were waiting for review. The live site was not touched.', ['n' => count($files)]));
     }
 
     private function rGetHistory(): Response

@@ -29,8 +29,8 @@ final class SiteUpdates
         'rollback'       => 'The live site was rolled back to an earlier build (content files unchanged).',
         'rebuild'        => 'The live site was rebuilt (e.g. after a Lou update), content unchanged.',
         'update'         => 'Lou itself was updated.',
-        'restore'        => 'A backup was restored into staging for review.',
-        'reject-staging' => 'Changes waiting on staging were rejected (discarded).',
+        'restore'        => 'A backup was restored and is waiting for review.',
+        'reject-staging' => 'Changes waiting for review were rejected (discarded).',
     ];
 
     public const MAX_LIMIT = 100;

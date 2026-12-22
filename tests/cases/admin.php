@@ -867,6 +867,38 @@ test('admin: admins choose what a backup includes and what a restore puts back',
     contains($r->body, 'history/20261130-130000-000000/before/templates/page.php');
 });
 
+test('backup: a zip bomb is refused before anything is unpacked', function () {
+    $dir = temp_dir();
+    $make = static function (array $files) use ($dir): string {
+        $file = "$dir/" . bin2hex(random_bytes(4)) . '.zip';
+        $zip = new ZipArchive();
+        $zip->open($file, ZipArchive::CREATE);
+        $zip->addFromString('manifest.json', (string) json_encode(['format' => 1, 'files' => $files]));
+        foreach (array_slice(array_keys($files), 0, 9) as $name) {
+            $zip->addFile("$dir/zeros", $name);
+        }
+        $zip->close();
+        return $file;
+    };
+    $h = fopen("$dir/zeros", 'w');
+    ftruncate($h, 60 * 1024 * 1024);   // sparse: 9 × 60 MB unpacked, about half a megabyte zipped
+    fclose($h);
+    $bomb = $make(array_fill_keys(array_map(static fn (int $i): string => "site/assets/$i.bin", range(1, 9)), str_repeat('0', 64)));
+    ftruncate($h = fopen("$dir/zeros", 'r+'), 1);
+    fclose($h);
+    $many = $make(array_fill_keys(array_map(static fn (int $i): string => "site/assets/$i.bin", range(1, 100001)), ''));
+    foreach ([[$bomb, 'too large when unpacked'], [$many, 'too many files']] as [$file, $why]) {
+        $error = '';
+        try {
+            (new Lou\Backup\Backup(new App(install())))->extractAndVerify($file, null, "$dir/out");
+        } catch (Lou\LouException $e) {
+            $error = $e->getMessage();
+        }
+        check(str_contains($error, $why), "refused ($why): $error");
+        check(!is_dir("$dir/out"), 'nothing unpacked');
+    }
+});
+
 test('backup: restoring a database removes the assistant sign-ins it carried', function () {
     $app = new App(install());
     $db = new Database($app->databaseFile());

@@ -23,7 +23,7 @@ trait JobRoutes
     {
         $s = Workspace::staging($this->app);
         if ($s->exists() && $this->req->input('rev') !== (string) $s->meta()['rev']) {
-            throw new LouException($this->tr('Staging changed while you were reviewing it. Review it again.'));
+            throw new LouException($this->tr('The changes waiting for review changed while you were looking at them. Review them again.'));
         }
         $job = Job::start($this->app, Job::PUBLISH, (string) $this->user(), ['rev' => $this->req->input('rev'), 'force' => $this->req->input('force') === '1']);
         $job->run(Job::budget(), $this->db);

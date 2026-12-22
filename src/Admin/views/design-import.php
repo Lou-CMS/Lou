@@ -17,15 +17,15 @@ $labels = static fn (array $paths): array => array_map(fn ($p) => ChangeList::la
       ? $t('Nothing new in <strong>{name}</strong>: the design on the server already matches it, apart from the files below.', ['name' => $name])
       : $t('Nothing new in <strong>{name}</strong>: the design on the server already matches it.', ['name' => $name]) ?></div>
 <?php elseif ($submitted): ?>
-  <div class="alert alert-ok"><strong><?= $t('The new design is on staging, waiting for review') ?></strong> (<?= $t('{changes} from {name}', ['changes' => $changes, 'name' => $name]) ?>).
+  <div class="alert alert-ok"><strong><?= $t('The new design is waiting for review') ?></strong> (<?= $t('{changes} from {name}', ['changes' => $changes, 'name' => $name]) ?>).
     <?= $ready ? $t('The preview is ready: check it, then publish.') : $t('Build the preview under Review, check it, then publish.') ?></div>
   <p><a class="btn btn-primary" href="<?= $self ?>?r=review#staging"><?= $t('Go to Review') ?></a></p>
 <?php else: ?>
   <div class="alert<?= $held === 'problems' ? ' alert-error' : ' alert-ok' ?>"><strong><?= $t('The new design is in your draft') ?></strong> (<?= $t('{changes} from {name}', ['changes' => $changes, 'name' => $name]) ?>). <?= $t('Nothing is live yet.') ?>
     <?= match ($held) {
         'draft'     => $t('Your draft already had other changes, so it was not sent on by itself: submit everything together under Review.'),
-        'conflicts' => $t('Someone else has changes to the same files waiting on staging: Review asks you what to do when you submit.'),
-        'problems'  => $t('It cannot go to staging yet:'),
+        'conflicts' => $t('Someone else’s changes to the same files are waiting for review: Review asks you what to do when you submit.'),
+        'problems'  => $t('It cannot be submitted for review yet:'),
         default     => $t('Submit it under Review when you are ready.'),
     } ?>
     <?php if ($held === 'problems'): ?><ul><?php foreach ($problems as $p): ?><li class="pre"><?= $e($p) ?></li><?php endforeach ?></ul><?php endif ?></div>
