@@ -91,6 +91,17 @@ final class AdminContext
         return ($this->fn['doneAt'])($query, $message);
     }
 
+    /**
+     * Rebuild the live site after a settings change: pass it as $then of Settings::update(), then return done() or
+     * doneAt(). A bigger site gets the progress page first; a failed or cancelled build takes the setting back.
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     */
+    public function rebuildLive(array $before = [], array $after = []): void
+    {
+        ($this->fn['rebuild'])($before, $after);
+    }
+
     public function time(): int
     {
         return ($this->fn['time'])();

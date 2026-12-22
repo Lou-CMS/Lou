@@ -9,6 +9,11 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 - Admin: "Staging" is now called "Waiting for review" on the Dashboard, Review and everywhere else. The steps work
   as before.
+- Publishing and rebuilding a bigger site shows the progress bar after half a second instead of ten, and the bar
+  moves every two seconds.
+- Settings that rebuild the live site (site address, search engines, security policy, browser features, spam
+  protection, plugins, a form's destination) show the same progress page on bigger sites. Cancel stops the rebuild
+  and takes the setting back. While a publish is unfinished, these settings ask to finish or cancel it first.
 - Restoring a backup refuses a zip that unpacks to far more than its size (a zip bomb) or holds over 100,000 files.
 
 ## 0.13.2

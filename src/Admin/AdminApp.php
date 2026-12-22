@@ -814,6 +814,7 @@ final class AdminApp
             'page'   => fn (string $title, string $file, array $vars, int $status): Response => $this->page($title, $file, $vars, $status),
             'done'   => fn (string $route, string $message): Response => $this->done($route, $message),
             'doneAt' => fn (string $query, string $message): Response => $this->doneAt($query, $message),
+            'rebuild' => $this->rebuildLive(...),
             'time'   => fn (): int => $this->time(),
             'render' => fn (string $file, array $vars): string => $this->renderView($file, $this->viewVars('', $file, $vars)),
         ]);
@@ -1036,13 +1037,17 @@ final class AdminApp
     /** Redirect to a page after a POST, with a one-time notice shown at the top of it. */
     private function done(string $route, string $message): Response
     {
-        $this->session->set('flash', $message);
-        return Response::redirect($this->self() . '?r=' . $route);
+        return $this->doneAt('r=' . $route, $message);
     }
 
     /** Like done(), for a whole query string (r=edit&page=about). */
     private function doneAt(string $query, string $message): Response
     {
+        if ($this->rebuild?->unfinished()) {   // the change needs a longer rebuild: its progress page first (rebuildLive())
+            [$job, $this->rebuild] = [$this->rebuild, null];
+            $job->then($query, $message);
+            return Response::redirect($this->self() . '?r=job&job=' . $job->id);
+        }
         $this->session->set('flash', $message);
         return Response::redirect($this->self() . '?' . $query);
     }

@@ -2176,6 +2176,8 @@ return [
     'Changes are being published ({percent}%).' => 'A változások közzététele folyamatban ({percent}%).',
     'Show progress' => 'Állapot megnyitása',
     'The build was cancelled and the live site was not changed. The published changes are saved and go live with the next publish (Rebuild the live site).' => 'Az építés leállt, az élő oldal nem változott. A közzétett változások el vannak mentve, és a következő közzététellel élesednek (Az élő oldal újraépítése).',
+    'The build was cancelled. The setting is back to what it was, and the live site was not changed.' => 'Az építés leállt. A beállítás visszaállt a korábbira, az élő oldal nem változott.',
+    'The site could not be rebuilt.' => 'Az oldalt nem sikerült újraépíteni.',
     'The build was cancelled. Nothing was changed.' => 'Az építés leállt. Semmi sem változott.',
     'That publish no longer exists.' => 'Ez a közzététel már nem létezik.',
     'Rebuilding the site' => 'Az oldal újraépítése',

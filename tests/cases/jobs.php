@@ -12,6 +12,8 @@ use Lou\Content\History;
 use Lou\Content\Workspace;
 use Lou\Db\Database;
 use Lou\LouException;
+use Lou\Plugin\Plugins;
+use Lou\Settings;
 use Lou\Setup\Updater;
 use Lou\Support\Fs;
 
@@ -110,6 +112,21 @@ test('jobs: Publish in the admin finishes a small site in the first request; the
     contains($r->body, 'Published');
     contains((string) file_get_contents($app->outputDir() . '/en/about-us/index.html'), 'Chunked title');
     check(Job::active($app) === null, 'nothing left running');
+});
+
+test('jobs: a build longer than a second shows its progress bar right away, not when it is nearly done', function () {
+    [$app, , $bence] = job_with_change();
+    check(Job::budget(Job::FIRST) <= 1.0 && Job::budget(Job::STEP) <= 2.0, 'short parts while someone watches');
+    foreach (glob($app->siteDir . '/templates/*.php') ?: [] as $f) {
+        file_put_contents($f, "<?php usleep(250000); ?>\n" . file_get_contents($f));
+    }
+    $t = microtime(true);
+    $r = $bence->handle(admin_req('POST', 'rebuild', [], ['headers' => ['accept' => 'text/html']]));
+    contains($r->body, '<progress');
+    check(microtime(true) - $t < 4, 'after about a second');
+    $job = Job::active($app);
+    check($job !== null && $job->unfinished(), 'the page drives the rest');
+    $job->cancel();
 });
 
 test('jobs: the progress page polls job-step; without JavaScript it reloads itself with the secret', function () {
@@ -313,4 +330,77 @@ test('jobs: a publish that changes site/config.php builds with the new config in
     $job = Job::load($app, $job->id);
     check(!$job->unfinished() && $job->error() === null, 'published: ' . $job->error()?->getMessage());
     contains((string) file_get_contents($app->outputDir() . '/en/about-us/index.html'), ' ~ ');
+});
+
+/** An install whose every page takes a quarter second to render, so a rebuild outlasts its first request. */
+function slow_site(App $app): void
+{
+    foreach (glob($app->siteDir . '/templates/*.php') ?: [] as $f) {
+        file_put_contents($f, "<?php usleep(250000); ?>\n" . file_get_contents($f));
+    }
+}
+
+test('jobs: a settings change on a bigger site shows the progress page, then the page it was made on', function () {
+    [$app, $db, $bence] = job_with_change();
+    slow_site($app);
+    $r = $bence->handle(admin_req('POST', 'security', ['csp' => 'off']));
+    $job = Job::active($app);
+    check($job !== null && $job->unfinished(), 'still building');
+    check($r->status === 303 && str_ends_with((string) ($r->headers['Location'] ?? ''), '?r=job&job=' . $job->id), 'goes to the progress page');
+    check((new App($app->root))->settings()['csp'] === 'off', 'the setting is saved, the build uses it');
+    contains($bence->handle(admin_req('GET', 'job', [], ['query' => ['job' => $job->id], 'headers' => ['accept' => 'text/html']]))->body, '<progress');
+
+    // another change waits for this one
+    $busy = $bence->handle(admin_req('POST', 'settings', ['base_url' => 'https://example.org'], ['headers' => ['accept' => 'text/html']]));
+    contains($busy->body, 'is running');
+    check(((new App($app->root))->settings()['base_url'] ?? null) !== 'https://example.org', 'a refused change is not saved');
+
+    for ($i = 0; $i < 50 && Job::load($app, $job->id)->unfinished(); $i++) {
+        $bence->handle(admin_req('POST', 'job-step', ['job' => $job->id]));
+    }
+    $done = $bence->handle(admin_req('GET', 'job', [], ['query' => ['job' => $job->id], 'headers' => ['accept' => 'text/html']]));
+    check($done->status === 303 && str_ends_with((string) $done->headers['Location'], '?r=security'), 'back to the page of the setting ');
+    contains($bence->handle(admin_req('GET', 'security', [], ['headers' => ['accept' => 'text/html']]))->body, 'The security policy is off. The live site was rebuilt.');
+});
+
+test('jobs: cancelling the rebuild of a settings change takes the setting back, and only that one', function () {
+    [$app, , $bence] = job_with_change();
+    slow_site($app);
+    $live = (string) file_get_contents($app->outputDir() . '/index.html');
+    Settings::put($app, 'csp', 'report');
+    $bence->handle(admin_req('POST', 'security', ['csp' => 'off']));
+    $job = Job::active($app);
+    Settings::put($app, 'indexnow', ['enabled' => false, 'key' => 'x']);   // someone else's change meanwhile
+    $r = $bence->handle(admin_req('POST', 'job-cancel', ['job' => $job->id]));
+    check(str_ends_with((string) ($r->headers['Location'] ?? ''), '?r=security'), 'back to the setting');
+    $s = (new App($app->root))->settings();
+    check($s['csp'] === 'report' && isset($s['indexnow']), json_encode($s));
+    check(Job::active($app) === null && file_get_contents($app->outputDir() . '/index.html') === $live, 'the live site is untouched');
+});
+
+test('jobs: a settings change whose rebuild fails halfway is taken back too', function () {
+    [$app, , $bence] = job_with_change();
+    slow_site($app);
+    $bence->handle(admin_req('POST', 'security', ['csp' => 'off']));
+    $job = Job::active($app);
+    foreach (glob($app->siteDir . '/templates/*.php') ?: [] as $f) {
+        file_put_contents($f, "<?php throw new RuntimeException('broken'); ?>");
+    }
+    $bence->handle(admin_req('POST', 'job-step', ['job' => $job->id]));
+    check(Job::load($app, $job->id)->step() === 'failed', 'failed');
+    check(!isset((new App($app->root))->settings()['csp']), 'the setting went back');
+});
+
+test('jobs: enabling a plugin on a bigger site is a rebuild with a progress page, and cancelling it disables it again', function () {
+    [$app, , $bence] = job_with_change();
+    slow_site($app);
+    check(Plugins::of($app)->isEnabled('forms'), 'Forms is on in the example site');
+    Settings::update($app, static function (array $s): array { $s['plugins']['newsletter'] = ['enabled' => false]; return $s; });
+    Plugins::installSeed($app, 'newsletter');
+    Plugins::forget($app);
+    $r = $bence->handle(admin_req('POST', 'plugin-enable', ['id' => 'newsletter']));
+    $job = Job::active($app);
+    check($job !== null && str_contains((string) $r->headers['Location'], 'r=job'), 'goes to the progress page');
+    $bence->handle(admin_req('POST', 'job-cancel', ['job' => $job->id]));
+    check(Settings::read($app)['plugins']['newsletter']['enabled'] === false, 'off again');
 });

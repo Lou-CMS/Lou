@@ -19,7 +19,7 @@ use Lou\Setup\Updater;
  */
 final class Manager
 {
-    /** @var \Closure(): void */
+    /** @var \Closure(array<string, mixed>, array<string, mixed>): void gets the settings before and after (Settings::update()) */
     private \Closure $rebuild;
 
     public function __construct(
@@ -68,14 +68,14 @@ final class Manager
                 $s['plugins'] = (array) ($s['plugins'] ?? []);
                 $s['plugins'][$id] = ['enabled' => true] + (array) ($s['plugins'][$id] ?? []);
                 return $s;
-            }, function () use ($app, $id): void {
+            }, function (array $before, array $after) use ($app, $id): void {
                 Plugins::forget($app);
                 $plugins = Plugins::of($app);
                 if (!$plugins->isActive($id)) {
                     throw new LouException($plugins->problems()[$id] ?? "The plugin '$id' could not be loaded");
                 }
                 $plugins->context($id)?->db();   // its migrations
-                ($this->rebuild)();
+                ($this->rebuild)($before, $after);
             });
         } finally {
             Plugins::forget($app);
@@ -130,9 +130,9 @@ final class Manager
                     }
                 }
                 return $s;
-            }, function () use ($app): void {
+            }, function (array $before, array $after) use ($app): void {
                 Plugins::forget($app);
-                ($this->rebuild)();
+                ($this->rebuild)($before, $after);
             });
         } finally {
             Plugins::forget($app);
@@ -166,7 +166,7 @@ final class Manager
         $m = $this->store()->installZip($zip, $officialOnly);
         if ($wasEnabled && $this->plugins()->isEnabled($m->id)) {
             $this->plugins()->context($m->id)?->db();
-            ($this->rebuild)();
+            ($this->rebuild)([], []);
         }
         return $m;
     }

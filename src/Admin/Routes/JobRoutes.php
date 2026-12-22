@@ -9,15 +9,36 @@ use Lou\Build\Job;
 use Lou\Content\Workspace;
 use Lou\Http\Response;
 use Lou\LouException;
+use Lou\Settings;
 
 /**
- * Publish and Rebuild now as jobs (Lou\Build\Job, SPEC 6): each request runs a few seconds of the build, the
+ * Publish and Rebuild now as jobs (Lou\Build\Job, SPEC 6): each request runs a second or two of the build, the
  * progress page shows a bar, and a small site is done in the first request (the result page as before).
  *
  * Part of AdminApp (`use`d there): routes and their helpers only. Routes are declared in AdminApp::ROUTES.
  */
 trait JobRoutes
 {
+    /** The rebuild a settings change started in this request, see rebuildLive(). */
+    private ?Job $rebuild = null;
+
+    /**
+     * Rebuild the live site after a settings change, as the $then of Settings::update(): the first part runs now.
+     * Is that all, the request goes on as usual; otherwise done() shows the progress page, which leads to where
+     * done() was going. A failed or cancelled build takes the setting back.
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     */
+    private function rebuildLive(array $before = [], array $after = []): void
+    {
+        $job = Job::start(new App($this->app->root), Job::REBUILD, (string) $this->user(), ['settings' => Settings::diff($before, $after)]);
+        $job->run(Job::budget(Job::FIRST), $this->db);
+        if ($job->step() === 'failed') {
+            throw $job->error() ?? new LouException('The site could not be rebuilt.');
+        }
+        $this->rebuild = $job;
+    }
+
     /** Staging → site/ → live build. Without staging, just builds site/ (e.g. after redirect changes). */
     private function rPostPublish(): Response
     {
@@ -26,7 +47,7 @@ trait JobRoutes
             throw new LouException($this->tr('The changes waiting for review changed while you were looking at them. Review them again.'));
         }
         $job = Job::start($this->app, Job::PUBLISH, (string) $this->user(), ['rev' => $this->req->input('rev'), 'force' => $this->req->input('force') === '1']);
-        $job->run(Job::budget(), $this->db);
+        $job->run(Job::budget(Job::FIRST), $this->db);
         return $this->jobPage($job);
     }
 
@@ -34,7 +55,7 @@ trait JobRoutes
     private function rPostRebuild(): Response
     {
         $job = Job::start(new App($this->app->root), Job::REBUILD, (string) $this->user());
-        $job->run(Job::budget(), $this->db);
+        $job->run(Job::budget(Job::FIRST), $this->db);
         return $this->jobPage($job);
     }
 
@@ -42,7 +63,7 @@ trait JobRoutes
     private function rPostJobStep(): Response
     {
         $job = $this->job($this->req->input('job'));
-        $job->run(Job::budget(), $this->db);
+        $job->run(Job::budget(Job::STEP), $this->db);
         $job = $this->job($job->id);
         return Response::json(200, ['ok' => true, 'finished' => !$job->unfinished(), 'percent' => $job->percent(),
             'label' => $this->jobLabel($job), 'url' => $this->self() . '?r=job&job=' . $job->id] + $job->pages());
@@ -67,6 +88,10 @@ trait JobRoutes
         $job = $this->job($this->req->input('job'));
         $applied = $job->applied();
         $job->cancel();
+        if ($job->forSettings()) {
+            $this->db->audit('admin', 'settings', 'cancelled: the change was taken back', $this->user());
+            return $this->doneAt($job->after()['query'] ?? 'r=settings', $this->tr('The build was cancelled. The setting is back to what it was, and the live site was not changed.'));
+        }
         return $this->done('review', $applied
             ? $this->tr('The build was cancelled and the live site was not changed. The published changes are saved and go live with the next publish (Rebuild the live site).')
             : $this->tr('The build was cancelled. Nothing was changed.'));
@@ -92,6 +117,9 @@ trait JobRoutes
         }
         if ($job->step() === 'done') {
             $r = $job->result() ?? throw new LouException($this->tr('That publish no longer exists.'));
+            if ($job->after() !== null) {
+                return $this->doneAt($job->after()['query'], $job->after()['message']);
+            }
             if ($job->kind() === Job::REBUILD) {
                 return $this->page($this->tr('Rebuilt'), 'message', ['message' => $this->tr('The site was rebuilt with Lou {version} ({n} pages).', ['version' => App::VERSION, 'n' => $r['result']['pages']])]);
             }
@@ -103,7 +131,7 @@ trait JobRoutes
         }
         $self = $this->self();
         return $this->page($job->kind() === Job::REBUILD ? $this->tr('Rebuilding the site') : $this->tr('Publishing your changes'), 'job', [
-            'job' => $job, 'label' => $this->jobLabel($job), 'budget' => (int) Job::budget(), 'heading' => $job->kind() === Job::REBUILD ? $this->tr('Rebuilding the site') : $this->tr('Publishing your changes'),
+            'job' => $job, 'label' => $this->jobLabel($job), 'budget' => (int) Job::budget(Job::STEP), 'heading' => $job->kind() === Job::REBUILD ? $this->tr('Rebuilding the site') : $this->tr('Publishing your changes'),
             'resultUrl' => "$self?r=job&job={$job->id}",
             // without JavaScript, the page reloads itself and each load runs a part (the layout puts it in <noscript>)
             'refreshUrl' => "$self?r=job&job={$job->id}&step={$job->secret()}",
