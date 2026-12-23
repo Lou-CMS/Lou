@@ -213,15 +213,18 @@ final class View
     /**
      * <img> from an image field ({src, alt}). $ratio ("16:9"): the shape the design shows it at, so the editor offers a crop
      * to it (without it, the editor measures the picture on the page).
+     * Pictures under /assets/ get a srcset of smaller copies (ImageSizes). $sizes tells the browser how wide the picture
+     * is shown, such as "(min-width: 760px) 50vw, 100vw"; without it, lazy pictures say "auto, 100vw" (the browser
+     * measures them) and the others "100vw".
      */
-    public function image(string $path, string $class = '', bool $lazy = true, string $ratio = ''): string
+    public function image(string $path, string $class = '', bool $lazy = true, string $ratio = '', string $sizes = ''): string
     {
         $img = $this->field($path);
         if (!is_array($img) || empty($img['src'])) {
             $this->ratio($ratio);
             return '';
         }
-        return $this->imgTag($img, $class, $lazy) . $this->editable($path, 'image', $ratio) . $this->editSrc($img) . '>';
+        return $this->imgTag($img, $class, $lazy, $sizes) . $this->editable($path, 'image', $ratio) . $this->editSrc($img) . '>';
     }
 
     /** In the editor: the image's address as content holds it, so the image dialog can crop the current picture. */
@@ -343,12 +346,17 @@ final class View
     }
 
     /** "<img …" without the closing ">", so callers can add the editor's attributes. */
-    private function imgTag(array $img, string $class, bool $lazy): string
+    private function imgTag(array $img, string $class, bool $lazy, string $sizes = ''): string
     {
         $attrs = [
             'src' => $this->assetUrl((string) $img['src']),
             'alt' => (string) ($img['alt'] ?? ''),
         ];
+        if ($this->mode !== self::MODE_EDIT && ($srcset = $this->srcset((string) $img['src'])) !== '') {
+            // not in the editor: there a replaced picture only changes src
+            $attrs['srcset'] = $srcset;
+            $attrs['sizes'] = trim($sizes) !== '' ? trim($sizes) : ($lazy ? 'auto, 100vw' : '100vw');
+        }
         if (isset($img['width'], $img['height'])) {
             $attrs['width'] = (string) (int) $img['width'];
             $attrs['height'] = (string) (int) $img['height'];
@@ -623,6 +631,21 @@ final class View
     public function asset(string $path): string
     {
         return Html::escape($this->assetUrl('/assets/' . ltrim($path, '/')));
+    }
+
+    /** "<copy> 480w, …, <picture> <width>w" for a picture under /assets/ that has smaller copies, else "". */
+    private function srcset(string $src): string
+    {
+        return $this->site->once("srcset $src", function () use ($src): string {
+            $sizes = $this->site->imageSizes()->copies($src);
+            if ($sizes === null) {
+                return '';
+            }
+            $v = substr($sizes['hash'], 0, 8);
+            $list = array_map(fn(array $c): string => $this->site->urlPrefix . $c['path'] . "?v=$v {$c['width']}w", $sizes['copies']);
+            $list[] = $this->assetUrl($src) . ' ' . $sizes['width'] . 'w';
+            return implode(', ', $list);
+        });
     }
 
     private function assetUrl(string $url): string

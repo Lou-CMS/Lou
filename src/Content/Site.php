@@ -33,6 +33,7 @@ final class Site
     /** @var array<string, list<Entry>> memoised list contents, "id|lang" => entries */
     private array $lists = [];
     private ?Embeds $embeds = null;
+    private ?ImageSizes $imageSizes = null;
     /** @var array<string, mixed> see once() */
     private array $once = [];
     /** Live builds leave hidden pages out of allPages() (set once loading and checks are done, which see every page). */
@@ -116,6 +117,17 @@ final class Site
     public function useEmbeds(Embeds $embeds): void
     {
         $this->embeds = $embeds;
+    }
+
+    /** Smaller copies of pictures for srcset: the build sets one that makes them; otherwise only cached ones are used. */
+    public function imageSizes(): ImageSizes
+    {
+        return $this->imageSizes ??= new ImageSizes($this->app);
+    }
+
+    public function useImageSizes(ImageSizes $sizes): void
+    {
+        $this->imageSizes = $sizes;
     }
 
     /** @return list<string> */

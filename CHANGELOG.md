@@ -5,6 +5,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### Added
+
+- Responsive pictures: `$v->image()` gives photos under `/assets/` a `srcset` of 480, 960 and 1440 px copies, so
+  phones and laptops download a smaller file. The build makes the copies once and keeps them. A new `sizes`
+  argument tells the browser how wide the picture is shown (`sizes: '(min-width: 760px) 50vw, 100vw'`).
+  Pages already built change at the next publish.
+
 ### Changed
 
 - The example site that new installs start from is in English first (at `/`), with Hungarian second (at `/hu/`).
