@@ -1451,11 +1451,26 @@ with the key's name.
   copies for the client.
 - **Inline editing:** the admin loads the editing preview (with
   `data-lou-field` markers) in an iframe. Clicking a marked element edits
-  it: plain text is edited in place (contenteditable, Enter or a click
-  outside saves, Esc cancels), rich text (`editable(..., 'html')`) opens in
-  the sidebar's **Edit text** box, and images open an upload/replace
-  dialog. Saving writes the JSON field into the person's **draft** (see
+  it: plain text on the page itself or in the sidebar (each shows what is
+  typed in the other; Enter or a click outside saves, Esc cancels), rich
+  text (`editable(..., 'html')`) in the sidebar, and images in an
+  upload/replace dialog. Outlines show under the pointer only (touch
+  screens keep a faint one), so the page looks as it will. Saving writes the JSON field into the person's **draft** (see
   8.1) and rebuilds their preview.
+- **Page editor layout** (`views/edit.php`): a top bar (back, page
+  switcher, languages, undo/redo, computer or phone width, whether
+  everything is saved, Share, Review with the number of changes), a sidebar
+  on the left, and the page as a sheet. The sidebar's **Selected** tab has
+  the picked text and a list of everything editable on the page
+  (`editor.js` sends it), so all of it can be reached with the keyboard;
+  **Page** has the page's settings, visibility, list order and search
+  engine fields. "Undo changes to this" puts a text back to what it was
+  before the draft (`?r=field-original`, `ContentStore::original()`); it
+  isn't offered in a list where anything else changed, because items may
+  have moved. A link in the bar saves the open text first, and following a
+  link on the page opens that page's own editor. On phones the bar is two
+  short rows, ☰ opens the sidebar over the page, and rich text slides up
+  from the bottom.
 - **Rich text editor** (`rich.js`, `window.LouRich`): one editor for the
   page editor's sidebar and the entry and page fields forms, so both have
   the same buttons, shortcuts and behaviour. Buttons: Bold, Italic, Link,

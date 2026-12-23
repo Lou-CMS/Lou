@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lou\Admin\Routes;
 
+use Lou\App;
 use Lou\Admin\EditHistory;
 use Lou\Admin\Previews;
 use Lou\Admin\Users;
@@ -233,6 +234,7 @@ trait PageRoutes
             'menuable' => $page->kind === Page::KIND_PAGE && $page->baseId() !== Page::NOT_FOUND,
             'seo' => $this->seoInfo($site, $page),
             'history' => $this->historyState($page->id),
+            'changes' => ChangeGroups::count($this->draft()->changedFiles()),
             'presence' => $this->presence($page->id, $page->lang, preg_match('/^[a-f0-9]{16}$/', (string) ($this->req->query['tab'] ?? '')) ? (string) $this->req->query['tab'] : null)]);
     }
 
@@ -306,6 +308,22 @@ trait PageRoutes
             }
         }
         return false;
+    }
+
+    /** "Undo changes to this" in the page editor: the text the field had before this person's draft, or null (ContentStore::original()). */
+    private function rGetFieldOriginal(): Response
+    {
+        [$id, $lang, $field] = array_map(fn (string $k): string => (string) ($this->req->query[$k] ?? ''), ['page', 'lang', 'field']);
+        $draft = $this->draft();
+        $text = null;
+        if ($draft->exists()) {
+            try {
+                $text = (new ContentStore($draft->app()))->original(new ContentStore(new App($this->app->root, $draft->upstreamDir())), $id, $lang, $field);
+            } catch (LouException) {
+                // a page made in this draft has no earlier text
+            }
+        }
+        return Response::json(200, ['ok' => true, 'original' => $text]);
     }
 
     private function rPostSave(): Response
@@ -657,7 +675,8 @@ trait PageRoutes
         if ($page !== null) {
             $extra['history'] = $this->historyState($page);
         }
-        return Response::json(200, ['ok' => true, 'draft' => $this->draft()->hasChanges()] + $extra);
+        $files = $this->draft()->changedFiles();
+        return Response::json(200, ['ok' => true, 'draft' => $files !== [], 'changes' => ChangeGroups::count($files)] + $extra);
     }
 
     /** What the editor's "Order of the list" panel needs for a page that lists a collection, or null. */

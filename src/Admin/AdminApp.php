@@ -123,6 +123,7 @@ final class AdminApp
         'GET edit'            => 'contributor',
         'GET meta'            => 'contributor',
         'GET link-pages'      => 'contributor',
+        'GET field-original'  => 'contributor',
         'POST save'           => 'contributor',
         'POST presence'       => 'contributor',
         'POST image'          => 'contributor',
