@@ -449,6 +449,7 @@ test('admin: the dashboard is the start screen and the side menu follows the rol
     $r = $admin->handle(new Request('GET', [], [], ['host' => 'example.com', 'accept' => 'text/html'], '203.0.113.9', https: true));
     check($r->status === 200, "dashboard got {$r->status}");
     contains($r->body, '<h1>Hello, ');
+    contains($r->body, '?r=edit">Edit the website’s home page</a>', 'not "the home page", which reads as the Dashboard itself');
     contains($r->body, 'Kiss &lt;Anna&gt;', 'latest submissions are listed, escaped');
     contains($r->body, '<strong>1</strong> form submission');
     contains($r->body, 'href="/_lou/admin.php?r=dashboard" aria-current="page"', 'dashboard is the current menu item');

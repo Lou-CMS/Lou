@@ -137,7 +137,7 @@ return [
     'Your draft' => 'Piszkozatod',
     'Site changes (such as redirects) are not live yet' => 'Az oldal egyes módosításai (például átirányítások) még nem élnek',
     'Review and publish' => 'Jóváhagyás és közzététel',
-    'Edit the home page' => 'A kezdőlap szerkesztése',
+    'Edit the website’s home page' => 'A weboldal kezdőlapjának szerkesztése',
     'No form submissions yet.' => 'Még nem érkezett űrlapbeküldés.',
     'Recently published' => 'Legutóbb közzétéve',
     'Nothing published from the admin yet.' => 'Az adminból még semmit nem tettek közzé.',
