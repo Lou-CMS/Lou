@@ -3,6 +3,12 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Changed
+
+- Lou Desktop: the top bar links both to the copy on this computer and to the published site.
+
 ## 0.14.0
 
 ### New

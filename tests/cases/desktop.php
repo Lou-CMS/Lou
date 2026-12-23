@@ -228,6 +228,43 @@ test('desktop admin: links to the site point to the local copy, not base_url', f
     contains($page, 'class="topbar-site" href="http://127.0.0.1:49152/"');
 });
 
+test('desktop admin: the top bar links to the local copy and to the published site', function () {
+    [, $session, $app] = desktop_admin();
+    $bar = static function (string $base) use ($app, $session): string {
+        $cfg = require "$app->root/site/config.php";
+        file_put_contents("$app->root/site/config.php", '<?php return ' . var_export(['base_url' => $base] + $cfg, true) . ';');
+        $a = new App($app->root);
+        return (new AdminApp($a, new Database($a->databaseFile()), $session))
+            ->handle(new \Lou\Http\Request('GET', ['r' => 'dashboard'], [], ['host' => '127.0.0.1:49152', 'accept' => 'text/html'], '127.0.0.1'))->body;
+    };
+    $page = $bar('https://example.com');
+    contains($page, 'Local copy <svg');
+    check(substr_count($page, 'class="topbar-site"') === 1, 'no second link while the site has no address');
+    $page = $bar('https://www.example-shop.test');
+    contains($page, 'class="topbar-site" href="http://127.0.0.1:49152/"');
+    contains($page, 'class="topbar-site" href="https://www.example-shop.test/"');
+    contains($page, '<span class="topbar-url">www.example-shop.test</span>');
+
+    // a plugin that knows where the site was published to
+    $src = plugin_fixture('address', 'LouLocal\\Address');
+    file_put_contents("$src/Plugin.php", str_replace('    $r->endpoint(', "    \$r->publishedAt(static fn (\\Lou\\Plugin\\AdminContext \$a): ?string => (\$GLOBALS['published_at'])());\n    \$r->endpoint(", (string) file_get_contents("$src/Plugin.php")));
+    Fs::write("$app->root/.env.php", "<?php return ['profile' => 'desktop', 'local_plugins' => true, 'app_plugins' => ['address']];\n");
+    $GLOBALS['published_at'] = static fn (): ?string => null;
+    $a = new App($app->root);
+    (new Lou\Plugin\Store($a))->installZip(Lou\Plugin\Package::build($src, temp_dir(), null));
+    plugin_manager($a)->enable('address');
+    $answers = [
+        ['https://acme.github.io/site/', static fn (): ?string => 'https://acme.github.io/site/'],
+        ['https://www.example-shop.test/', static fn (): ?string => null],
+        ['https://www.example-shop.test/', static fn (): ?string => 'javascript:alert(1)'],
+        ['https://www.example-shop.test/', static fn (): ?string => throw new RuntimeException('broken')],
+    ];
+    foreach ($answers as [$href, $answer]) {
+        $GLOBALS['published_at'] = $answer;
+        contains($bar('https://www.example-shop.test'), 'class="topbar-site" href="' . $href . '"');
+    }
+});
+
 test('Fs::files: relative paths with / between folders, whatever the folder argument ends with', function () {
     $dir = sys_get_temp_dir() . '/lou-fs-' . bin2hex(random_bytes(4));
     Fs::write("$dir/a/b/c.txt", 'x');

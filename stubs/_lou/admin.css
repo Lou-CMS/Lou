@@ -81,7 +81,9 @@ h1{font-size:1.45rem;font-weight:500;margin:0 0 1rem}h2{font-size:1.1rem;margin:
 .topbar-brand{color:#fff!important;gap:.45rem!important}
 .brand-word{display:block;height:1.05rem;width:auto}
 .topbar-brand .brand-word{margin-top:-.1rem}
-.topbar-site .ico{width:.9rem;height:.9rem;opacity:.7}
+.topbar-site .ico{flex:none;width:.9rem;height:.9rem;opacity:.7}
+.topbar-site{min-width:0;white-space:nowrap}
+.topbar-url{overflow:hidden;text-overflow:ellipsis;max-width:22rem}
 .topbar-status{color:#fec84b!important;gap:0!important}
 .topbar-spacer{flex:1}
 /* maintenance mode: a small switch, red and labelled while the site is down for visitors */

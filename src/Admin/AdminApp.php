@@ -1015,6 +1015,25 @@ final class AdminApp
         return $maintenance !== null ? $maintenance['siteUrl'] : $site . '/';
     }
 
+    /**
+     * Lou Desktop's second link in the top bar, next to the one to the local copy: the site visitors see. A plugin may
+     * know better than Settings (Registry::publishedAt()); '' while the site has no address at all.
+     */
+    private function publishedLink(): string
+    {
+        foreach ($this->plugins()->registry()->publishedAddresses() as $id => $fn) {
+            try {
+                $url = (string) $fn($this->adminContext($id));
+            } catch (\Throwable) {
+                continue;
+            }
+            if (preg_match('#^https?://[^/\s]+#i', $url)) {
+                return $url;
+            }
+        }
+        return $this->app->baseUrlConfigured() ? rtrim((string) $this->app->config['base_url'], '/') . '/' : '';
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /** @return array{0: string, 1: string} */
@@ -1169,6 +1188,7 @@ final class AdminApp
             'mcpState'    => Users::atLeast($this->role(), 'editor') && !$this->app->isDesktop() ? $this->mcp()->state() : null,
             // Lou Desktop: no login, no server-only screens (Desktop::SERVER_ONLY)
             'desktop'     => $this->app->isDesktop(),
+            'publishedLink' => $this->app->isDesktop() && $this->session->get('user') ? $this->publishedLink() : '',
             // each collection gets its own section in the side menu (views/_menu.php)
             'collectionMenu' => $this->session->get('user') && empty($this->oauthFlow) ? $this->collectionMenu() : [],
         ];
