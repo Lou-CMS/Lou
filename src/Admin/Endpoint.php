@@ -14,6 +14,12 @@ use Lou\Problems\DiskFull;
 /** Entry point used by public/<endpoint_dir>/admin.php (and by oauth.php for an assistant's sign-in). */
 final class Endpoint
 {
+    /** Title and text of diskFull(), by admin language (I18n::LANGUAGES). */
+    private const DISK_FULL = [
+        'en' => ['The server’s disk is full', 'The admin can’t open until there is some free space. Free up space on the server, or ask your hosting company for more, then reload this page. Visitors can still see the site.'],
+        'hu' => ['Megtelt a szerver tárhelye', 'Az admin addig nem nyílik meg, amíg nincs egy kis szabad hely. Szabadíts fel helyet a szerveren, vagy kérj többet a tárhelyszolgáltatódtól, majd töltsd újra ezt az oldalt. A látogatók továbbra is látják az oldalt.'],
+    ];
+
     /** @param bool $oauthFlow true when oauth.php shows the sign-in and consent screens (see AdminApp) */
     public static function run(string $root, bool $oauthFlow = false): void
     {
@@ -55,11 +61,10 @@ final class Endpoint
         if ($req->path !== $app->adminPath() || !(new AdminAccess($app))->onAdminHost($req)) {
             return null;
         }
-        $t = I18n::load((string) ($app->config['admin_language'] ?? '') ?: (I18n::negotiate($req->header('accept-language')) ?? 'en'));
-        $title = $t->plain('The server’s disk is full');
-        $text = $t->plain('The admin can’t open until there is some free space. Free up space on the server, or ask your hosting company for more, then reload this page. Visitors can still see the site.');
-        $langs = array_keys(I18n::LANGUAGES);
-        $lang = $langs[(int) array_search($t->lang, $langs, true)];   // from Lou's own list, which taint analysis can follow
+        $langs = array_keys(self::DISK_FULL);
+        $want = (string) ($app->config['admin_language'] ?? '') ?: (I18n::negotiate($req->header('accept-language')) ?? 'en');
+        $lang = $langs[(int) array_search($want, $langs, true)];   // English for one that isn't there
+        [$title, $text] = self::DISK_FULL[$lang];
         return $req->wantsJson() ? Response::json(500, ['ok' => false, 'message' => $title])
             : Response::html(500, ErrorPages::plain($lang, 500, ['title' => $title, 'text' => $text, 'home' => ErrorPages::DEFAULTS[$lang]['home']],
                 '/', (string) $app->config['name'], ErrorPages::css($app)));

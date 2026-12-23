@@ -2633,6 +2633,4 @@ return [
     'Empty text' => 'Üres szöveg',
     'Picture' => 'Kép',
     'Nothing on this page can be edited here.' => 'Ezen az oldalon itt semmi sem szerkeszthető.',
-    'The server’s disk is full' => 'Megtelt a szerver tárhelye',
-    'The admin can’t open until there is some free space. Free up space on the server, or ask your hosting company for more, then reload this page. Visitors can still see the site.' => 'Az admin addig nem nyílik meg, amíg nincs egy kis szabad hely. Szabadíts fel helyet a szerveren, vagy kérj többet a tárhelyszolgáltatódtól, majd töltsd újra ezt az oldalt. A látogatók továbbra is látják az oldalt.',
 ];

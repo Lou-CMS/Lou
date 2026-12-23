@@ -270,6 +270,10 @@ test('full disk: it is recognised, and the admin says so at its own address only
     $page = \Lou\Admin\Endpoint::diskFull($app, path_req('GET', $app->adminPath()));
     check($page !== null && $page->status === 500, 'a page at the secret address');
     contains($page->body, 'disk is full', 'that says why');
+    foreach (array_keys(\Lou\Admin\I18n::LANGUAGES) as $l) {
+        $req = new Request('GET', [], [], ['host' => 'example.com', 'accept' => 'text/html', 'accept-language' => $l], path: $app->adminPath());
+        contains(\Lou\Admin\Endpoint::diskFull($app, $req)->body, "<html lang=\"$l\">", "in $l");
+    }
     check(!str_contains($page->body, $slug), 'without the address');
     contains(\Lou\Admin\Endpoint::diskFull($app, path_req('POST', $app->adminPath(), accept: 'application/json'))->body, '"ok":false', 'JSON for the editor');
     check(\Lou\Admin\Endpoint::diskFull($app, path_req('GET', $app->endpoint('admin.php'))) === null, 'nothing at admin.php when the address is secret');

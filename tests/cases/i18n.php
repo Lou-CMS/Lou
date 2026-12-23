@@ -13,7 +13,7 @@ function i18n_keys(): array
 {
     $src = dirname(__DIR__, 2) . '/src/Admin';
     $keys = [];
-    foreach ([...glob("$src/views/*.php"), "$src/AdminApp.php", "$src/Endpoint.php", ...glob("$src/Routes/*.php")] as $f) {
+    foreach ([...glob("$src/views/*.php"), "$src/AdminApp.php", ...glob("$src/Routes/*.php")] as $f) {
         preg_match_all('/(?:\$t(?:->plain)?|->tr)\(\s*(\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*")/', (string) file_get_contents($f), $m);
         foreach ($m[1] as $lit) {
             $keys[stripcslashes(substr($lit, 1, -1))] = basename($f);
