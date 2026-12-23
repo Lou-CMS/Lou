@@ -4,6 +4,13 @@ $v = static fn (string $k, string $default = ''): string => $old[$k] ?? $default
 $sel = static fn (string $a, string $b): string => $a === $b ? ' selected' : '';
 $failed = !\Lou\Setup\Requirements::passed($checks);
 $marks = ['ok' => 'ok', 'warn' => 'warn', 'fail' => 'FAIL'];
+// what each starter site looks like, roughly
+$bar = static fn (int $x, int $y, int $w, int $h = 5, string $o = '.35'): string => "<rect x=\"$x\" y=\"$y\" width=\"$w\" height=\"$h\" rx=\"2\" fill=\"currentColor\" opacity=\"$o\"/>";
+$thumbs = [
+    'example' => $bar(14, 14, 30, 6, '.7') . $bar(156, 15, 70) . $bar(14, 32, 212, 36, '.18') . $bar(14, 76, 66, 22, '.12') . $bar(87, 76, 66, 22, '.12') . $bar(160, 76, 66, 22, '.12'),
+    'blog'    => $bar(0, 0, 62, 110, '.1') . $bar(12, 16, 36, 6, '.7') . $bar(12, 30, 28) . $bar(12, 40, 20)
+        . $bar(78, 16, 26, 7, '.7') . $bar(78, 36, 92, 5, '.55') . $bar(206, 36, 20) . $bar(78, 54, 70, 5, '.55') . $bar(206, 54, 20) . $bar(78, 72, 104, 5, '.55') . $bar(206, 72, 20) . $bar(78, 90, 60, 5, '.55') . $bar(206, 90, 20),
+];
 $starter = $v('starter', (string) array_key_first($starters));
 ?>
 <h1>Install Lou</h1>
@@ -41,11 +48,21 @@ $starter = $v('starter', (string) array_key_first($starters));
       <input type="url" name="base_url" value="<?= $e($v('base_url', $suggested)) ?>" required placeholder="https://www.example.hu">
     </label>
     <p class="muted">The public address, without a path. You can change it later under Settings.</p>
-    <fieldset class="stack">
+    <fieldset class="stack plain">
       <legend>Start from</legend>
+      <?php if (isset($starters['existing'])): ?>
+        <label class="check"><input type="radio" name="starter" value="existing" checked> <?= $e($starters['existing']) ?></label>
+      <?php else: ?>
+      <div class="pick-cards pick-wide">
       <?php foreach ($starters as $id => $name): ?>
-        <label class="check"><input type="radio" name="starter" value="<?= $e($id) ?>"<?= $starter === $id ? ' checked' : '' ?>> <?= $e($name) ?><?= $id !== 'existing' ? ' <span class="muted">(starter site)</span>' : '' ?></label>
+        <label class="pick-card">
+          <?php if (isset($thumbs[$id])): ?><svg class="pick-sample pick-thumb" viewBox="0 0 240 110" aria-hidden="true"><?= $thumbs[$id] ?></svg><?php endif ?>
+          <span><input type="radio" name="starter" value="<?= $e($id) ?>"<?= $starter === $id ? ' checked' : '' ?>>
+            <span><strong><?= $e($name) ?></strong><?php if (($about[$id] ?? '') !== ''): ?> <small><?= $e($about[$id]) ?></small><?php endif ?></span></span>
+        </label>
       <?php endforeach ?>
+      </div>
+      <?php endif ?>
       <?php if (!isset($starters['existing'])): ?>
         <label class="check"><input type="radio" name="starter" value="upload"<?= $starter === 'upload' ? ' checked' : '' ?>> Upload a site .zip</label>
         <label>Site .zip <small class="muted">a Lou backup, or a zip with a <code>site/</code> folder, such as GitHub's “Download ZIP” of a client repository (up to <?= $e($maxUpload) ?>)</small>
@@ -58,9 +75,9 @@ $starter = $v('starter', (string) array_key_first($starters));
   <?php if (!empty($plugins)): ?>
   <section class="card stack">
     <h2>Plugins</h2>
-    <p class="muted">Features not every site needs. A plugin left off adds nothing to the public site. You can change this later under Settings → Plugins. A site that already uses one (a site zip with forms) gets it either way.</p>
+    <p class="muted">Features not every site needs. A plugin left off adds nothing to the public site. You can change this later under Settings → Plugins. A site that uses one gets it either way: the company site comes with Forms.</p>
     <?php foreach ($plugins as $id => $p): ?>
-      <label class="check"><input type="checkbox" name="plugin_<?= $e($id) ?>" value="1"<?= $v("plugin_$id", $id === 'forms' ? '1' : '') === '1' ? ' checked' : '' ?>>
+      <label class="check"><input type="checkbox" name="plugin_<?= $e($id) ?>" value="1"<?= $v("plugin_$id") === '1' ? ' checked' : '' ?>>
         <span><strong><?= $e($p->name) ?></strong><?php if ($p->summary !== ''): ?> <span class="muted"><?= $e($p->summary) ?></span><?php endif ?></span></label>
     <?php endforeach ?>
   </section>

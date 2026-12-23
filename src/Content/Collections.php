@@ -459,7 +459,7 @@ final class Collections
         }
         Visibility::of($data, $rel);
         $title = (string) ($d['title'] ?? $id);
-        return new Entry($col->id, $id, $lang, $slug, $title, (string) ($d['description'] ?? ''), $fields, $terms, $data);
+        return new Entry($col->id, $id, $lang, $slug, $title, $col->describe((string) ($d['description'] ?? ''), $fields), $fields, $terms, $data);
     }
 
     /**

@@ -1,0 +1,47 @@
+{
+    "label": {
+        "en": "Posts",
+        "hu": "Bejegyzések"
+    },
+    "singular": {
+        "en": "Post",
+        "hu": "Bejegyzés"
+    },
+    "base": "home",
+    "template": "post",
+    "sort": "-date",
+    "feed": true,
+    "schema": "BlogPosting",
+    "summary": "summary",
+    "fields": {
+        "date": {
+            "type": "date",
+            "required": true,
+            "translate": false,
+            "label": {
+                "en": "Date",
+                "hu": "Dátum"
+            }
+        },
+        "summary": {
+            "type": "textarea",
+            "max": 200,
+            "label": {
+                "en": "Summary",
+                "hu": "Összefoglaló"
+            },
+            "help": {
+                "en": "One or two sentences. Shown under the title on the home page, in search results and in the feed.",
+                "hu": "Egy-két mondat. A kezdőlapon a cím alatt, a keresőkben és a hírcsatornában jelenik meg."
+            }
+        },
+        "body": {
+            "type": "rich",
+            "required": true,
+            "label": {
+                "en": "Text",
+                "hu": "Szöveg"
+            }
+        }
+    }
+}

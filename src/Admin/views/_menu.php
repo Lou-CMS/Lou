@@ -8,6 +8,7 @@
  * @var bool $updateAvailable
  * @var list<array<string, mixed>> $pluginMenu items from Lou\Plugin\Registry::menuItem()
  * @var int $newProblems
+ * @var bool $themeOptions
  * @var list<array{id: string, label: string, singular: string, taxonomies: array<string, string>}> $collectionMenu
  */
 return [
@@ -49,6 +50,7 @@ return [
     ]],
     ['route' => 'theme', 'label' => $t->plain('Theme'), 'icon' => 'brush', 'role' => 'admin', 'children' => [
         ['route' => 'theme', 'label' => $t->plain('Themes'), 'match' => ['design-upload']],
+        ...(!empty($themeOptions) ? [['route' => 'theme-options', 'label' => $t->plain('Options')]] : []), // only when the theme has any
         ['route' => 'custom-css', 'label' => $t->plain('Custom CSS')],
     ]],
     ['route' => 'backups', 'label' => $t->plain('Backups'), 'icon' => 'archive', 'role' => 'admin', 'children' => [

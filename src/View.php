@@ -13,6 +13,7 @@ use Lou\Content\Page;
 use Lou\Content\Seo;
 use Lou\Content\Site;
 use Lou\Content\Term;
+use Lou\Content\ThemeOptions;
 use Lou\Content\Visibility;
 use Lou\Plugin\Plugins;
 use Lou\Support\Arr;
@@ -640,6 +641,28 @@ final class View
         return Html::escape($base . $this->site->path($pageId, $lang ?? $this->page->lang));
     }
 
+    /**
+     * The address of a collection's Atom feed ("feed" in its definition), for a visible link; '' without one. Only live
+     * builds write the feed, so in previews and the editor this is the live site's address.
+     */
+    public function feed(string $collection): string
+    {
+        $col = $this->site->collections()->collection($collection) ?? throw new LouException("\$v->feed('$collection'): no such collection");
+        $base = rtrim((string) $this->site->app->config['base_url'], '/');
+        $path = $base !== '' ? Feeds::path($this->site, $col, $this->page->lang) : null;
+        return $path === null ? '' : Html::escape(($this->mode === self::MODE_LIVE ? '' : $base) . $path);
+    }
+
+    /**
+     * The choice made for one of the theme's options (Admin → Theme → Options, see Content\ThemeOptions), for an
+     * attribute the stylesheet looks at: <html data-colours="<?= $v->option('colours') ?>">.
+     */
+    public function option(string $id): string
+    {
+        $chosen = $this->site->once('theme-options', fn (): array => ThemeOptions::load($this->site->app->siteDir)->chosen());
+        return Html::escape($chosen[$id] ?? throw new LouException("\$v->option('$id'): templates/theme.json has no such option"));
+    }
+
     /** URL of a file in site/assets with a content hash for cache busting. */
     public function asset(string $path): string
     {
@@ -848,19 +871,24 @@ final class View
         'de' => ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
     ];
     private const DATE_FORMATS = [
-        'en' => ['long' => '{month} {d}, {Y}', 'short' => '{Y}-{m}-{dd}'],
-        'hu' => ['long' => '{Y}. {month} {d}.', 'short' => '{Y}. {m}. {dd}.'],
-        'de' => ['long' => '{d}. {month} {Y}', 'short' => '{dd}.{m}.{Y}'],
+        'en' => ['long' => '{month} {d}, {Y}', 'short' => '{Y}-{m}-{dd}', 'day' => '{month} {d}'],
+        'hu' => ['long' => '{Y}. {month} {d}.', 'short' => '{Y}. {m}. {dd}.', 'day' => '{month} {d}.'],
+        'de' => ['long' => '{d}. {month} {Y}', 'short' => '{dd}.{m}.{Y}', 'day' => '{d}. {month}'],
     ];
 
     /**
      * A date field (2026-12-31, or a date and time) in the page's language, escaped. Formats: long ("December 31, 2026"),
-     * short, iso; the site's strings can override date.long, date.short and date.months (12 names, comma-separated).
+     * short, day ("December 31"), iso; the site's strings can override date.long, date.short, date.day and date.months (12 names, comma-separated).
      * Empty when the field is empty or not a date. No intl extension needed.
      */
     public function date(string $path, string $format = 'long'): string
     {
-        $v = $this->field($path);
+        return $this->dateOf($this->field($path), $format);
+    }
+
+    /** Like date(), for a date that isn't a field of this page, such as an entry's in a list: $v->dateOf($e['fields']['date'], 'day'). */
+    public function dateOf(mixed $v, string $format = 'long'): string
+    {
         if (!is_string($v) || !preg_match('/^(\d{4})-(\d\d)-(\d\d)/', $v, $m) || !Fields::validDate($m[0])) {
             return '';
         }
@@ -869,7 +897,7 @@ final class View
         }
         $lang = $this->page->lang;
         $pattern = $this->site->string($lang, "date.$format") ?? (self::DATE_FORMATS[$lang] ?? self::DATE_FORMATS['en'])[$format]
-            ?? throw new LouException("\$v->date(): unknown format '$format' (long, short or iso)");
+            ?? throw new LouException("\$v->date(): unknown format '$format' (long, short, day or iso)");
         $months = ($s = $this->site->string($lang, 'date.months')) !== null ? array_map('trim', explode(',', $s)) : (self::MONTHS[$lang] ?? self::MONTHS['en']);
         return Html::escape(strtr($pattern, ['{Y}' => $m[1], '{m}' => $m[2], '{dd}' => $m[3], '{d}' => (string) (int) $m[3],
             '{month}' => $months[(int) $m[2] - 1] ?? $m[2]]));

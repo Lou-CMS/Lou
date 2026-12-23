@@ -143,6 +143,7 @@ final class InstallerApp
             'csrf'       => $token,
             'checks'     => $this->installer->checks($this->docroot),
             'starters'   => $starters,
+            'about'      => array_map(static fn (array $s): string => $s['summary'], Starters::all($this->root)),
             'suggested'  => $req->origin(),
             'intoDocroot' => $this->installer->buildsIntoDocroot($this->docroot),
             // anyone can open this page until it has run: folders are named relative, never by absolute path

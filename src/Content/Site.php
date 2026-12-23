@@ -481,6 +481,9 @@ final class Site
             if ($p->parent !== null && $this->page($p->parent, $lang) === null) {
                 throw new LouException("Page '{$p->id}' ($lang) has parent '{$p->parent}', which doesn't exist in $lang");
             }
+            if ($p->id === Page::HOME && $page->kind === Page::KIND_ENTRY) {
+                break; // a collection based on the home page (a blog): its entries are at /<slug>/, not /home/<slug>/
+            }
             array_unshift($slugs, $p->slug);
         }
         return $this->urls[$key] = $prefix . '/' . implode('/', $slugs) . '/';
