@@ -26,6 +26,9 @@ final class I18n
      * same-origin preview, reads them from the admin page around it).
      */
     public const JS = [
+        // admin.js: dates in words
+        'today', 'yesterday', 'tomorrow', 'today at {time}', 'yesterday at {time}', 'tomorrow at {time}',
+        '{day} {month}', '{day} {month} {year}', '{day} {month} at {time}',
         // rich.js: the text editor of the page editor's sidebar and the entry forms, and its link dialog
         'Text formatting', 'Bold', 'Italic', 'Link', 'Heading', 'Subheading', 'click again for a paragraph', 'Bulleted list',
         'Numbered list', 'Clear formatting', 'Add a link', 'Change the link', 'Page on this site', '— a web address instead —',

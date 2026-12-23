@@ -175,7 +175,7 @@ test('form destinations: admins switch a form to a service and back; editors can
     check((bool) preg_match('~r=submissions"[^>]*><span>Submissions</span>.*?r=form-destinations"[^>]*><span>Settings</span>~s', $menu), 'Forms has Submissions and Settings sub-pages');
     contains($list->body, '<h1>Form settings</h1>');
     $page = $admin->handle(admin_req('GET', 'form-destination', [], ['query' => ['form' => 'contact']] + $html))->body;
-    contains($page, '<h1>Destination: contact</h1>');
+    contains($page, '<h1>Destination: Contact</h1>');
     contains($page, 'value="info@example.com"', 'the config\'s email address is filled in');
 
     // a pasted Formspree address is turned into its id

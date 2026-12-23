@@ -652,6 +652,12 @@ final class AdminApp
         return Collections::load($app->siteDir, $app->config['languages']);
     }
 
+    /** @return array<string, string> collection id => its name in the admin's language */
+    private function collectionNames(): array
+    {
+        return array_column($this->collectionMenu(), 'label', 'id');
+    }
+
     /** The menu entries for each collection (see views/_menu.php). @return list<array{id: string, label: string, singular: string, taxonomies: array<string, string>}> */
     private function collectionMenu(): array
     {
@@ -1074,7 +1080,7 @@ final class AdminApp
     /** A timestamp as <time> with the default preferences (UTC, admin.js localises it). See Prefs::stamp(). */
     public static function stamp(string|int|null $at, bool $dateOnly = false): string
     {
-        return (new Prefs())->stamp($at, $dateOnly, 'en');
+        return (new Prefs())->stamp($at, $dateOnly, I18n::load('en'));
     }
 
     private function deny(): Response
@@ -1198,11 +1204,13 @@ final class AdminApp
             't'           => $t,
             'uiLang'      => $t->lang,
             'datePatterns' => $prefs->patterns($t->lang),
+            // no format picked under Profile: "today at 17:05", "18 December" (admin.js and Prefs::stamp())
+            'dateWords'   => $prefs->dateFormat === '',
             // light or dark, set on <html> so the page is drawn in it from the first paint; empty follows the device
             'theme'       => $prefs->theme,
             // colour theme (data-accent on <html>); empty is the default Blue
             'accent'      => $prefs->accent,
-            'time'        => static fn (string|int|null $at, bool $dateOnly = false): string => $prefs->stamp($at, $dateOnly, $t->lang),
+            'time'        => fn (string|int|null $at, bool $dateOnly = false): string => $prefs->stamp($at, $dateOnly, $t, $this->time()),
             'roleName'    => static fn (string $r): string => match ($r) {
                 'admin' => $t->plain('Administrator'), 'editor' => $t->plain('Editor'), 'contributor' => $t->plain('Contributor'), default => $r,
             },

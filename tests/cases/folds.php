@@ -95,7 +95,9 @@ test('phones: list tables stack as cards with their column names, and the top ba
     contains($css, '@media(max-width:40rem){' . "\n" . '  .table.list:not(.media-list){display:block');
     contains($css, 'td::before{content:attr(data-label)', 'each value shows its column name');
     contains($js, "td.setAttribute('data-label', names[i].text)", 'admin.js copies the names from the header row');
-    contains($css, '.topbar-user,.topbar>form.inline,.topbar-maint:not(.is-on),.topbar-mcp:not(.is-on){display:none!important}', 'only what is on stays in the phone top bar');
+    contains($css, '.topbar-name{display:none}', 'phones show only the initial of the account');
+    contains($css, '.topbar-mcp>a', 'the MCP switch is a pill on phones, on or off');
+    check(!str_contains($css, '.topbar-mcp:not(.is-on)'), 'and is never hidden');
     contains($css, 'body.menu-open .sidebar{transform:none;box-shadow:', 'the closed menu casts no shadow');
 });
 

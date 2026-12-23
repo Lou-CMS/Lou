@@ -46,4 +46,11 @@ final class Names
     {
         return $bytes >= 1048576 ? round($bytes / 1048576, 1) . ' MB' : max(1, (int) round($bytes / 1024)) . ' KB';
     }
+
+    /** A form's or field's id as words: "quote-request" → "Quote request". */
+    public static function words(string $id): string
+    {
+        $s = trim((string) preg_replace('/[-_\s]+/', ' ', $id));
+        return $s === '' ? $id : mb_strtoupper(mb_substr($s, 0, 1)) . mb_substr($s, 1);
+    }
 }

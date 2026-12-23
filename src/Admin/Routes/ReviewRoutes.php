@@ -49,7 +49,7 @@ trait ReviewRoutes
             $details = $d->conflictDetails();
             foreach ($details as &$c) {
                 $file = $d->siteDir() . '/' . $c['path'];
-                $c['label'] = ChangeList::label($c['path'], is_file($file) ? (string) file_get_contents($file) : null, $this->i18n()->plain(...));
+                $c['label'] = ChangeList::label($c['path'], is_file($file) ? (string) file_get_contents($file) : null, $this->i18n()->plain(...), $this->collectionNames());
             }
             unset($c);
             return $this->page($this->tr('Conflict'), 'conflict', ['conflicts' => $details, 'summary' => $this->req->input('summary')], 409);
@@ -91,10 +91,10 @@ trait ReviewRoutes
             }
         }
         $vars = ['open' => $s->exists(), 'drafts' => $drafts, 'live' => is_file($this->app->varDir . '/live.json') ? Fs::readJson($this->app->varDir . '/live.json') : null,
-            'mine' => $mine->hasChanges() ? ['items' => ChangeList::of($mine, $md = $mine->diffs(), $this->i18n()->plain(...)), 'diffs' => $md, 'conflicts' => $mine->conflicts()] : null];
+            'mine' => $mine->hasChanges() ? ['items' => ChangeList::of($mine, $md = $mine->diffs(), $this->i18n()->plain(...), $this->collectionNames()), 'diffs' => $md, 'conflicts' => $mine->conflicts()] : null];
         if ($s->exists()) {
             $diffs = $s->diffs();
-            $vars += ['meta' => $s->meta(), 'diffs' => $diffs, 'items' => ChangeList::of($s, $diffs, $this->i18n()->plain(...)), 'problems' => $s->validate(),
+            $vars += ['meta' => $s->meta(), 'diffs' => $diffs, 'items' => ChangeList::of($s, $diffs, $this->i18n()->plain(...), $this->collectionNames()), 'problems' => $s->validate(),
                 'conflicts' => $s->conflicts(), 'preview' => $s->lastPreview()];
             $vars['views'] = $this->previewLinks($s, $vars['items'], $vars['preview']);
         }

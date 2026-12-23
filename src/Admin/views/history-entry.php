@@ -1,4 +1,4 @@
-<p><a href="<?= $self ?>?r=history">← <?= $t('History') ?></a></p>
+<p class="back-link"><a href="<?= $self ?>?r=history">← <?= $t('History') ?></a></p>
 <h1><?= $t('Published {!time}', ['time' => $time($entry['at'])]) ?></h1>
 <p><?= $t('by {name}', ['name' => $entry['by']]) ?></p>
 <?php if (!Lou\Content\History::isLive($entry)): ?>

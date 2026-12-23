@@ -39,7 +39,7 @@ if ($service === 'getform') {
 }
 $prompt = $t->plain('In the site’s templates, the form {form} should work with any destination. Write the name attribute of each of its fields with $v->forms->name(), for example name=<?= $v->forms->name(\'{form}\', \'email\') ?> instead of name=email. Change nothing else.', ['form' => $id]);
 ?>
-<div class="page-head"><h1><?= $t('Destination: {form}', ['form' => $id]) ?></h1>
+<div class="page-head"><h1><?= $t('Destination: {form}', ['form' => Lou\Plugin\Forms\Names::words($id)]) ?></h1>
   <div class="page-actions"><a class="btn" href="<?= $self ?>?r=form-destinations"><?= $t('Form settings') ?></a></div>
 </div>
 <p class="lead muted"><?= $t('Choose where this form sends what visitors fill in. Fields: {fields}.', ['fields' => implode(', ', $fields)]) ?></p>

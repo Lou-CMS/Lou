@@ -10,7 +10,7 @@ $builtAt = static function (string $name) use ($time): string {
 <?php if ($live): ?><p><?= $t('The live site was published {!time}.', ['time' => $time($live['at'])]) ?> <small class="muted"><?= $t('Build') ?> <code><?= $e($live['build']) ?></code></small></p><?php endif ?>
 <h2><?= $t('Previous builds') ?></h2>
 <p class="lead muted"><?= $t('The live site as it was before each publish. Rolling back only swaps the live files: your content is unchanged, and the next publish builds from it again.') ?></p>
-<?php if (!$builds): ?><p class="muted"><?= $t('None yet. One is kept each time the site is published.') ?></p><?php else: ?>
+<?php if (!$builds): ?><div class="empty"><p><strong><?= $t('Nothing to go back to yet.') ?></strong></p><p class="muted"><?= $t('The site is kept as it was before each publish, so you can put it back from here.') ?></p></div><?php else: ?>
 <table class="table list">
   <thead><tr><th><?= $t('Live until') ?></th><th><span class="sr"><?= $t('Actions') ?></span></th></tr></thead>
   <tbody>

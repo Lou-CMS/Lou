@@ -13,6 +13,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
 ### Changed
 
 - Lou Desktop: the top bar links both to the copy on this computer and to the published site.
+- A calmer admin. Dates are in words ("Today at 17:05", "18 December") with the full date in the tooltip, unless you
+  picked a format under Profile. Forms sit in cards, only the main action is a filled button, and cards, tables, tabs,
+  back links, selects and checkboxes look the same everywhere. Empty pages say what they are for.
+- The top bar shows how many changes are in your draft, always has the MCP switch for administrators (also on phones),
+  and puts Profile and Log out in a menu under your name. The maintenance switch shows only while maintenance is on;
+  turn it on under Settings → Maintenance mode.
+- Forms and collections go by their names instead of their ids, and a submission says "Email not sent" instead of "failed".
 - Backup file names end in a random part, so they can't be guessed from the time the backup was made. Older backups
   keep their names and work as before.
 

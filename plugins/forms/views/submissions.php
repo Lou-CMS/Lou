@@ -48,7 +48,7 @@ $preview = static function (array $d): string {
     <span class="muted"><?= $t('Form') ?>:</span>
     <a href="<?= $self ?>?r=submissions<?= $q('', $unreadOnly) ?>"<?= $form === '' ? ' aria-current="page"' : '' ?>><?= $t('All forms') ?></a>
     <?php foreach ($forms as $f): ?>
-      <a href="<?= $self ?>?r=submissions<?= $q($f['form'], $unreadOnly) ?>"<?= $form === $f['form'] ? ' aria-current="page"' : '' ?>><?= $e($f['form']) ?> <span class="muted">(<?= (int) $f['n'] ?>)</span></a>
+      <a href="<?= $self ?>?r=submissions<?= $q($f['form'], $unreadOnly) ?>"<?= $form === $f['form'] ? ' aria-current="page"' : '' ?>><?= $e(Lou\Plugin\Forms\Names::words($f['form'])) ?> <span class="muted">(<?= (int) $f['n'] ?>)</span></a>
     <?php endforeach ?>
   </p>
   <?php endif ?>
@@ -77,7 +77,7 @@ $preview = static function (array $d): string {
         <div class="inbox-who">
           <a class="inbox-name" href="<?= $href ?>"><?= $e($name !== '' ? $name : ($email !== '' ? $email : $t->plain('Submission #{id}', ['id' => $r['id']]))) ?></a>
           <?php if ($name !== '' && $email !== ''): ?><span class="inbox-email"><?= $e($email) ?></span><?php endif ?>
-          <?php if ($r['status'] !== 'ok'): ?><span class="badge badge-warn" title="<?= $t('Some actions failed. Open it for details.') ?>"><?= $t($r['status']) ?></span><?php endif ?>
+          <?php if ($r['status'] !== 'ok'): ?><span class="badge badge-warn" title="<?= $t('Open it for details.') ?>"><?= $t(Lou\Plugin\Forms\Names::problem((string) $r['results'])) ?></span><?php endif ?>
           <form method="post" action="<?= $self ?>?r=submission-read" class="row-actions">
             <?= $hidden ?>
             <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
@@ -88,7 +88,7 @@ $preview = static function (array $d): string {
         </div>
         <?php if ($line !== ''): ?><a class="inbox-preview" href="<?= $href ?>" tabindex="-1"><?= $e($line) ?></a><?php endif ?>
       </td>
-      <td class="inbox-form"><span class="chip"><?= $e($r['form']) ?></span> <span class="inbox-lang"><?= $e(strtoupper((string) $r['lang'])) ?></span></td>
+      <td class="inbox-form"><span class="chip"><?= $e(Lou\Plugin\Forms\Names::words($r['form'])) ?></span> <span class="inbox-lang"><?= $e(strtoupper((string) $r['lang'])) ?></span></td>
       <td class="inbox-date"><?= $time($r['created_at']) ?></td>
     </tr>
   <?php endforeach ?>

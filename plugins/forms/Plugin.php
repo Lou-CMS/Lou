@@ -56,7 +56,7 @@ final class Plugin implements \Lou\Plugin\Plugin
             $vars = [
                 'submissions' => (int) $a->db->run('SELECT COUNT(*) FROM submissions')->fetchColumn(),
                 'recentCount' => (int) $a->db->run('SELECT COUNT(*) FROM submissions WHERE created_at >= ?', [$since])->fetchColumn(),
-                'latest'      => $a->db->run('SELECT id, form, lang, status, created_at, data, read_at FROM submissions ORDER BY id DESC LIMIT 5')->fetchAll(),
+                'latest'      => $a->db->run('SELECT id, form, lang, status, results, created_at, data, read_at FROM submissions ORDER BY id DESC LIMIT 5')->fetchAll(),
             ];
             return ['glance' => [$a->render('_glance-submissions', $vars)], 'widgets' => [$a->render('_latest', $vars)]];
         });

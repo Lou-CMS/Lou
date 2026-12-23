@@ -78,13 +78,15 @@ $instructions = 'You edit a website through the Lou tools. Always call describe_
   </tbody>
 </table>
 <?php else: ?>
-  <p class="muted"><?= $t('None yet. Connect one with the steps below.') ?></p>
+  <div class="empty"><p><strong><?= $t('No assistant is connected yet.') ?></strong></p><p class="muted"><?= $t('Connect one with the steps below. You can end its access here at any time.') ?></p></div>
 <?php endif ?>
 
-<div class="fold-head"><h2><?= $t('Connect an assistant') ?></h2><button class="btn btn-link" type="button" data-fold-all="#clients"><?= $t('Expand all') ?></button></div>
+<section class="widget settings-section">
+<h2><?= $t('Connect an assistant') ?></h2>
 <p><?= $t('Add this address to your assistant. It sends you here to log in and approve it, so there is no password or token to copy.') ?></p>
 <?= $field('snip-url', $mcp, $t->plain('the connector address')) ?>
 <p class="muted"><?= $t('Editors and administrators can approve a connection. It ends when you disconnect it above, or when that person is removed, changes their password or signs out everywhere.') ?></p>
+<p class="fold-tools"><button class="btn btn-link" type="button" data-fold-all="#clients"><?= $t('Expand all') ?></button></p>
 <div id="clients">
 <details class="fold" open><summary><h3><?= $t('claude.ai, Claude Desktop, ChatGPT and other chat apps') ?></h3></summary>
 <p><?= $t('In the app\'s settings, add a custom connector with the address above. Leave the OAuth client ID and secret empty: the app registers itself. Then click <strong>Connect</strong>, log in here and approve.') ?></p>
@@ -117,8 +119,10 @@ $instructions = 'You edit a website through the Lou tools. Always call describe_
 <?= $snippet('snip-gemini', "gemini mcp add --transport http lou $mcp", $t->plain('the Gemini CLI command')) ?>
 </details>
 </div>
+</section>
 
-<details class="fold" id="tokens"<?= $newToken ? ' open' : '' ?>><summary><h2><?= $t('Connect with a token instead') ?></h2> <small class="muted"><?= $t('for apps that can’t sign in') ?></small></summary>
+<section class="widget settings-section">
+<details class="fold fold-section" id="tokens"<?= $newToken ? ' open' : '' ?>><summary><h2><?= $t('Connect with a token instead') ?></h2> <small class="muted"><?= $t('for apps that can’t sign in') ?></small></summary>
 <p class="muted"><?= $t('A token is the assistant\'s password to this site. Create one per assistant (or per person), so you can switch them off one by one.') ?></p>
 <form method="post" action="<?= $self ?>?r=token-add" class="actions">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
@@ -144,8 +148,10 @@ $instructions = 'You edit a website through the Lou tools. Always call describe_
 <p><?= $t('Without MCP, every tool is also a plain JSON endpoint. OpenAPI description:') ?> <a href="<?= $e($mcp) ?>?openapi" target="_blank" rel="noopener"><code><?= $e($mcp) ?>?openapi</code></a>. <?= $t('Example:') ?></p>
 <?= $snippet('snip-curl', "curl -X POST '$mcp?tool=describe_site' -H 'Authorization: Bearer $tok' -H 'Content-Type: application/json' -d '{}'", $t->plain('the curl example')) ?>
 </details>
+</section>
 
-<details class="fold" id="app-credentials"<?= $newClient ? ' open' : '' ?>><summary><h2><?= $t('App credentials') ?></h2> <small class="muted"><?= $t('client ID and secret, for apps that ask for them') ?></small></summary>
+<section class="widget settings-section">
+<details class="fold fold-section" id="app-credentials"<?= $newClient ? ' open' : '' ?>><summary><h2><?= $t('App credentials') ?></h2> <small class="muted"><?= $t('client ID and secret, for apps that ask for them') ?></small></summary>
 <p class="muted"><?= $t('Most apps register themselves. Some, like Copilot Studio in <strong>Manual</strong> mode, ask for a client ID and secret instead: create them here and paste them into the app with the addresses below.') ?></p>
 <?php if ($newClient): ?>
   <div class="alert alert-ok">
@@ -190,8 +196,10 @@ $instructions = 'You edit a website through the Lou tools. Always call describe_
   <button class="btn btn-primary" type="submit"><?= $t('Create app credentials') ?></button>
 </form>
 </details>
+</section>
 
-<details class="fold"><summary><h2><?= $t('Technical details') ?></h2> <small class="muted"><?= $t('MCP, OAuth, tokens') ?></small></summary>
+<section class="widget settings-section">
+<details class="fold fold-section"><summary><h2><?= $t('Technical details') ?></h2> <small class="muted"><?= $t('MCP, OAuth, tokens') ?></small></summary>
 <p><?= $t('The bridge speaks MCP (streamable HTTP) at this URL. Send the token as <code>Authorization: Bearer …</code>, or as <code>?key=</code> for clients that only take a URL.') ?></p>
 <p><?= $t('Signing in is OAuth 2.1 with Lou as its own authorization server: authorization code with PKCE (S256), dynamic client registration (RFC 7591), and discovery through protected resource metadata (RFC 9728) and authorization server metadata (RFC 8414) at these addresses:') ?></p>
 <ul>
@@ -201,3 +209,4 @@ $instructions = 'You edit a website through the Lou tools. Always call describe_
 <p><?= $t('Access tokens last an hour and refresh tokens 90 days; refresh tokens change on every use. Only SHA-256 hashes of secrets, codes and tokens are stored.') ?></p>
 <p class="muted"><?= $t('Each assistant works in its own draft. When it submits, its changes wait for review, and they go live when someone publishes them.') ?></p>
 </details>
+</section>

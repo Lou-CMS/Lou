@@ -1,6 +1,6 @@
 <h1><?= $t('Restore a backup') ?></h1>
 <p class="lead muted"><?= $t('The site part of a backup goes to Review first: nothing goes live until you publish it. The current state is backed up before anything changes.') ?></p>
-<form method="post" action="<?= $self ?>?r=restore" enctype="multipart/form-data" class="stack" data-confirm="<?= $t('Put this backup on Review? Nothing goes live until you publish it. (The current state is backed up first.)') ?>">
+<form method="post" action="<?= $self ?>?r=restore" enctype="multipart/form-data" class="card stack" data-confirm="<?= $t('Put this backup on Review? Nothing goes live until you publish it. (The current state is backed up first.)') ?>">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <?= Lou\Admin\FileDrop::html($t('Backup file'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => 'backup', 'accept' => '.zip', 'required' => true]) ?>
   <label><?= $t('Password') ?> <small class="muted"><?= $t('(only for encrypted backups)') ?></small> <input type="password" name="password" autocomplete="off"></label>
