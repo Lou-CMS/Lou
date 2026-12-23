@@ -6,6 +6,7 @@ namespace Lou\Setup;
 
 use Lou\Admin\Users;
 use Lou\App;
+use Lou\Backup\RestoreLimits;
 use Lou\Build\Builder;
 use Lou\Build\Output;
 use Lou\Env;
@@ -179,7 +180,7 @@ final class Installer
         try {
             if ($starter !== 'existing') {
                 if ($starter === 'upload') {
-                    $r = SiteArchive::extract((string) $siteZip, $siteDir, $scratch, $get('backup_password') ?: null);
+                    $r = SiteArchive::extract((string) $siteZip, $siteDir, $scratch, $get('backup_password') ?: null, RestoreLimits::load($this->root . '/.env.php'));
                     $seeded = true;
                     if (Fs::files("$siteDir/content") === []) {
                         // a theme zip from Admin → Theme: design only, nothing to build a site from

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lou\Setup;
 
 use Lou\App;
+use Lou\Backup\RestoreLimits;
 use Lou\Bridge\PathPolicy;
 use Lou\Content\Workspace;
 use Lou\LouException;
@@ -38,7 +39,7 @@ final class DesignImport
     {
         $scratch = $this->app->varDir . '/.design-' . bin2hex(random_bytes(4));
         try {
-            SiteArchive::extract($zipFile, "$scratch/site", $scratch);
+            SiteArchive::extract($zipFile, "$scratch/site", $scratch, null, RestoreLimits::load($this->app->envFile()));
             return $this->fromDir("$scratch/site", $draft, false);
         } finally {
             Fs::removeDir($scratch);
