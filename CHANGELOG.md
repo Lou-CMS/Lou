@@ -7,7 +7,6 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### New
 
-<<<<<<< HEAD
 - A second starter site, **Blog**: text only, with a home page that lists the latest posts by year, an about page and a
   feed. Pick it under "Start from" in the installer. It loads one small stylesheet, no fonts and no scripts.
 - **Theme → Options**: a theme can offer choices for its look in `templates/theme.json`, and its layout reads them with
@@ -17,12 +16,10 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - A collection's `"summary": "<field>"` is an entry's description in lists, search engines and the feed when it has none.
 - In templates, `$v->dateOf()` formats a date from a list, `'day'` is a date without the year, and `$v->feed()` is the
   address of a collection's feed.
-=======
 - Lightbox plugin (Settings → Plugins): pictures open full screen, side by side like a phone's gallery. Visitors swipe,
   drag, or use the buttons and arrow keys. Templates say which pictures open: `$v->lightbox->image()` in place of
   `$v->image()`, or `$v->lightbox->gallery()` on an element for every picture in it. The Lightbox page sets the
   background, the counter, descriptions under the pictures, and whether the last one leads back to the first.
->>>>>>> origin/main
 - `$v->img($e['fields']['cover'], sizes: '…')` prints a picture that isn't a field of the page, such as an entry's
   in a list, with the same srcset of smaller copies as `$v->image()`.
 
