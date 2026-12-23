@@ -1854,7 +1854,8 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
 There's a **single-file backup and restore** of everything that makes up the site.
 
 - **Create:** `php lou backup` or Backups → Create backup in the admin
-  produces one `lou-backup-<site>-<date>.zip` containing:
+  produces one `lou-backup-<site>-<YYYYMMDD-HHMMSS>-<random>.zip` (UTC)
+  containing:
   - `site/` (content in all languages, templates, assets and uploaded
     images, menu, redirects, config)
   - `lou.sqlite`: a consistent snapshot taken with `VACUUM INTO`, so it's
@@ -1917,7 +1918,8 @@ There's a **single-file backup and restore** of everything that makes up the sit
   every row ticked; untick any to keep, then "Delete ticked backups" (with a
   confirm). Nothing is deleted until that list is sent. Every `.zip` in
   `var/backups/` counts, safety backups before a restore included; the time
-  comes from the file name's `-YYYYMMDD-HHMMSS` (UTC), else the file date.
+  comes from the file name's `-YYYYMMDD-HHMMSS` (UTC, with or without the
+  random part after it), else the file date.
   `php lou backup cleanup --before=DATE --keep=N` does the same and only lists
   what would go until `--yes` is added; with both options a backup goes only
   when it matches both. The cron's `--keep` (and the 30 kept after a publish)

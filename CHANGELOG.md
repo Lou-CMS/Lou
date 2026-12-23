@@ -13,6 +13,12 @@ text of its GitHub release (`php lou release-notes --version=X`).
 ### Changed
 
 - Lou Desktop: the top bar links both to the copy on this computer and to the published site.
+- Backup file names end in a random part, so they can't be guessed from the time the backup was made. Older backups
+  keep their names and work as before.
+
+### Fixed
+
+- Two backups made in the same second no longer share a file name, where the second replaced the first.
 
 ## 0.14.0
 

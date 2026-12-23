@@ -21,15 +21,19 @@ trait BackupRoutes
 {
     private function rGetBackups(): Response
     {
-        $files = array_reverse(array_map('basename', glob($this->app->varDir . '/backups/*.zip') ?: []));
-        $sizes = $contains = [];
+        $times = $sizes = $contains = [];
+        foreach (glob($this->app->varDir . '/backups/*.zip') ?: [] as $path) {
+            $times[basename($path)] = Backup::madeAt($path);
+        }
+        arsort($times);
+        $files = array_map('strval', array_keys($times));
         foreach ($files as $f) {
             $path = $this->app->varDir . "/backups/$f";
             $sizes[$f] = filesize($path);
             $manifest = Backup::manifest($path);
             $contains[$f] = $manifest ? Backup::partsOf($manifest) : null;
         }
-        return $this->page($this->tr('Backups'), 'backups', ['files' => $files, 'sizes' => $sizes, 'contains' => $contains, 'parts' => $this->backupParts()]);
+        return $this->page($this->tr('Backups'), 'backups', ['files' => $files, 'times' => $times, 'sizes' => $sizes, 'contains' => $contains, 'parts' => $this->backupParts()]);
     }
 
     private function rGetBackupNew(): Response

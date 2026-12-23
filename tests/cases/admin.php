@@ -693,6 +693,32 @@ test('admin: backups can be deleted (admins only, only real backup files)', func
     contains($admin->handle(admin_req('GET', 'backups', [], $html))->body, "Backup $file deleted.");
 });
 
+test('backup file names: a random part, dated from the name with or without it, and pruned by date', function () {
+    [$admin, , $app] = admin_setup();
+    $dir = $app->varDir . '/backups';
+    $backup = new Backup($app);
+    [$one, $two] = [$backup->create(), $backup->create()];
+    check($one !== $two && is_file($one) && is_file($two), 'two in a row are two files');
+    check((bool) preg_match('/^lou-backup-[a-z0-9-]+-\d{8}-\d{6}-[a-f0-9]{12}\.zip$/', basename($one)), basename($one));
+    check(abs(Backup::madeAt($one) - time()) < 60, 'dated from the new name');
+    $latest = $backup->create(keep: 1);
+    check(glob("$dir/*.zip") === [$latest], 'the backup just made is the one kept, even within the same second');
+
+    // names from before the random part, another site name, and a name without a date
+    rename($latest, "$dir/lou-backup-zebra-20261101-100000.zip");
+    copy("$dir/lou-backup-zebra-20261101-100000.zip", "$dir/lou-backup-acme-20261120-100000-0123456789ab.zip");
+    copy("$dir/lou-backup-zebra-20261101-100000.zip", "$dir/mine.zip");
+    touch("$dir/mine.zip", gmmktime(10, 0, 0, 11, 10, 2026));
+    $order = ['lou-backup-acme-20261120-100000-0123456789ab.zip', 'mine.zip', 'lou-backup-zebra-20261101-100000.zip'];
+    check(array_column($backup->all(), 'file') === $order, 'newest first by date, not by name');
+    $page = $admin->handle(admin_req('GET', 'backups', [], ['headers' => ['accept' => 'text/html']]))->body;
+    $at = array_map(fn ($f) => strpos($page, "<code>$f</code>"), $order);
+    check($at[0] !== false && $at[0] < $at[1] && $at[1] < $at[2], 'the page lists them in the same order');
+    contains($page, 'datetime="2026-11-20T10:00:00');
+    $backup->prune(1);
+    check(is_file("$dir/$order[0]") && is_file("$dir/mine.zip") && !is_file("$dir/$order[2]"), 'prune keeps the newest by date');
+});
+
 test('backup clean up: lists what a rule matches, deletes only the ticked ones', function () {
     [$admin, $session, $app, $db] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
