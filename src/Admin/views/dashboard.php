@@ -33,9 +33,6 @@ if (!empty($updateAvailable)) {
 ?>
 <div class="page-head">
   <h1><?= $t('Hello, {name}', ['name' => $user]) ?></h1>
-  <div class="page-actions">
-    <a class="btn" href="<?= $self ?>?r=edit"><?= $t('Edit the website’s home page') ?></a>
-  </div>
 </div>
 
 <section class="card publish-card">

@@ -49,7 +49,6 @@ text of its GitHub release (`php lou release-notes --version=X`).
   page is now "Earlier copies of the whole site" at the end of History.
 - A new Dashboard: what visitors don't see yet, the latest form messages with their first line, and "Needs a look" when
   something needs attention. Rebuild the live site is under Dashboard → Updates only.
-  Its button for the home page says "Edit the website’s home page", so it doesn't read as if it changed the Dashboard.
 - Changes are counted as pages and entries, not files, in the top bar, the Dashboard and the Review badge.
 - Plugins can add `attention` lines to the Dashboard (`Registry::dashboard()`).
 - The Pages list has one line per page with its address, languages and status, tabs for hidden and untranslated pages,
