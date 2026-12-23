@@ -153,6 +153,22 @@
 
   // Buttons only needed without JavaScript (Upload, Filter): the forms below send themselves.
   document.querySelectorAll('[data-js-hide]').forEach(function (b) { b.hidden = true; });
+  // A search box above a list (data-filter-rows="#table"): rows are matched as you type, against their data-find text.
+  // Without JavaScript the form sends the search to the server.
+  document.querySelectorAll('input[data-filter-rows]').forEach(function (input) {
+    var rows = document.querySelectorAll(input.dataset.filterRows + ' [data-find]');
+    var table = document.querySelector(input.dataset.filterRows), empty = document.querySelector('[data-filter-empty]');
+    if (input.value) return; // the server has filtered already; an empty box and Enter shows all again
+    var plain = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+    var filter = function () {
+      var q = plain(input.value.trim()), any = false;
+      rows.forEach(function (r) { r.hidden = q !== '' && plain(r.dataset.find).indexOf(q) === -1; any = any || !r.hidden; });
+      if (table) { table.classList.toggle('is-filtered', q !== ''); table.hidden = !any; }
+      if (empty) empty.hidden = any;
+    };
+    input.addEventListener('input', filter);
+    input.form.addEventListener('submit', function (e) { e.preventDefault(); filter(); });
+  });
   // Filter forms that apply as soon as a choice changes (and the search on Enter)
   document.querySelectorAll('form[data-autosubmit]').forEach(function (f) {
     f.querySelectorAll('select').forEach(function (s) { s.addEventListener('change', function () { f.submit(); }); });

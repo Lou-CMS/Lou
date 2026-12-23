@@ -596,6 +596,8 @@
       <code><![CDATA[file_get_contents($redirectsFile)]]></code>
       <code><![CDATA[unlink($f)]]></code>
       <code><![CDATA[unlink($f)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
     </TaintedFile>
     <TaintedSSRF>
       <code><![CDATA[file_get_contents($f)]]></code>
