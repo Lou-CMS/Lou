@@ -7,6 +7,7 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### Fixed
 
+- While the server's disk is full, the admin and MCP say so instead of showing a plain server error.
 - When a file can't be copied or written, the error says why, for example that the server's disk is full.
 - A copy that fails halfway on a full disk no longer leaves the first part of the file behind, where it could be taken
   for the whole picture.

@@ -9,6 +9,7 @@ use Lou\Build\ErrorPages;
 use Lou\Db\Database;
 use Lou\Http\Request;
 use Lou\Http\Response;
+use Lou\Problems\DiskFull;
 
 /** Entry point used by public/<endpoint_dir>/admin.php (and by oauth.php for an assistant's sign-in). */
 final class Endpoint
@@ -35,10 +36,31 @@ final class Endpoint
             self::after($app, $root);
         } catch (\Throwable $e) {
             (new \Lou\Problems\ProblemLog($root))->exception('admin', $e);
+            if ($app !== null && !$oauthFlow && DiskFull::is($e, $root) && ($page = self::diskFull($app, Request::fromGlobals())) !== null) {
+                $page->send();
+                return;
+            }
             // the site's 500 page (details go to the problem log, Dashboard → Site health)
             ($app !== null ? ErrorPages::response($app, 500)
                 : Response::html(500, '<!doctype html><title>Error</title><p>Something went wrong. Please try again in a few minutes.</p>'))->send();
         }
+    }
+
+    /**
+     * What the admin shows while the server's disk is full, or null when the request isn't at the admin's own address
+     * (a secret one, or one on its own host), so other visitors only get the site's 500 page.
+     */
+    public static function diskFull(App $app, Request $req): ?Response
+    {
+        if ($req->path !== $app->adminPath() || !(new AdminAccess($app))->onAdminHost($req)) {
+            return null;
+        }
+        $t = I18n::load((string) ($app->config['admin_language'] ?? '') ?: (I18n::negotiate($req->header('accept-language')) ?? 'en'));
+        $title = $t->plain('The server’s disk is full');
+        $text = $t->plain('The admin can’t open until there is some free space. Free up space on the server, or ask your hosting company for more, then reload this page. Visitors can still see the site.');
+        return $req->wantsJson() ? Response::json(500, ['ok' => false, 'message' => $title])
+            : Response::html(500, ErrorPages::plain($t->lang, 500, ['title' => $title, 'text' => $text, 'home' => ErrorPages::DEFAULTS[$t->lang]['home']],
+                '/', (string) $app->config['name'], ErrorPages::css($app)));
     }
 
     /**
