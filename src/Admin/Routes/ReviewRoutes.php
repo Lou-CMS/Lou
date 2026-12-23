@@ -156,6 +156,7 @@ trait ReviewRoutes
         }
         // templates on staging (or live) that still use helpers which moved into a plugin
         $vars['deprecated'] = \Lou\Plugin\Deprecations::find($this->app, Workspace::staging($this->app)->exists() ? Workspace::staging($this->app)->app()->siteDir : null);
+        $vars['pictures'] = $this->pictureExists(...);
         return $this->page($this->tr('Review'), 'review', $vars);
     }
 
@@ -219,11 +220,16 @@ trait ReviewRoutes
         return $this->done('share-links', $this->tr('The preview link was revoked. It stops working right away.'));
     }
 
+    /** The old address of what is now part of History. */
     private function rGetBuilds(): Response
     {
-        $builds = array_reverse(array_map('basename', glob($this->app->varDir . '/builds/before-*', GLOB_ONLYDIR) ?: []));
-        $live = is_file($this->app->varDir . '/live.json') ? Fs::readJson($this->app->varDir . '/live.json') : null;
-        return $this->page($this->tr('Undo a publish'), 'builds', ['builds' => $builds, 'live' => $live]);
+        return Response::redirect($this->self() . '?r=history#copies');
+    }
+
+    /** Whether a picture (by its address) can still be shown: in the person's draft, or on the live site. */
+    private function pictureExists(string $src): bool
+    {
+        return $this->media()->item($src) !== null;
     }
 
     /** Pages → Shared links: the preview and live viewer links people made from the editor. */
@@ -245,7 +251,7 @@ trait ReviewRoutes
         BuildLock::run($this->app, fn () => $this->rollbackTo($name));   // not while a build moves the same folders
         @unlink($this->app->varDir . '/live.json');
         $this->db->audit('admin', 'rollback', $name, $this->user());
-        return $this->page($this->tr('Rolled back'), 'message', ['message' => $this->tr('The live site was restored to the build {build}. Your current content is unchanged; publishing again will build from it.', ['build' => $name])]);
+        return $this->done('history', $this->tr('The earlier copy is live. Your content is unchanged, and the next publish builds the site from it again.'));
     }
 
     private function rollbackTo(string $name): void
@@ -304,14 +310,92 @@ trait ReviewRoutes
     {
         $h = new History($this->app);
         $path = (string) ($this->req->query['file'] ?? '');
-        return $this->page($this->tr('History'), 'history', ['entries' => $h->all($path !== '' ? $path : null), 'file' => $path, 'enabled' => $h->enabled()]);
+        $all = $h->all($path !== '' ? $path : null);
+        $undoable = $this->undoable($h);
+        $live = $this->liveEntry($h);
+        $rows = [];
+        foreach ($all as $entry) {
+            $rows[] = ['entry' => $entry, 'titles' => ChangeGroups::titles($h->changes($entry), $this->i18n()->plain(...), $this->collectionNames()),
+                'live' => $entry['id'] === $live, 'undo' => $entry['id'] === $undoable];
+        }
+        // the whole site as it was before each publish or rebuild, newest first (admins)
+        $copies = $this->role() === 'admin' && $path === '' ? array_reverse(array_map('basename', glob($this->app->varDir . '/builds/before-*', GLOB_ONLYDIR) ?: [])) : [];
+        return $this->page($this->tr('History'), 'history', ['rows' => $rows, 'file' => $path, 'enabled' => $h->enabled(), 'copies' => $copies,
+            'rolledBack' => $rows !== [] && !is_file($this->app->varDir . '/live.json')]);
     }
 
     private function rGetHistoryEntry(): Response
     {
         $h = new History($this->app);
-        $id = (string) ($this->req->query['id'] ?? '');
-        return $this->page($this->tr('History'), 'history-entry', ['entry' => $h->get($id), 'diffs' => $h->diffs($id)]);
+        $entry = $h->get((string) ($this->req->query['id'] ?? ''));
+        $changes = $h->changes($entry);
+        $tr = $this->i18n()->plain(...);
+        $names = $this->collectionNames();
+        $diffs = $h->diffs($entry['id']);
+        return $this->page($this->tr('History'), 'history-entry', ['entry' => $entry, 'diffs' => $diffs,
+            'blocks' => ChangeList::blocks($changes, ChangeList::of($changes, $diffs, $tr, $names), $tr, $names),
+            'titles' => ChangeGroups::titles($changes, $tr, $names), 'live' => $entry['id'] === $this->liveEntry($h),
+            'undo' => $entry['id'] === $this->undoable($h), 'pictures' => $this->pictureExists(...)]);
+    }
+
+    /** The publish the live site shows, or null when it shows an earlier copy (a rollback) or nothing was published. */
+    private function liveEntry(History $h): ?string
+    {
+        if (!is_file($this->app->varDir . '/live.json')) {
+            return null;
+        }
+        foreach ($h->all() as $entry) {
+            if (History::isLive($entry)) {
+                return $entry['id'];
+            }
+        }
+        return null;
+    }
+
+    /** The publish that can be undone in one step: the newest, once it is live, for people who may publish. */
+    private function undoable(History $h): ?string
+    {
+        $newest = $h->all()[0]['id'] ?? null;
+        return $newest !== null && Users::atLeast($this->role(), 'editor') && $newest === $this->liveEntry($h) ? $newest : null;
+    }
+
+    /**
+     * Undo the newest publish in one step: what it changed goes back to how it was, and that is published right away.
+     * It is a publish of its own, so it is in the history and can be undone too. The person's draft isn't touched. While
+     * someone's changes wait for review, a publish would take them along: the old versions go into the draft instead.
+     */
+    private function rPostHistoryUndo(): Response
+    {
+        $h = new History($this->app);
+        $entry = $h->get($this->req->input('id'));
+        if ($entry['id'] !== $this->undoable($h)) {
+            throw new LouException($this->tr('Something else was published since. Look at the history again.'));
+        }
+        if (Workspace::staging($this->app)->exists()) {
+            return $this->rPostHistoryRestore();
+        }
+        if (($job = \Lou\Build\Job::active($this->app)) !== null) {
+            throw \Lou\Build\Job::busy($job);
+        }
+        $title = $entry['submissions'][0]['summary'] ?? '';
+        $title = $title !== '' ? strtok($title, "\n") : implode(', ', ChangeGroups::titles($h->changes($entry), $this->i18n()->plain(...), $this->collectionNames()));
+        $w = Workspace::draft($this->app, 'undo:' . $this->owner());
+        $w->discard();   // left behind by a request that was cut off
+        try {
+            $h->restoreInto($w, $entry['id'], 'before', null, Users::atLeast($this->role(), 'admin') ? [] : [CustomCode::FILE]);
+            if (!$w->hasChanges()) {
+                return $this->done('history', $this->tr('Everything is already as it was before that publish.'));
+            }
+            $files = $w->apply();
+        } finally {
+            $w->discard();
+        }
+        $s = Workspace::staging($this->app);
+        $s->addSubmission($this->owner(), $this->tr('Undone: {title}', ['title' => mb_strimwidth($title, 0, 200, '…')]), $files);
+        $this->db->audit('editor', 'history-undo', $entry['id'] . ': ' . implode(', ', $files), $this->user());
+        $job = \Lou\Build\Job::start($this->app, \Lou\Build\Job::PUBLISH, (string) $this->user(), ['rev' => (string) $s->meta()['rev'], 'force' => false]);
+        $job->run(\Lou\Build\Job::budget(\Lou\Build\Job::$first), $this->db);
+        return $this->jobPage($job);
     }
 
     /** Put old (or new) versions from a history entry into my draft; they go live through the usual submit + publish. */
@@ -324,6 +408,6 @@ trait ReviewRoutes
         $done = (new History($this->app))->restoreInto($this->draft(), $this->req->input('id'), $side, $files ?: null, $skip);
         $this->rebuildDraftPreviews();
         $this->db->audit('editor', 'history-restore', $this->req->input('id') . " $side: " . implode(', ', $done), $this->user());
-        return $this->done('review', $this->tr('Put {n} file into your draft. Submit it to make it live.|Put {n} files into your draft. Submit it to make it live.', ['n' => count($done)]));
+        return $this->done('review', $this->tr('{n} thing went back in your draft. Publish it to make it live.|{n} things went back in your draft. Publish them to make them live.', ['n' => ChangeGroups::count($done)]));
     }
 }

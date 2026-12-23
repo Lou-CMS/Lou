@@ -197,3 +197,57 @@ test('workflow: live viewer links reload by themselves when the editor saves', f
     $res = body($bence->handle(admin_req('POST', 'share', ['live' => '1', 'path' => 'javascript:x'])));
     check(str_ends_with($res['url'], '/'), 'odd paths fall back to the home page');
 });
+
+test('workflow: undoing the newest publish is one step, a publish of its own, and leaves the draft alone', function () {
+    [$app, , $bence, $kliens] = workflow_setup();
+    $html = ['headers' => ['accept' => 'text/html']];
+    $live = fn (): string => (string) Fs::readJson($app->siteDir . '/content/pages/about/hu.json')['fields']['hero']['title'];
+    $before = $live();
+    save_title($bence, 'Első');
+    submit_and_publish($bence, $app, 'First title');
+    $h = new History($app);
+    $first = $h->all()[0]['id'];
+    save_title($bence, 'Something else', 'contact', 'en');   // still in the draft
+
+    $page = $kliens->handle(admin_req('GET', 'history', [], $html))->body;
+    contains($page, 'Live now');
+    check(substr_count($page, 'r=history-undo') === 1, 'one step for the newest, for editors too');
+    check(!str_contains($page, 'id="copies"'), 'copies of the whole site are for admins');
+    contains($bence->handle(admin_req('GET', 'history', [], $html))->body, 'id="copies"');
+
+    $bence->handle(admin_req('POST', 'history-undo', ['id' => $first], $html));
+    check($live() === $before, 'content is back');
+    check(!str_contains((string) file_get_contents($app->outputDir() . '/rolunk/index.html'), 'Első'), 'and live');
+    check(Workspace::draft($app, 'user:bence')->changedFiles() === ['content/pages/contact/en.json'], 'the draft is as it was');
+    check(count(Workspace::allDrafts($app)) === 1 && !Workspace::staging($app)->exists(), 'nothing left behind');
+    $all = $h->all();
+    check(count($all) === 2 && $all[0]['submissions'][0]['summary'] === 'Undone: First title', json_encode($all[0]['submissions']));
+
+    contains($bence->handle(admin_req('POST', 'history-undo', ['id' => $first], $html))->body, 'Something else was published since.');
+    $bence->handle(admin_req('POST', 'history-undo', ['id' => $all[0]['id']], $html));
+    check($live() === 'Első', 'undoing the undo');
+
+    // someone's changes wait for review: they must not go live with it, so the undo goes into the draft
+    save_title($kliens, 'Waiting', 'about', 'en');
+    $kliens->handle(admin_req('POST', 'submit', ['summary' => 'x']));
+    $r = $bence->handle(admin_req('POST', 'history-undo', ['id' => $h->all()[0]['id'], 'side' => 'before'], $html));
+    check($r->status === 303 && $live() === 'Első', 'not live');
+    check(in_array('content/pages/about/hu.json', Workspace::draft($app, 'user:bence')->changedFiles(), true), 'in the draft instead');
+    check(Workspace::staging($app)->changedFiles() === ['content/pages/about/en.json'], 'review is untouched');
+});
+
+test('workflow: the history names what a publish changed in words, and keeps file names for developers', function () {
+    [$app, , $bence] = workflow_setup();
+    save_title($bence, 'Első');
+    submit_and_publish($bence, $app);
+    $h = new History($app);
+    $entry = $h->all()[0];
+    $title = (string) Fs::readJson($app->siteDir . '/content/pages/about/hu.json')['title'];
+    $list = $bence->handle(admin_req('GET', 'history', [], ['headers' => ['accept' => 'text/html']]))->body;
+    contains($list, '>' . $title . '</a>', 'without a summary, a publish is called by what it changed');
+    check(!str_contains($list, 'content/pages/about/hu.json'), 'no file names in the list');
+    $page = $bence->handle(admin_req('GET', 'history-entry', [], ['query' => ['id' => $entry['id']], 'headers' => ['accept' => 'text/html']]))->body;
+    contains($page, '<h3>' . $title . '</h3>');
+    contains($page, 'Hero › title, Hungarian');
+    contains($page, '<code>content/pages/about/hu.json</code>');
+});

@@ -38,11 +38,7 @@ return [
         ['route' => 'media-cleanup', 'label' => $t->plain('Clean up')],
     ]],
     ['route' => 'review', 'label' => $t->plain('Review'), 'icon' => 'check', 'count' => $staged, 'title' => $t->plain('{n} waiting for review', ['n' => $staged])],
-    // History: undo a single file through the draft, or (admins) put a whole earlier live site back right away
-    ['route' => 'history', 'label' => $t->plain('History'), 'icon' => 'clock', 'children' => [
-        ['route' => 'history', 'label' => $t->plain('Changes'), 'match' => ['history-entry']],
-        ['route' => 'builds', 'label' => $t->plain('Undo a publish'), 'role' => 'admin'],
-    ]],
+    ['route' => 'history', 'label' => $t->plain('History'), 'icon' => 'clock', 'match' => ['history-entry']],
     // what enabled plugins add (Forms: submissions with an unread badge, subscribers), between two lines
     ...(!empty($pluginMenu) ? ['-', ...$pluginMenu] : []),
     '-',

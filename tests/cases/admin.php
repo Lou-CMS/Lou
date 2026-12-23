@@ -322,6 +322,9 @@ test('admin: rollback puts the previous build back', function () {
     $build = basename(glob($app->varDir . '/builds/before-*')[0]);
     $admin->handle(admin_req('POST', 'rollback', ['build' => $build]));
     check(!str_contains(file_get_contents($app->outputDir() . '/rolunk/index.html'), 'Új verzió'), 'old build expected');
+    $page = $admin->handle(admin_req('GET', 'history', [], ['headers' => ['accept' => 'text/html']]))->body;
+    contains($page, 'The live site shows an earlier copy.');
+    check(!str_contains($page, 'Live now') && !str_contains($page, 'r=history-undo'), 'no publish is live now, so none can be undone in one step');
     check($admin->handle(admin_req('POST', 'rollback', ['build' => '../../etc']))->status === 422, 'bad build name');
 });
 
@@ -356,7 +359,7 @@ test('admin: submissions export, deletion and redirect management', function () 
 
 test('admin: every screen renders', function () {
     [$admin] = admin_setup();
-    foreach (['pages', 'submissions', 'builds', 'backups', 'redirects', 'review', 'history', 'assistants'] as $r) {
+    foreach (['pages', 'submissions', 'backups', 'redirects', 'review', 'history', 'assistants'] as $r) {
         $res = $admin->handle(admin_req('GET', $r, [], ['headers' => ['accept' => 'text/html']]));
         check($res->status === 200, "$r: {$res->status}");
         contains($res->headers['Content-Security-Policy'], "script-src 'self'");
@@ -459,7 +462,7 @@ test('admin: the dashboard is the start screen and the side menu follows the rol
 test('admin: every screen renders inside the shell without inline styles or scripts', function () {
     [$admin, , $app] = admin_setup();
     $admin->handle(admin_req('POST', 'save', ['page' => 'about', 'lang' => 'hu', 'field' => 'hero.title', 'type' => 'text', 'value' => 'Shell']));
-    foreach (['dashboard', 'pages', 'review', 'history', 'submissions', 'assistants', 'redirects', 'builds', 'backups', 'settings', 'email', 'search-engines', 'share-links'] as $route) {
+    foreach (['dashboard', 'pages', 'review', 'history', 'submissions', 'assistants', 'redirects', 'backups', 'settings', 'email', 'search-engines', 'share-links'] as $route) {
         $r = $admin->handle(admin_req('GET', $route, [], ['headers' => ['accept' => 'text/html']]));
         check($r->status === 200, "$route got {$r->status}");
         contains($r->body, 'class="sidebar"', "$route: no side menu");

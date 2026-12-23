@@ -65,7 +65,7 @@ final class ChangeList
      * `fields` are the first FIELDS_SHOWN changed fields, `rest` the others (`more` counts them). `lines` (added, removed)
      * is set for code and other text files whose unified diff is known, so the Review screen can unfold that diff.
      */
-    public static function of(Workspace $w, ?array $diffs = null, ?\Closure $tr = null, array $names = []): array
+    public static function of(ChangeSource $w, ?array $diffs = null, ?\Closure $tr = null, array $names = []): array
     {
         $c = $w->changes();
         $items = [];
@@ -101,7 +101,7 @@ final class ChangeList
      *         `kind` is added or deleted for a wholly new or removed page, else changed; `notes` name the languages that were
      *         added or removed; `images` are the changed pictures' paths under site/, for thumbnails
      */
-    public static function blocks(Workspace $w, array $items, ?\Closure $tr = null, array $names = []): array
+    public static function blocks(ChangeSource $w, array $items, ?\Closure $tr = null, array $names = []): array
     {
         $byPath = array_column($items, null, 'path');
         $config = $w->app()->config;
