@@ -46,7 +46,7 @@ function i18n_keys(): array
         $keys[$text] = $js;
     }
     // the Review screen's change descriptions
-    preg_match_all('/say\(\$tr, \'((?:[^\'\\\\]|\\\\.)*)\'/', (string) file_get_contents(dirname(__DIR__, 2) . '/src/Content/ChangeList.php'), $m);
+    preg_match_all('/say\(\$tr, \'((?:[^\'\\\\]|\\\\.)*)\'/', file_get_contents(dirname(__DIR__, 2) . '/src/Content/ChangeList.php') . file_get_contents(dirname(__DIR__, 2) . '/src/Content/ChangeGroups.php'), $m);
     foreach ($m[1] as $lit) {
         $keys[stripcslashes($lit)] = 'ChangeList.php';
     }

@@ -1,15 +1,19 @@
 <?php
 /**
  * Review: draft → staging → live. Plain-language change lists first (with Edit and Undo on each change),
- * the preview and the decision; file paths, build warnings and code diffs sit under "Technical details".
+ * the decision beside them; file paths, build warnings and code diffs sit under "Files and code changes".
  * @var callable $e
  * @var Lou\Admin\I18n $t
  */
+use Lou\Content\ChangeGroups;
 use Lou\Content\ChangeList;
 
 $changesN = static fn (int $n): string => $t->plain('{n} change|{n} changes', ['n' => $n]);
-$nMine = $mine ? count($mine['items']) : 0;
-$nStaged = $open ? count($items) : 0;
+$ico = static fn (string $d): string => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' . $d . '"/></svg>';
+/** A picture of the draft, or of the live site when the draft has none of that name. */
+$thumb = static fn (string $src): string => '<img class="thumb" src="' . $self . '?r=media-file&amp;src=' . $e(rawurlencode($src)) . '" alt="" loading="lazy">';
+$nMine = $mine ? ChangeGroups::count(array_column($mine['items'], 'path')) : 0;
+$nStaged = $open ? ChangeGroups::count(array_column($items, 'path')) : 0;
 
 // Who submitted each staged file (a file can be in several submissions).
 $by = [];
@@ -27,9 +31,12 @@ $diffPre = static function (string $diff) use ($e): void { ?>
 <?php };
 
 /** One changed field: old → new, or a word diff for long text. */
-$field = static function (array $f) use ($e, $t): void { ?>
+$field = static function (array $f) use ($e, $t, $thumb): void { ?>
   <li><span class="field-name"><?= $e($f['name']) ?></span>
-    <span class="field-value"><?php if ($f['diff']):
+    <span class="field-value"><?php if (!empty($f['image'])): ?><span class="image-change"><?= $f['old'] !== null ? $thumb($f['old']) : '' ?><?php
+        if ($f['new'] !== null): ?><?= $f['old'] !== null ? ' <span aria-label="' . $t('replaced by') . '">→</span> ' : '' ?><?= $thumb($f['new']) ?> <small class="muted"><?= $e(basename($f['new'])) ?></small><?php
+        else: ?> <small class="muted"><?= $t('(removed)') ?></small><?php endif ?></span><?php
+      elseif ($f['diff']):
         foreach ($f['diff'] as [$op, $text]): ?><?= match ($op) { '-' => '<del>' . $e($text) . '</del>', '+' => '<ins>' . $e($text) . '</ins>', default => $e($text) } ?><?php endforeach;
       elseif ($f['old'] === null): ?><ins><?= $e($f['new']) ?></ins><?php
       elseif ($f['new'] === null): ?><del><?= $e($f['old']) ?></del> <small class="muted"><?= $t('(removed)') ?></small><?php
@@ -37,101 +44,109 @@ $field = static function (array $f) use ($e, $t): void { ?>
 <?php };
 
 /**
- * One change list, grouped. $where: 'draft' (Undo = revert in my draft) or 'staging' (Undo = take it off staging).
- * Each change says what changed in a line; the details unfold under it (the rest of the fields, or the line diff of a template).
+ * The changes, one block per page, entry or other thing. $where: 'draft' (Undo = revert in my draft) or 'staging' (Undo = take it off staging).
+ * @param array<string, string> $links file => the page's address in the preview (staging) or on the site (draft)
  */
 $views ??= [];
-$changes = static function (array $list, string $where, array $diffs) use ($e, $t, $self, $csrf, $by, $views, $field, $diffPre, $canPublish): void { ?>
-  <?php foreach (ChangeList::grouped($list) as $group => $groupItems): ?>
-    <h4 class="change-group"><?= $t(ChangeList::GROUPS[$group]) ?></h4>
-    <ul class="changes">
-    <?php foreach ($groupItems as $it): ?>
-      <li class="change">
-        <div class="change-head">
-          <span class="change-label"><?= $e($it['label']) ?></span>
-          <?php if ($it['kind'] !== 'changed'): ?><span class="badge<?= $it['kind'] === 'deleted' ? ' badge-warn' : '' ?>"><?= $it['kind'] === 'added' ? $t('new') : $t('removed') ?></span><?php endif ?>
-          <?php if ($where === 'staging' && isset($by[$it['path']])): ?><small class="muted"><?= $t('by {name}', ['name' => implode(', ', array_keys($by[$it['path']]))]) ?></small><?php endif ?>
-          <span class="change-actions">
-            <?php if ($where === 'staging' && isset($views[$it['path']])): ?>
-              <a href="<?= $e($views[$it['path']]) ?>" target="_blank" rel="noopener" title="<?= $t('Open this page in the preview') ?>"><?= $t('View') ?></a>
-            <?php endif ?>
-            <?php if ($it['page'] && $it['kind'] !== 'deleted'): ?>
-              <a href="<?= $self ?>?r=edit&amp;page=<?= $e(rawurlencode($it['page']['id'])) ?>&amp;lang=<?= $e($it['page']['lang']) ?>" title="<?= $t('Open this page in the editor. Your edit goes into your draft, on top of this change.') ?>"><?= $t('Edit') ?></a>
-            <?php endif ?>
-            <?php if ($where === 'draft' || $canPublish): ?>
-            <form method="post" action="<?= $self ?>?r=<?= $where === 'draft' ? 'revert' : 'staging-revert' ?>" class="inline"
-                  data-confirm="<?= $where === 'draft' ? $t('Undo your change to {label}?', ['label' => $it['label']]) : $t('Take back the change to {label}, which is waiting for review? It goes back to the live version.', ['label' => $it['label']]) ?>">
+$changes = static function (array $blocks, string $where, array $diffs, array $links) use ($e, $t, $self, $csrf, $by, $field, $diffPre, $canPublish, $ico, $thumb): void { ?>
+  <div class="card change-blocks">
+  <?php foreach ($blocks as $b):
+      $link = null;
+      foreach ($b['files'] as $file) {
+          $link ??= $links[$file] ?? null;
+      }
+      $from = [];
+      foreach ($where === 'staging' ? $b['files'] : [] as $file) {
+          $from += $by[$file] ?? [];
+      } ?>
+    <section class="change">
+      <div class="change-head">
+        <h3><?= $e($b['title']) ?></h3>
+        <span class="badge badge-muted"><?= $e($b['badge']) ?></span>
+        <?php if ($b['kind'] !== 'changed'): ?><span class="badge<?= $b['kind'] === 'deleted' ? ' badge-warn' : '' ?>"><?= $b['kind'] === 'added' ? $t('new') : $t('removed') ?></span><?php endif ?>
+        <?php if ($from): ?><small class="muted"><?= $t('by {name}', ['name' => implode(', ', array_keys($from))]) ?></small><?php endif ?>
+        <span class="change-actions">
+          <?php if ($link !== null && $where === 'staging'): ?>
+            <a class="btn btn-quiet" href="<?= $e($link) ?>" target="_blank" rel="noopener"><?= $ico('M14 5h5v5M19 5l-8 8M17 14v5H5V7h5') ?> <?= $t('Preview') ?></a>
+          <?php elseif ($link !== null): ?>
+            <form method="post" action="<?= $self ?>?r=draft-preview" class="inline" target="_blank" data-no-busy>
               <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-              <input type="hidden" name="files[]" value="<?= $e($it['path']) ?>">
-              <button class="link" type="submit"><?= $t('Undo') ?></button>
+              <input type="hidden" name="path" value="<?= $e($link) ?>">
+              <button class="btn btn-quiet" type="submit"><?= $ico('M14 5h5v5M19 5l-8 8M17 14v5H5V7h5') ?> <?= $t('Preview') ?></button>
             </form>
-            <?php endif ?>
-          </span>
-        </div>
-        <?php if ($it['fields']): ?>
-          <ul class="fields">
-          <?php foreach ($it['fields'] as $f) $field($f) ?>
-          </ul>
-          <?php if ($it['rest']): ?>
-            <details class="fold fold-small change-more">
-              <summary><?= $t('Show {n} more', ['n' => count($it['rest'])]) ?></summary>
-              <ul class="fields"><?php foreach ($it['rest'] as $f) $field($f) ?></ul>
-            </details>
           <?php endif ?>
-        <?php elseif ($it['lines']):
-          [$added, $removed] = $it['lines'];
-          $note = match (true) {
-              $it['kind'] === 'added' || !$removed => $t('{lines} added', ['lines' => $t->plain('{n} line|{n} lines', ['n' => $added])]),
-              $it['kind'] === 'deleted' || !$added => $t('{lines} removed', ['lines' => $t->plain('{n} line|{n} lines', ['n' => $removed])]),
-              default => $t('{added} added, {removed} removed', ['added' => $t->plain('{n} line|{n} lines', ['n' => $added]), 'removed' => (int) $removed]),
-          }; ?>
-          <?php if (isset($diffs[$it['path']])): ?>
-            <details class="fold fold-small change-diff">
-              <summary title="<?= $t('Show the changed lines') ?>"><?= $note ?></summary>
-              <?php $diffPre($diffs[$it['path']]) ?>
-            </details>
-          <?php else: ?>
-            <p class="change-note muted"><?= $note ?></p>
+          <?php if ($b['page'] !== null): $inForm = $link === null && str_contains($b['page']['id'], '/'); [$c, $id] = explode('/', $b['page']['id'] . '/'); ?>
+            <a class="btn btn-quiet" href="<?= $self ?>?r=<?= $inForm ? 'entry&amp;collection=' . $e(rawurlencode($c)) . '&amp;id=' . $e(rawurlencode($id)) : 'edit&amp;page=' . $e(rawurlencode($b['page']['id'])) ?>&amp;lang=<?= $e($b['page']['lang']) ?>"<?= $where === 'staging' ? ' title="' . $t('Your edit goes into your draft, on top of this change.') . '"' : '' ?>><?= $t('Edit') ?></a>
           <?php endif ?>
+          <?php if ($where === 'draft' || $canPublish): ?>
+          <form method="post" action="<?= $self ?>?r=<?= $where === 'draft' ? 'revert' : 'staging-revert' ?>" class="inline"
+                data-confirm="<?= $where === 'draft' ? $t('Undo your change to {label}?', ['label' => $b['title']]) : $t('Take back the change to {label}, which is waiting for review? It goes back to the live version.', ['label' => $b['title']]) ?>">
+            <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+            <?php foreach ($b['files'] as $file): ?><input type="hidden" name="files[]" value="<?= $e($file) ?>"><?php endforeach ?>
+            <button class="btn btn-quiet" type="submit"><?= $ico('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') ?> <?= $t('Undo') ?></button>
+          </form>
+          <?php endif ?>
+        </span>
+      </div>
+      <?php foreach ($b['notes'] as $note): ?><p class="change-note muted"><?= $e($note) ?></p><?php endforeach ?>
+      <?php if ($b['images']): ?>
+        <p class="image-change"><?php foreach (array_slice($b['images'], 0, 8) as $src): ?><?= $thumb('/' . $src) ?> <?php endforeach ?><?php if (count($b['images']) > 8): ?><small class="muted"><?= $t('and {n} more', ['n' => count($b['images']) - 8]) ?></small><?php endif ?></p>
+      <?php endif ?>
+      <?php if ($b['fields']): ?>
+        <ul class="fields"><?php foreach ($b['fields'] as $f) $field($f) ?></ul>
+        <?php if ($b['rest']): ?>
+          <details class="fold fold-small change-more">
+            <summary><?= $t('Show {n} more', ['n' => count($b['rest'])]) ?></summary>
+            <ul class="fields"><?php foreach ($b['rest'] as $f) $field($f) ?></ul>
+          </details>
         <?php endif ?>
-      </li>
-    <?php endforeach ?>
-    </ul>
-  <?php endforeach;
-};
-
-/** "Expand all" for a change list that has something to unfold. */
-$expandAll = static function (array $list, array $diffs, string $box) use ($t): void {
-    foreach ($list as $it) {
-        if ($it['rest'] || ($it['lines'] && isset($diffs[$it['path']]))) { ?>
-          <button class="btn btn-link fold-tools" type="button" data-fold-all="<?= $box ?>"><?= $t('Expand all') ?></button>
-        <?php return;
-        }
-    }
-};
+      <?php elseif ($b['kind'] === 'changed' && !$b['notes'] && !$b['images'] && !array_filter(array_column($b['items'], 'lines')) && $b['page'] !== null): ?>
+        <p class="change-note muted"><?= $t('Saved again, but nothing visitors see has changed.') ?></p>
+      <?php endif ?>
+      <?php foreach ($b['items'] as $it): if (!$it['lines']) continue;
+        [$added, $removed] = $it['lines'];
+        $note = match (true) {
+            $it['kind'] === 'added' || !$removed => $t('{lines} added', ['lines' => $t->plain('{n} line|{n} lines', ['n' => $added])]),
+            $it['kind'] === 'deleted' || !$added => $t('{lines} removed', ['lines' => $t->plain('{n} line|{n} lines', ['n' => $removed])]),
+            default => $t('{added} added, {removed} removed', ['added' => $t->plain('{n} line|{n} lines', ['n' => $added]), 'removed' => (int) $removed]),
+        }; ?>
+        <?php if (isset($diffs[$it['path']])): ?>
+          <details class="fold fold-small change-diff">
+            <summary title="<?= $t('Show the changed lines') ?>"><?= $note ?></summary>
+            <?php $diffPre($diffs[$it['path']]) ?>
+          </details>
+        <?php else: ?>
+          <p class="change-note muted"><?= $note ?></p>
+        <?php endif ?>
+      <?php endforeach ?>
+    </section>
+  <?php endforeach ?>
+  </div>
+<?php };
 
 /** Code diffs of the given files, folded. */
-$diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): void {
+$diffList = static function (array $list, array $diffs, string $where) use ($e, $t, $self, $csrf, $diffPre, $canPublish): void {
     foreach ($list as $it):
         if (!isset($diffs[$it['path']])) continue; ?>
       <details class="diff">
         <summary><code><?= $e($it['path']) ?></code> <span class="badge<?= $it['kind'] === 'deleted' ? ' badge-warn' : '' ?>"><?= $t($it['kind']) ?></span></summary>
         <?php $diffPre($diffs[$it['path']]) ?>
+        <?php if ($where === 'draft' || $canPublish): ?>
+        <form method="post" action="<?= $self ?>?r=<?= $where === 'draft' ? 'revert' : 'staging-revert' ?>" class="inline" data-confirm="<?= $t('Undo your change to {label}?', ['label' => $it['label']]) ?>">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <input type="hidden" name="files[]" value="<?= $e($it['path']) ?>">
+          <button class="btn btn-link" type="submit"><?= $t('Undo just this file') ?></button>
+        </form>
+        <?php endif ?>
       </details>
     <?php endforeach;
 };
-?>
-<div class="page-head"><h1><?= $t('Review and publish') ?></h1></div>
-<?php require __DIR__ . '/_deprecations.php' ?>
 
-<ol class="flow" aria-label="<?= $t('Where changes are') ?>">
-  <li class="<?= $nMine ? 'is-current' : '' ?>"><strong><?= $t('1. Your draft') ?></strong>
-    <span><?= $nMine ? $t('{changes} only you can see', ['changes' => $changesN($nMine)]) : $t('No unsubmitted changes') ?></span></li>
-  <li class="<?= $nStaged ? 'is-current' : '' ?>"><strong><?= $t('2. Waiting for review') ?></strong>
-    <span><?= $nStaged ? $e($changesN($nStaged)) : $t('Nothing waiting') ?></span></li>
-  <li class="<?= !$nMine && !$nStaged ? 'is-current' : '' ?>"><strong><?= $t('3. Live') ?></strong>
-    <span><?= $live ? $t('Published {!time}', ['time' => $time((string) $live['at'])]) : $t('Not published yet') ?></span></li>
-</ol>
+// one step: my draft goes live together with what already waits, unless something there stops it
+$oneStep = $canPublish && (!$open || (!$problems && !$conflicts));
+?>
+<h1><?= $t('Review and publish') ?></h1>
+<?php require __DIR__ . '/_deprecations.php' ?>
 
 <?php if (!$mine && !$open): ?>
   <section class="empty review-empty">
@@ -145,40 +160,37 @@ $diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): 
   </section>
 <?php endif ?>
 
-<?php if ($mine): ?>
-  <section class="card wide review-card" id="draft">
-    <h2><?= $t('Your draft') ?></h2>
-    <p class="muted"><?= $t('Only you see these until you submit them. Undo takes back one change.') ?></p>
-    <?php if ($mine['conflicts']): ?><p class="alert alert-error"><?= $t('Meanwhile, someone else submitted changes to some of the same things. You\'ll be asked what to do when you submit.') ?></p><?php endif ?>
-    <?php $expandAll($mine['items'], $mine['diffs'], '#draft-changes') ?>
-    <div id="draft-changes"><?php $changes($mine['items'], 'draft', $mine['diffs']) ?></div>
-    <form method="post" action="<?= $self ?>?r=submit" class="stack review-submit">
-      <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-      <label><?= $t('What did you change?') ?> <small class="muted"><?= $t('(optional, shown to the reviewer and kept in the history)') ?></small>
-        <textarea name="summary" rows="2" maxlength="2000"></textarea></label>
-      <div class="actions">
-        <button class="btn btn-primary" type="submit"><?= $t('Submit for review') ?></button>
-        <span class="muted"><?= $t('A preview is built for the reviewer.') ?></span>
+<?php if ($mine || $open): ?>
+<div class="review-cols">
+  <div class="review-main">
+  <?php if ($mine): ?>
+    <section id="draft">
+      <div class="fold-head">
+        <h2><?= $t('{n} change in your draft|{n} changes in your draft', ['n' => $nMine]) ?></h2>
+        <form method="post" action="<?= $self ?>?r=revert" class="inline" data-confirm="<?= $t('Throw away all of your unsubmitted changes?') ?>">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <button class="btn btn-link link-danger" type="submit"><?= $t('Discard the whole draft') ?></button>
+        </form>
       </div>
-      <?php if ($customCode): ?><p class="muted"><?= $t('Previews don\'t include the custom code (analytics, tracking). It only runs on the live site.') ?></p><?php endif ?>
-    </form>
-    <form method="post" action="<?= $self ?>?r=revert" class="inline" data-confirm="<?= $t('Throw away all of your unsubmitted changes?') ?>">
-      <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-      <button class="btn btn-link link-danger" type="submit"><?= $t('Discard my whole draft') ?></button>
-    </form>
-    <details class="tech">
-      <summary><?= $t('Technical details') ?></summary>
-      <?php $diffList($mine['items'], $mine['diffs']) ?>
-    </details>
-  </section>
-<?php endif ?>
-<?php if ($drafts): ?>
-  <p class="muted"><?= $t('Also working on drafts:') ?> <?php foreach ($drafts as $i => $d): ?><?= $i ? ', ' : '' ?><?= $e($who($d['owner'])) ?> (<?= $e($changesN((int) $d['files'])) ?>)<?php endforeach ?>.</p>
-<?php endif ?>
-
-<?php if ($open): ?>
-  <section class="card wide review-card" id="staging">
-    <h2><?= $t('Waiting for review') ?></h2>
+      <?php if ($mine['conflicts']): ?><p class="alert alert-error"><?= $t('Meanwhile, someone else submitted changes to some of the same things. You\'ll be asked what to do when you submit.') ?></p><?php endif ?>
+      <?php $changes($mine['blocks'], 'draft', $mine['diffs'], $mine['paths']) ?>
+      <details class="fold fold-small tech">
+        <summary><?= $t('Files and code changes') ?> <small class="muted"><?= $t('for developers') ?></small></summary>
+        <?php $diffList($mine['items'], $mine['diffs'], 'draft') ?>
+      </details>
+    </section>
+  <?php endif ?>
+  <?php if ($open): ?>
+    <section id="staging">
+      <div class="fold-head">
+        <h2><?= $t('{n} change waiting for review|{n} changes waiting for review', ['n' => $nStaged]) ?></h2>
+        <?php if ($canPublish): ?>
+        <form method="post" action="<?= $self ?>?r=reject" class="inline" data-confirm="<?= $t('Throw away all changes waiting for review? Drafts are not affected.') ?>">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <button class="btn btn-link link-danger" type="submit"><?= $t('Reject all') ?></button>
+        </form>
+        <?php endif ?>
+      </div>
     <?php if ($meta['submissions']): ?>
       <ul class="notes">
         <?php foreach ($meta['submissions'] as $sub): ?>
@@ -198,27 +210,7 @@ $diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): 
         <?= $t('Publishing with “Overwrite” replaces the live version with the one here.') ?></div>
     <?php endif ?>
 
-    <div class="preview-box">
-      <?php if ($customCode): ?><p class="muted"><?= $t('Previews don\'t include the custom code (analytics, tracking). It only runs on the live site.') ?></p><?php endif ?>
-      <?php if ($preview && (int) $preview['rev'] === (int) $meta['rev']): ?>
-        <a class="btn btn-primary" href="<?= $e($preview['url']) ?>" target="_blank" rel="noopener"><?= $t('Open preview') ?></a>
-        <span class="muted"><?= $t('The whole site with these changes, {n} pages. Anyone with the link can view it.', ['n' => $preview['pages']]) ?></span>
-        <form method="post" action="<?= $self ?>?r=review-preview" class="inline">
-          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-          <button class="btn btn-link" type="submit"><?= $t('Rebuild') ?></button>
-        </form>
-        <?php if ($views): ?>
-          <p class="preview-pages"><?= $t('Changed pages:') ?>
-            <?php $i = 0; foreach ($items as $it): if (!isset($views[$it['path']])) continue; ?><?= $i++ ? ' · ' : '' ?><a href="<?= $e($views[$it['path']]) ?>" target="_blank" rel="noopener"><?= $e($it['label']) ?></a><?php endforeach ?></p>
-        <?php endif ?>
-      <?php else: ?>
-        <form method="post" action="<?= $self ?>?r=review-preview" class="inline">
-          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-          <button class="btn btn-primary" type="submit"<?= $problems ? ' disabled' : '' ?>><?= $preview ? $t('Update the preview') : $t('Build a preview') ?></button>
-        </form>
-        <span class="muted"><?= $problems ? $t('Fix the problems above first.') : ($preview ? $t('The preview is older than the latest changes.') : $t('See the whole site with these changes before publishing.')) ?></span>
-      <?php endif ?>
-    </div>
+      <?php $changes($blocks, 'staging', $diffs, $views) ?>
     <?php if ($preview && ($preview['redirects']['moved'] || $preview['redirects']['gone'])): ?>
       <div class="alert"><strong><?= $t('Web addresses that change') ?></strong> <?= $t('(visitors and search engines using the old address are sent on automatically):') ?>
         <ul>
@@ -241,36 +233,80 @@ $diffList = static function (array $list, array $diffs) use ($e, $t, $diffPre): 
       </details>
     <?php endif ?>
 
-    <div class="fold-head"><h3><?= $t('What changes') ?></h3><?php $expandAll($items, $diffs, '#staging-changes') ?></div>
-    <div id="staging-changes"><?php $changes($items, 'staging', $diffs) ?></div>
+      <details class="fold fold-small tech">
+        <summary><?= $t('Files and code changes') ?> <small class="muted"><?= $t('for developers') ?></small></summary>
+        <?php if ($preview && $preview['warnings']): ?>
+          <h4><?= $t('Build warnings') ?></h4><ul><?php foreach ($preview['warnings'] as $w): ?><li><?= $e($w) ?></li><?php endforeach ?></ul>
+        <?php endif ?>
+        <?php $diffList($items, $diffs, 'staging') ?>
+      </details>
+    </section>
+  <?php endif ?>
+  <?php if ($drafts): ?>
+    <p class="muted"><?= $t('Also working on drafts:') ?> <?php foreach ($drafts as $i => $d): ?><?= $i ? ', ' : '' ?><?= $e($who($d['owner'])) ?> (<?= $e($changesN((int) $d['files'])) ?>)<?php endforeach ?>.</p>
+  <?php endif ?>
+  </div>
 
-    <?php if (!$canPublish): ?>
-    <div class="decision">
-      <span class="muted"><?= $t('An editor or administrator checks these changes and publishes them. Until then, nothing changes on the live site.') ?></span>
-    </div>
-    <?php else: ?>
-    <div class="decision">
-      <form method="post" action="<?= $self ?>?r=publish" class="inline" data-confirm="<?= $t('Publish {changes} to the live site?', ['changes' => $changesN($nStaged)]) ?>">
-        <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-        <input type="hidden" name="rev" value="<?= $e($meta['rev']) ?>">
-        <?php if ($conflicts): ?><label class="check"><input type="checkbox" name="force" value="1"> <?= $t('Overwrite') ?></label><?php endif ?>
-        <button class="btn btn-primary" type="submit"<?= $problems || !$items ? ' disabled' : '' ?>><?= $t('Publish {changes}', ['changes' => $changesN($nStaged)]) ?></button>
-      </form>
-      <form method="post" action="<?= $self ?>?r=reject" class="inline" data-confirm="<?= $t('Throw away all changes waiting for review? Drafts are not affected.') ?>">
-        <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-        <button class="btn btn-danger" type="submit"><?= $t('Reject all') ?></button>
-      </form>
-      <span class="muted"><?= $t('A backup is made before publishing, and the old versions stay in the {!history}.', ['history' => '<a href="' . $self . '?r=history">' . $t('history') . '</a>']) ?></span>
-    </div>
-    <?php endif ?>
-
-    <details class="tech">
-      <summary><?= $t('Technical details') ?></summary>
-      <?php if ($preview && $preview['warnings']): ?>
-        <h4><?= $t('Build warnings') ?></h4><ul><?php foreach ($preview['warnings'] as $w): ?><li><?= $e($w) ?></li><?php endforeach ?></ul>
+  <aside class="review-side">
+  <?php if ($mine): ?>
+    <form class="card stack" method="post" action="<?= $self ?>?r=<?= $oneStep ? 'publish' : 'submit' ?>">
+      <h2><?= $canPublish ? $t('Ready to publish?') : $t('Ready for review?') ?></h2>
+      <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+      <input type="hidden" name="draft" value="1">
+      <input type="hidden" name="draft_rev" value="<?= $e($mine['rev']) ?>">
+      <?php if ($open): ?><input type="hidden" name="rev" value="<?= $e($meta['rev']) ?>"><?php endif ?>
+      <label><?= $t('What did you change?') ?>
+        <textarea name="summary" rows="3" maxlength="2000"></textarea>
+        <small class="muted"><?= $canPublish ? $t('Optional. It names this publish in the history.') : $t('Optional. The reviewer sees it, and it is kept in the history.') ?></small></label>
+      <?php if ($oneStep): ?>
+      <button class="btn btn-primary" type="submit"><?= $t('Publish {changes}', ['changes' => $changesN($nMine + $nStaged)]) ?></button>
+      <?php if ($open): ?><p class="muted"><?= $t('That includes what is waiting for review.') ?></p><?php endif ?>
+      <button class="btn" type="submit" formaction="<?= $self ?>?r=submit"><?= $t('Send to someone for review') ?></button>
+      <p class="muted"><?= $t('A backup is made first, and you can undo a publish under {!history}.', ['history' => '<a href="' . $self . '?r=history">' . $t('History') . '</a>']) ?></p>
+      <?php else: ?>
+      <button class="btn btn-primary" type="submit"><?= $t('Send for review') ?></button>
+      <p class="muted"><?= $canPublish ? $t('What is waiting for review can’t be published yet. Settle that first.') : $t('An editor or administrator checks these changes and publishes them. Until then, nothing changes on the live site.') ?></p>
       <?php endif ?>
-      <h4><?= $t('Changed files ({n})', ['n' => count($items)]) ?></h4>
-      <?php $diffList($items, $diffs) ?>
-    </details>
-  </section>
+    </form>
+  <?php endif ?>
+  <?php if ($open): ?>
+    <section class="card stack">
+      <h2><?= $t('Waiting for review') ?></h2>
+      <?php if ($preview && (int) $preview['rev'] === (int) $meta['rev']): ?>
+        <a class="btn" href="<?= $e($preview['url']) ?>" target="_blank" rel="noopener"><?= $ico('M14 5h5v5M19 5l-8 8M17 14v5H5V7h5') ?> <?= $t('Open preview') ?></a>
+        <p class="muted"><?= $t('The whole site with these changes, {n} pages. Anyone with the link can view it.', ['n' => $preview['pages']]) ?></p>
+      <?php else: ?>
+        <form method="post" action="<?= $self ?>?r=review-preview" class="stack">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <button class="btn" type="submit"<?= $problems ? ' disabled' : '' ?>><?= $preview ? $t('Update the preview') : $t('Build a preview') ?></button>
+          <p class="muted"><?= $problems ? $t('Fix the problems first.') : ($preview ? $t('The preview is older than the latest changes.') : $t('See the whole site with these changes before publishing.')) ?></p>
+        </form>
+      <?php endif ?>
+      <?php if (!$canPublish): ?>
+        <p class="muted"><?= $t('An editor or administrator checks these changes and publishes them. Until then, nothing changes on the live site.') ?></p>
+      <?php else: ?>
+        <form method="post" action="<?= $self ?>?r=publish" class="stack">
+          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+          <input type="hidden" name="rev" value="<?= $e($meta['rev']) ?>">
+          <?php if ($conflicts): ?><label class="check"><input type="checkbox" name="force" value="1"> <?= $t('Overwrite') ?></label><?php endif ?>
+          <button class="btn<?= $mine ? '' : ' btn-primary' ?>" type="submit"<?= $problems || !$items ? ' disabled' : '' ?>><?= $mine ? $t('Publish only these') : $t('Publish {changes}', ['changes' => $changesN($nStaged)]) ?></button>
+        </form>
+        <?php if (!$mine): ?><p class="muted"><?= $t('A backup is made first, and you can undo a publish under {!history}.', ['history' => '<a href="' . $self . '?r=history">' . $t('History') . '</a>']) ?></p><?php endif ?>
+      <?php endif ?>
+    </section>
+  <?php endif ?>
+  <?php if ($mine): ?>
+    <section class="card stack" data-share hidden>
+      <h2><?= $t('Show it first') ?></h2>
+      <p class="muted"><?= $t('A private link to the site with your changes, for people without an account.') ?></p>
+      <button class="btn" type="button" data-share-make><?= $ico('M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1') ?> <span><?= $t('Copy a preview link') ?></span></button>
+      <input class="code" readonly hidden data-select data-share-url aria-label="<?= $t('Preview link') ?>">
+      <p class="muted" data-share-note role="status"></p>
+    </section>
+  <?php endif ?>
+  <?php if ($customCode): ?><p class="muted"><?= $t('Previews don\'t include the custom code (analytics, tracking). It only runs on the live site.') ?></p><?php endif ?>
+  </aside>
+</div>
+<?php elseif ($drafts): ?>
+  <p class="muted"><?= $t('Also working on drafts:') ?> <?php foreach ($drafts as $i => $d): ?><?= $i ? ', ' : '' ?><?= $e($who($d['owner'])) ?> (<?= $e($changesN((int) $d['files'])) ?>)<?php endforeach ?>.</p>
 <?php endif ?>

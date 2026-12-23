@@ -902,6 +902,8 @@
     <TaintedSSRF>
       <code><![CDATA[copy($from, $tmp)]]></code>
       <code><![CDATA[copy($from, $tmp)]]></code>
+      <code><![CDATA[copy($from, $tmp)]]></code>
+      <code><![CDATA[copy($from, $to)]]></code>
       <code><![CDATA[copy($from, $to)]]></code>
       <code><![CDATA[copy($from, $to)]]></code>
       <code><![CDATA[file_get_contents($file)]]></code>

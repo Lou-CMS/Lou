@@ -9,6 +9,7 @@ use Lou\Admin\Users;
 use Lou\Build\BuildLock;
 use Lou\Build\CustomCode;
 use Lou\Build\Output;
+use Lou\Content\ChangeGroups;
 use Lou\Content\ChangeList;
 use Lou\Content\History;
 use Lou\Content\Site;
@@ -44,19 +45,65 @@ trait ReviewRoutes
                 return $this->done('review', $this->tr('Nothing of yours was left to submit: their version is kept.'));
             }
         }
-        $conflicts = $d->conflicts();
-        if ($conflicts && $this->req->input('force') !== '1') {
-            $details = $d->conflictDetails();
-            foreach ($details as &$c) {
-                $file = $d->siteDir() . '/' . $c['path'];
-                $c['label'] = ChangeList::label($c['path'], is_file($file) ? (string) file_get_contents($file) : null, $this->i18n()->plain(...), $this->collectionNames());
-            }
-            unset($c);
-            return $this->page($this->tr('Conflict'), 'conflict', ['conflicts' => $details, 'summary' => $this->req->input('summary')], 409);
+        if ($d->conflicts() && $this->req->input('force') !== '1') {
+            return $this->conflictPage($d);
         }
         $files = $this->submitDraft($d, $this->req->input('summary'), $this->req->input('force') === '1', $ready);
-        return $this->done('review', $this->tr('Submitted {n} change for review.|Submitted {n} changes for review.', ['n' => count($files)])
+        return $this->done('review', $this->tr('Submitted {n} change for review.|Submitted {n} changes for review.', ['n' => ChangeGroups::count($files)])
             . ($ready ? ' ' . $this->tr('The preview is ready.') : ''));
+    }
+
+    /** Someone else submitted changes to the same things: which version to keep? */
+    private function conflictPage(Workspace $d): Response
+    {
+        $details = $d->conflictDetails();
+        foreach ($details as &$c) {
+            $file = $d->siteDir() . '/' . $c['path'];
+            $c['label'] = ChangeList::label($c['path'], is_file($file) ? (string) file_get_contents($file) : null, $this->i18n()->plain(...), $this->collectionNames());
+        }
+        unset($c);
+        return $this->page($this->tr('Conflict'), 'conflict', ['conflicts' => $details, 'summary' => $this->req->input('summary')], 409);
+    }
+
+    /**
+     * The first half of publishing a draft in one step (rPostPublish): it goes onto staging, with a note of who and why,
+     * as submitting does, only without a preview nobody will look at. Everything that could stop the publish is checked
+     * before, so a refusal leaves the draft as it was. What waits for review already goes live with it: Review showed both,
+     * and $draftRev and the staging revision make sure that it is still what they saw.
+     * @return Response|string the conflict page, or the staging revision to publish
+     */
+    private function stageDraft(string $draftRev): Response|string
+    {
+        $d = $this->draft();
+        if (!$d->hasChanges()) {
+            throw new LouException($this->tr('Your draft has no changes to publish.'));
+        }
+        if ($draftRev !== (string) $d->meta()['rev']) {
+            throw new LouException($this->tr('Your draft changed while you were looking at it. Look it over again.'));
+        }
+        if (($job = \Lou\Build\Job::active($this->app)) !== null) {
+            throw \Lou\Build\Job::busy($job);
+        }
+        $s = Workspace::staging($this->app);
+        if ($s->exists() && ($s->validate() || $s->conflicts())) {
+            throw new LouException($this->tr('What is waiting for review can\'t be published yet. Settle that first.'));
+        }
+        $d->rebase();
+        if ($d->conflicts()) {
+            return $this->conflictPage($d);
+        }
+        $files = $d->apply();
+        $s->addSubmission($this->owner(), $this->req->input('summary'), $files);
+        $this->db->audit('editor', 'submit', implode(', ', $files), $this->user());
+        return (string) $s->meta()['rev'];
+    }
+
+    /** One page of the person's draft as visitors would see it, in a new tab. */
+    private function rPostDraftPreview(): Response
+    {
+        $p = (new Previews($this->app))->stable('review', 'draft:' . $this->owner(), $this->user(), 3600);
+        $path = $this->req->input('path');
+        return Response::redirect(Previews::urlPrefix($this->app, $p['token']) . (preg_match('#^/[a-z0-9/\-]*$#', $path) ? $path : '/'));
     }
 
     /** @return array<string, string|array<string, string>> every conflict of the draft settled with $side (JsonMerge::resolve() choices) */
@@ -73,10 +120,11 @@ trait ReviewRoutes
     private function rPostRevert(): Response
     {
         $files = array_filter((array) ($this->req->post['files'] ?? []), 'is_string');
+        $undone = ChangeGroups::count(array_values(array_intersect($this->draft()->changedFiles(), $files)));
         $files ? $this->draft()->revert($files) : $this->draft()->discard();
         $this->rebuildDraftPreviews();
         $this->db->audit('editor', 'revert', $files ? implode(', ', $files) : 'all', $this->user());
-        return $this->done('review', $files ? $this->tr('Undid {n} change in your draft.|Undid {n} changes in your draft.', ['n' => count($files)]) : $this->tr('Your draft was discarded.'));
+        return $this->done('review', $files ? $this->tr('Undid {n} change in your draft.|Undid {n} changes in your draft.', ['n' => $undone]) : $this->tr('Your draft was discarded.'));
     }
 
     private function rGetReview(): Response
@@ -87,14 +135,22 @@ trait ReviewRoutes
         $drafts = [];
         foreach (Workspace::allDrafts($this->app) as $d) {
             if ($d->owner !== $this->owner() && $d->hasChanges()) {
-                $drafts[] = ['owner' => $d->owner, 'files' => count($d->changedFiles()), 'updated' => $d->meta()['updated']];
+                $drafts[] = ['owner' => $d->owner, 'files' => ChangeGroups::count($d->changedFiles()), 'updated' => $d->meta()['updated']];
             }
         }
         $vars = ['open' => $s->exists(), 'drafts' => $drafts, 'live' => is_file($this->app->varDir . '/live.json') ? Fs::readJson($this->app->varDir . '/live.json') : null,
-            'mine' => $mine->hasChanges() ? ['items' => ChangeList::of($mine, $md = $mine->diffs(), $this->i18n()->plain(...), $this->collectionNames()), 'diffs' => $md, 'conflicts' => $mine->conflicts()] : null];
+            'mine' => null];
+        $tr = $this->i18n()->plain(...);
+        $names = $this->collectionNames();
+        if ($mine->hasChanges()) {
+            $items = ChangeList::of($mine, $diffs = $mine->diffs(), $tr, $names);
+            $vars['mine'] = ['items' => $items, 'blocks' => ChangeList::blocks($mine, $items, $tr, $names), 'diffs' => $diffs, 'conflicts' => $mine->conflicts(),
+                'rev' => (string) $mine->meta()['rev'], 'paths' => $this->pagePaths($mine, $items)];
+        }
         if ($s->exists()) {
             $diffs = $s->diffs();
-            $vars += ['meta' => $s->meta(), 'diffs' => $diffs, 'items' => ChangeList::of($s, $diffs, $this->i18n()->plain(...), $this->collectionNames()), 'problems' => $s->validate(),
+            $vars += ['meta' => $s->meta(), 'diffs' => $diffs, 'items' => $items = ChangeList::of($s, $diffs, $tr, $names),
+                'blocks' => ChangeList::blocks($s, $items, $tr, $names), 'problems' => $s->validate(),
                 'conflicts' => $s->conflicts(), 'preview' => $s->lastPreview()];
             $vars['views'] = $this->previewLinks($s, $vars['items'], $vars['preview']);
         }
@@ -113,15 +169,21 @@ trait ReviewRoutes
         if (!$preview || (int) $preview['rev'] !== (int) $s->meta()['rev']) {
             return [];
         }
+        return array_map(static fn (string $path): string => rtrim((string) $preview['url'], '/') . $path, $this->pagePaths($s, $items));
+    }
+
+    /** @return array<string, string> the address of each changed page that still exists, by its file */
+    private function pagePaths(Workspace $w, array $items): array
+    {
         try {
-            $site = Site::load($s->app());
+            $site = Site::load($w->app());
         } catch (LouException) {
             return [];
         }
         $out = [];
         foreach ($items as $it) {
             if ($it['page'] && $it['kind'] !== 'deleted' && $site->page($it['page']['id'], $it['page']['lang'])) {
-                $out[$it['path']] = rtrim((string) $preview['url'], '/') . $site->path($it['page']['id'], $it['page']['lang']);
+                $out[$it['path']] = $site->path($it['page']['id'], $it['page']['lang']);
             }
         }
         return $out;
@@ -220,7 +282,7 @@ trait ReviewRoutes
     private function rPostStagingRevert(): Response
     {
         $s = Workspace::staging($this->app);
-        $files = array_values(array_intersect(array_filter((array) ($this->req->post['files'] ?? []), 'is_string'), $s->changedFiles()));
+        $files = array_values(array_intersect($s->changedFiles(), array_filter((array) ($this->req->post['files'] ?? []), 'is_string')));
         if (!$files) {
             throw new LouException($this->tr('That change is no longer waiting for review.'));
         }
@@ -235,7 +297,7 @@ trait ReviewRoutes
             $previews->rebuild(null, $p ? [$p['token']] : []);
         }
         $this->db->audit('editor', 'unstage', implode(', ', $files), $this->user());
-        return $this->done('review', $this->tr('Took back {n} change that was waiting for review. The live site was not touched.|Took back {n} changes that were waiting for review. The live site was not touched.', ['n' => count($files)]));
+        return $this->done('review', $this->tr('Took back {n} change that was waiting for review. The live site was not touched.|Took back {n} changes that were waiting for review. The live site was not touched.', ['n' => ChangeGroups::count($files)]));
     }
 
     private function rGetHistory(): Response

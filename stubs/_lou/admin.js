@@ -286,6 +286,30 @@
     });
   });
 
+  // Review → Show it first: make a preview link of the draft and copy it.
+  document.querySelectorAll('[data-share]').forEach(function (box) {
+    var make = box.querySelector('[data-share-make]'), url = box.querySelector('[data-share-url]'), note = box.querySelector('[data-share-note]');
+    box.hidden = false;
+    make.addEventListener('click', function () {
+      var fd = new FormData();
+      fd.append('days', '7');
+      make.disabled = true;
+      note.textContent = t('Creating the link…');
+      fetch(self + '?r=share', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Lou-CSRF': csrf } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) throw new Error(d.message || t('Failed'));
+          var valid = t('Preview link, valid for {days} days', { days: d.days });
+          url.value = d.url;
+          url.hidden = false;
+          note.textContent = valid + '.';
+          return copyText(d.url).then(function () { note.textContent = t('{text}, copied to the clipboard.', { text: valid }); }, function () {});
+        })
+        .catch(function (e) { note.textContent = e.message || t('Failed'); })
+        .then(function () { make.disabled = false; });
+    });
+  });
+
   // Accordions: "Expand all / Collapse all" for a group of <details>, and open the one a #link points at.
   // data-fold-items limits the button to some of them (the folding sections of a settings page, not the
   // "Technical details" inside them).

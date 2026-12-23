@@ -45,6 +45,22 @@ final class EntryForm
         return $out;
     }
 
+    /**
+     * An unticked switch that was never set stays unset, so saving a form does not add a "no" nobody chose.
+     * @param array<string, mixed> $values values()
+     * @param array<string, mixed> $current what is stored now
+     * @return array<string, mixed>
+     */
+    public static function withoutNewNo(array $values, array $current): array
+    {
+        foreach ($values as $name => $v) {
+            if ($v === false && !array_key_exists($name, $current)) {
+                $values[$name] = null;
+            }
+        }
+        return $values;
+    }
+
     private function value(array $def, mixed $raw, string $path): mixed
     {
         $multiple = !empty($def['multiple']);

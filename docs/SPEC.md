@@ -1790,15 +1790,22 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   publish or reject it** (decided 2026-11-25). Reject discards staging;
   drafts stay. Single changes can be taken off staging again ("Undo",
   `staging-revert`): the file returns to the live version.
-- **The Review screen** is written for clients first (2026-11-25): a
-  draft → staging → live strip, then each change in plain words
-  (`Content\ChangeList`: "About us (English)", "Stylesheet: site.css"),
-  grouped (pages, site-wide text, menu and settings, design, images). JSON
-  content shows the fields that changed, short values as old → new and long
-  texts as a word diff with a few words of context; templates and styles
-  show added/removed line counts. Each change has **Edit** (pages: opens
-  the editor, the edit lands in the draft on top of staging) and **Undo**.
-  File paths, build warnings and line diffs sit under "Technical details".
+- **The Review screen** is written for clients first: one block per page,
+  entry or other thing (`Content\ChangeList::blocks()`), however many files
+  it is in, with the fields that changed in each language ("Title,
+  English"): short values as old → new, long texts as a word diff with a few
+  words of context, pictures as thumbnails; templates and styles show
+  added/removed line counts. Each block has **Preview**, **Edit** and
+  **Undo** (all of its files). Paths, build warnings, line diffs and Undo
+  for a single file sit under "Files and code changes". A field that was
+  empty and still is isn't a change, and saving an untouched form changes
+  nothing (`EntryForm::withoutNewNo`).
+- **Publishing your own draft is one step** for editors and administrators:
+  the draft goes onto staging and is published at once, together with what
+  already waits there (Review shows both). The request names the draft and
+  staging revisions the person saw; if either moved on, nothing happens.
+  "Send to someone for review" only submits, and is all that contributors
+  have. "Copy a preview link" shares the draft for 7 days.
 - **Publish** checks the staging revision (no blind publishing of
   something that changed during review), validates, takes a safety backup,
   records history, copies the changed files into `site/`, builds live,

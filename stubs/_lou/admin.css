@@ -441,26 +441,25 @@ fieldset.plain>small{display:block}
 .choices li:has(>.choice input[type=radio]:not(:checked))>.choice-more{display:none}
 .reveal{display:grid;gap:.6rem}.reveal:has(>.check input:not(:checked))>.reveal-body{display:none}
 /* review: draft → staging → live */
-.flow{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:0 0 1.2rem;padding:0}
-.flow li{position:relative;padding:.55rem .8rem;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);border-top:3px solid var(--line)}
-.flow li.is-current{border-top-color:#f79009}
-.flow strong,.flow span{display:block}.flow span{color:var(--muted);font-size:13px}
-.review-card{margin-bottom:1.2rem}
-.review-card h2{margin-top:0}
-.review-card>h3{margin-top:1.5rem}
-.change-group{margin:1rem 0 .3rem;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.changes{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--radius)}
-.change{padding:.55rem .8rem;border-bottom:1px solid var(--line-soft)}.change:last-child{border-bottom:0}
-.change-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .6rem}
-.change-label{font-weight:600}
-.change-actions{margin-left:auto;display:flex;gap:.9rem;font-size:13px}
-.change-actions a{text-decoration:none}.change-actions a:hover{text-decoration:underline}
+.review-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem;align-items:start}
+.review-main,.review-side{display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem}.review-side .card{margin:0;gap:.8rem}
+.review-cols h2{margin:0;font-size:1rem}.review-cols .fold-head{margin:0 0 .5rem;align-items:center;justify-content:space-between}
+.review-side .btn{justify-content:center;width:100%}.review-side p{margin:0;font-size:13px}
+.change-blocks{padding:0;margin:0}
+.change{padding:1rem 1.25rem;border-bottom:1px solid var(--line)}.change:last-child{border-bottom:0}
+.change-head{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .6rem}
+.change-head h3{margin:0;font-size:1rem}
+.change-actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:.2rem;margin-right:-.6rem}
+del+ins{margin-left:.25rem}
+.image-change{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.4rem 0 0}.fields .image-change{margin:0}
+.image-change .thumb{width:5.25rem;height:3.5rem;object-fit:cover;margin:0}
+@media(min-width:64rem){.review-cols{grid-template-columns:minmax(0,1fr) 19.5rem}.review-side{position:sticky;top:4rem}}
 button.link{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer}button.link:hover{text-decoration:underline}
 .change-note{margin:.15rem 0 0;font-size:13px}
 .change-diff>pre.diff-lines{margin:.3rem 0 .2rem;padding:.5rem .65rem;max-height:26rem;overflow:auto;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius)}
 .change-diff .diff-lines span{white-space:pre-wrap;overflow-wrap:anywhere}
 .change-more>.fields{margin-top:.2rem}
-.fields{list-style:none;margin:.3rem 0 0;padding:0;display:grid;gap:.25rem;font-size:13px}
+.fields{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.5rem}
 .fields li{display:grid;grid-template-columns:minmax(7rem,12rem) 1fr;gap:.8rem}
 .field-name{color:var(--muted)}
 .field-value{overflow-wrap:anywhere}
@@ -468,26 +467,21 @@ del{background:var(--err-bg);color:var(--del-ink);text-decoration:line-through;t
 ins{background:var(--ok-bg);color:var(--ins-ink);text-decoration:none;box-shadow:inset 0 -1px 0 var(--ins-line)}
 .notes{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.35rem}
 .notes .note{display:block;margin-top:.1rem;padding-left:.7rem;border-left:3px solid var(--line)}
-.preview-box{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;margin:0 0 1rem;padding:.8rem 1rem;background:var(--btn-bg);border:1px solid var(--info-line);border-radius:var(--radius)}
-.decision{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1rem;margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--line)}
 .tech{margin-top:1.2rem}
 .tech>summary{cursor:pointer;color:var(--muted);font-size:13px}
 .tech[open]>summary{margin-bottom:.4rem}
 .tech h4{margin:.8rem 0 .3rem;font-size:13px}
 .tech .diff-lines span{white-space:pre-wrap;overflow-wrap:anywhere}
-.review-submit{margin-top:1rem}
 .review-empty p{margin:0 0 .6rem}
 @media(max-width:50rem){
-  .flow{grid-template-columns:1fr}
   .fields li{grid-template-columns:1fr;gap:0}
-  .change-actions{margin-left:0;width:100%}
+  .change-actions{margin-left:-.8rem;width:100%}
 }
 .undo-row .btn:disabled{opacity:.45;cursor:default}
 /* Undo, redo and Review stay in view while the editor panel scrolls. */
 .draft-bar{position:sticky;top:-1rem;z-index:1;margin:.8rem -1rem 0;padding:.7rem 1rem .1rem;background:var(--card);border-block:1px solid var(--line)}
 .draft-bar .undo-row{flex-wrap:nowrap;gap:.4rem}.draft-bar #undo,.draft-bar #redo{font-size:1.15rem;line-height:1;padding-inline:.8rem}.draft-bar .btn-primary{flex:1;justify-content:center;text-align:center}
 .draft-bar #status{margin:.5rem 0;font-size:.85rem}
-.preview-pages{flex-basis:100%;margin:0;font-size:13px}
 /* tabs: one look for languages, list filters and file types; the current one stands out like a card */
 .lang-switch,.tabs,.media-types{display:flex;flex-wrap:wrap;gap:.15rem;width:fit-content;max-width:100%;margin:0 0 1rem;padding:.2rem;border-radius:var(--radius);background:var(--chip)}
 .lang-switch a,.tabs a,.media-types a{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .8rem;border:1px solid transparent;border-radius:.35rem;text-decoration:none;font-size:13px;font-weight:500;line-height:1.5;color:var(--ink)}

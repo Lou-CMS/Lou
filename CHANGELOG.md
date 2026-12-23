@@ -23,6 +23,10 @@ text of its GitHub release (`php lou release-notes --version=X`).
   beside it. Save stays in view, says when something isn't saved yet and can discard it, and leaving the page asks first.
   A picture shows beside its Replace and Remove buttons, new files can be dropped on the form, and Duplicate and Delete
   are in a "…" menu. The page fields form looks the same.
+- Review shows one block per page or entry with what changed in each language, pictures as thumbnails, and code under
+  "Files and code changes". Editors and administrators publish their own draft in one step; "Send to someone for review"
+  is there when a second look is wanted. A preview link of the draft can be copied from the same page.
+- Saving an entry or page fields without changing anything no longer shows up as a change ("Featured: no").
 - A new Dashboard: what visitors don't see yet, the latest form messages with their first line, and "Needs a look" when
   something needs attention. Rebuild the live site is under Dashboard → Updates only.
 - Changes are counted as pages and entries, not files, in the top bar, the Dashboard and the Review badge.

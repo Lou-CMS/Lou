@@ -467,6 +467,23 @@ test('history: the last publish that touched a folder, once it is live', functio
     check($h->lastFor('content/entries/news/gone/') === null, 'never published');
 });
 
+test('collections admin: saving an untouched form adds no switch nobody ticked; ticking and unticking it is kept', function () {
+    [$admin, $app] = entry_admin();
+    foreach ([$app->siteDir, draft_site($app)] as $dir) {
+        if (is_file("$dir/collections/people.json")) {
+            editJson("$dir/collections/people.json", function ($d) { $d['fields']['lead_role'] = ['type' => 'boolean', 'translate' => false]; return $d; });
+        }
+    }
+    $shared = fn (): array => Fs::readJson(draft_site($app) . '/content/entries/people/ann/shared.json')['fields'] ?? [];
+    $save = fn (array $f) => check(html_post($admin, 'entry', ['collection' => 'people', 'id' => 'ann', 'lang' => 'en', 'title' => 'Ann Example', 'f' => ['role' => 'Editor'] + $f])->status === 303, 'saved');
+    $save(['lead_role' => ['0']]);
+    check(!array_key_exists('lead_role', $shared()), 'never set, still not set');
+    $save(['lead_role' => ['0', '1']]);
+    check($shared()['lead_role'] === true, 'ticked');
+    $save(['lead_role' => ['0']]);
+    check($shared()['lead_role'] === false, 'unticked on purpose: a "no"');
+});
+
 test('collections admin: image uploads, duplicate and delete work on the draft', function () {
     [$admin, $app] = entry_admin();
     $src = sys_get_temp_dir() . '/lou-up-' . bin2hex(random_bytes(3)) . '.png';
