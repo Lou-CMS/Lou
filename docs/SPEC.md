@@ -1297,11 +1297,17 @@ with the key's name.
   - *Entry form* (`?r=entry&collection=<id>&id=<id>&lang=<lang>`): built
     from the schema, one input per field type (rich text gets a small
     toolbar, lists get add/move/remove rows, images and galleries upload like
-    the editor's images). Fields that are the same in every language are
+    the editor's images). The main card has a tab per language, the title,
+    texts and pictures; the column beside it has the Status (live or hidden,
+    Hide / Show, who published it last) and the Details: short fields (date,
+    number, switch, choice, linked entry), terms and the list position. Duplicate and Delete
+    are in the "…" menu. Fields that are the same in every language are
     marked; they and the terms go to `shared.json`. A missing language opens
     as a copy of the default language to translate. Web address and search
-    engine settings and the list position sit in folds; only admins change
-    slugs. An emptied field is removed from the file.
+    engine settings sit in a fold; only admins change slugs. The save bar
+    stays at the bottom of the window (`data-unsaved` in `admin.js`): it says
+    when there are unsaved changes, offers Discard, and leaving the page asks
+    first. Fields with a length limit show the characters used. An emptied field is removed from the file.
   - *Order:* a page that lists a collection gets an "Order of the list"
     panel in the editor: newest or oldest first (the collection's date
     field), A to Z, Z to A, manual, or the collection's default. It sets
@@ -1452,7 +1458,7 @@ with the key's name.
 - **Rich text editor** (`rich.js`, `window.LouRich`): one editor for the
   page editor's sidebar and the entry and page fields forms, so both have
   the same buttons, shortcuts and behaviour. Buttons: Bold, Italic, Link,
-  H2, H3 (clicking again turns the heading back into a paragraph), bulleted
+  a list with Paragraph, Heading (H2) and Subheading (H3), bulleted
   and numbered list, Clear formatting (bold, italic and links of the
   selection, or of the paragraph the cursor is in); they show whether the
   cursor's text has that format. Shortcuts: Ctrl/⌘+B, I, K (link), Z
@@ -1623,7 +1629,7 @@ with the key's name.
   one-click **Hide** / **Show on the site** per row and a badge for pages
   that aren't live ("Hidden", "Hidden with its parent", "Only with the link");
   the entry list adds All / Live / Only with the link / Hidden tabs and Hide or
-  Show for the ticked entries; the entry form has the same switch at the top;
+  Show for the ticked entries; the entry form has the same switch in its Status card;
   the editor has an "On the site" panel (open while the page isn't live) with
   the three choices and, in a fold, "Change only the {lang} version". Route
   `POST ?r=visibility` (`id` or `ids[]`, `visibility`, `lang_only` + `lang`,

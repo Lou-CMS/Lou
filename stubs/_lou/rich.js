@@ -252,17 +252,32 @@
     }
 
     // ------------------------------------------------------------ toolbar
-    var buttons = [];
+    var buttons = [], style = null, kept = null;
     var toolbar = doc.createElement('div');
     toolbar.className = 'lou-rich-bar';
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', t('Text formatting'));
 
+    var ICONS = {
+      link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5',
+      ul: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+      ol: 'M10 6h10M10 12h10M10 18h10M4 4.5l1.5-.5v4M4 14.2c.3-1.6 2.6-1.4 2.4 0-.1.8-1.4 1.6-2.4 2.8h2.6',
+      clear: 'M5 5h12M11 5l-3 14M14.5 14.5l5 5M19.5 14.5l-5 5'
+    };
+    function icon(name) {
+      var ns = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(ns, 'svg'), path = doc.createElementNS(ns, 'path');
+      var set = { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': name === 'ul' ? '2' : '1.8',
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' };
+      Object.keys(set).forEach(function (k) { svg.setAttribute(k, set[k]); });
+      path.setAttribute('d', ICONS[name]);
+      svg.appendChild(path);
+      return svg;
+    }
     function add(label, title, cls, run, state) {
       var b = doc.createElement('button');
       b.type = 'button';
       b.className = (opts.buttonClass || '') + ' lou-rich-' + cls;
-      b.textContent = label;
+      if (label) b.textContent = label; else b.appendChild(icon(cls));
       b.title = title;
       b.setAttribute('aria-label', title);
       if (state) b.setAttribute('aria-pressed', 'false');
@@ -280,16 +295,38 @@
 
     add('B', t('Bold') + ' (' + mod + 'B)', 'bold', function () { exec('bold'); }, function () { return query('bold'); });
     add('I', t('Italic') + ' (' + mod + 'I)', 'italic', function () { exec('italic'); }, function () { return query('italic'); });
-    add('🔗', t('Link') + ' (' + mod + 'K)', 'link', function () { linkDialog(); }, function () { return !!around('a'); });
+    add('', t('Link') + ' (' + mod + 'K)', 'link', function () { linkDialog(); }, function () { return !!around('a'); });
     if (block) {
-      ['h2', 'h3'].forEach(function (h) {
-        add(h.toUpperCase(), (h === 'h2' ? t('Heading') : t('Subheading')) + ' (' + t('click again for a paragraph') + ')', h,
-          function () { exec('formatBlock', blockTag() === h ? 'p' : h); }, function () { return blockTag() === h; });
-      });
-      add('•', t('Bulleted list'), 'ul', function () { list('insertUnorderedList'); }, function () { return !!around('ul'); });
-      add('1.', t('Numbered list'), 'ol', function () { list('insertOrderedList'); }, function () { return !!around('ol'); });
+      styles();
+      add('', t('Bulleted list'), 'ul', function () { list('insertUnorderedList'); }, function () { return !!around('ul'); });
+      add('', t('Numbered list'), 'ol', function () { list('insertOrderedList'); }, function () { return !!around('ol'); });
     }
-    add('⌫', t('Clear formatting'), 'clear', clear);
+    add('', t('Clear formatting'), 'clear', clear);
+
+    // the kind of text the cursor is in: opening the list takes the focus, so the place in the text is kept and put back
+    function styles() {
+      style = doc.createElement('select');
+      style.className = 'lou-rich-style';
+      style.title = t('Text style');
+      style.setAttribute('aria-label', t('Text style'));
+      [['p', t('Paragraph')], ['h2', t('Heading')], ['h3', t('Subheading')]].forEach(function (o) {
+        var option = doc.createElement('option');
+        option.value = o[0];
+        option.textContent = o[1];
+        style.appendChild(option);
+      });
+      style.addEventListener('change', function () {
+        var tag = style.value, range = kept;
+        el.focus();
+        if (range) {
+          var sel = win.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        exec('formatBlock', tag);
+      });
+      toolbar.appendChild(style);
+    }
 
     function list(cmd) {
       // a list made from a line that isn't in a paragraph yet would end up inside one
@@ -312,7 +349,9 @@
     }
 
     function refresh() {
-      var inside = !!selectionIn();
+      var now = selectionIn(), inside = !!now;
+      if (inside) kept = now.getRangeAt(0).cloneRange();
+      if (style && inside) { var tag = blockTag(); style.value = tag === 'h2' || tag === 'h3' ? tag : 'p'; }
       buttons.forEach(function (b) {
         if (!b.state) return;
         var on = inside && b.state();

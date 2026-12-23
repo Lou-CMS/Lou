@@ -14,6 +14,7 @@ use Lou\Content\Collection;
 use Lou\Content\Collections;
 use Lou\Content\ContentStore;
 use Lou\Content\Fields;
+use Lou\Content\History;
 use Lou\Content\Page;
 use Lou\Content\Site;
 use Lou\Content\Taxonomy;
@@ -214,6 +215,7 @@ trait CollectionRoutes
             $terms[$t] = ['label' => Collection::in($tax->label, $this->i18n()->lang), 'terms' => $c->terms($t, $lang), 'nested' => $tax->nested];
         }
         $label = Collection::in($col->singular, $this->i18n()->lang);
+        $files = "content/entries/{$col->id}/$id/";
         return $this->page($id === '' ? $this->tr('New: {type}', ['type' => $label]) : $this->tr('Edit: {title}', ['title' => (string) ($data['title'] ?? $id)]), 'entry', [
             'collection' => $col, 'collectionLabel' => Collection::in($col->label, $this->i18n()->lang), 'singular' => $label,
             'id' => $id, 'lang' => $lang, 'languages' => $langs, 'data' => $data ?? [], 'fields' => $fields, 'shared' => $shared,
@@ -226,6 +228,9 @@ trait CollectionRoutes
             'visibility' => $id !== '' ? ($site?->page("{$col->id}/$id", $lang)?->visibility
                 ?? (string) ($shared['visibility'] ?? ($data ?? [])['visibility'] ?? Visibility::LIVE)) : Visibility::LIVE,
             'presence' => $id !== '' ? $this->presence("{$col->id}/$id", $lang) : null,
+            'published' => $id !== '' && is_dir($this->app->siteDir . "/$files"),
+            'changed' => $id !== '' && array_filter($this->draft()->changedFiles(), fn ($f) => str_starts_with($f, $files)) !== [],
+            'lastPublish' => $id !== '' ? (new History($this->app))->lastFor($files) : null,
         ]);
     }
 

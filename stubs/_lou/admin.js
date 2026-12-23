@@ -16,7 +16,7 @@
   }
 
   // what the other admin scripts share (they load after this one)
-  window.LouAdmin = { body: body, csrf: csrf, self: self, t: t, copyText: copyText };
+  window.LouAdmin = { body: body, csrf: csrf, self: self, t: t, copyText: copyText, fileDrop: fileDrop };
 
   // A confirm on a single button (forms with several actions, such as a redirect row).
   document.querySelectorAll('button[data-confirm]').forEach(function (b) {
@@ -126,7 +126,7 @@
 
   // File pickers that look like the Media upload box (Lou\Admin\FileDrop): a file can be dropped on the box,
   // and the box shows the chosen file's name instead of its hint.
-  document.querySelectorAll('[data-file-drop]').forEach(function (box) {
+  function fileDrop(box) {
     var input = box.querySelector('input[type=file]');
     var name = box.querySelector('[data-file-name]');
     var hint = name.innerHTML;
@@ -148,7 +148,8 @@
       input.files = e.dataTransfer.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
-  });
+  }
+  document.querySelectorAll('[data-file-drop]').forEach(fileDrop);
 
   // Buttons only needed without JavaScript (Upload, Filter): the forms below send themselves.
   document.querySelectorAll('[data-js-hide]').forEach(function (b) { b.hidden = true; });
@@ -203,6 +204,25 @@
     r.addEventListener('change', function () {
       if (r.value) document.documentElement.dataset.accent = r.value;
       else delete document.documentElement.dataset.accent;
+    });
+  });
+  // Forms with a save bar (data-unsaved): it says when something has changed, Discard loads the saved version again, and
+  // leaving the page asks first. Scripts that change a field themselves send an "input" event for this.
+  document.querySelectorAll('form[data-unsaved]').forEach(function (form) {
+    var unsaved = false;
+    var mark = function (on) {
+      unsaved = on;
+      form.querySelectorAll('[data-unsaved-only]').forEach(function (n) { n.hidden = !on; });
+      form.classList.toggle('is-unsaved', on);
+    };
+    ['input', 'change'].forEach(function (ev) { form.addEventListener(ev, function () { if (!unsaved) mark(true); }); });
+    window.addEventListener('submit', function (e) { if (e.target === form && !e.defaultPrevented) unsaved = false; });
+    window.addEventListener('beforeunload', function (e) { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+    var discard = form.querySelector('[data-discard]');
+    if (discard) discard.addEventListener('click', function (e) {
+      if (e.defaultPrevented) return; // its question was answered with Cancel
+      unsaved = false;
+      window.location.replace(window.location.href.split('#')[0]);
     });
   });
   // Coming back with the browser's Back button can show the page as it was left: undo the busy state.

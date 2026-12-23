@@ -168,7 +168,7 @@
     <input type="hidden" name="media" id="image-media" data-slot-media>
     <input type="hidden" name="crop" data-slot-crop>
     <p class="row"><button class="btn" type="button" data-media-pick="image" data-media-target="image-media" data-media-preview="image-current" data-media-label="image-picked" hidden><?= $t('Choose from Media') ?></button> <span class="muted" id="image-picked"></span></p>
-    <label><?= $t('Description (alt text)') ?> <input name="alt" maxlength="300"></label>
+    <label><?= $t('Description for screen readers') ?> <input name="alt" maxlength="300"></label>
     <p class="muted"><?= $t('Images are resized and converted to WebP automatically.') ?></p>
     <div class="row">
       <button class="btn btn-primary" type="submit" value="save"><?= $t('Save') ?></button>

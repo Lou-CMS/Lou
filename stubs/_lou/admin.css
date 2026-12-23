@@ -170,12 +170,14 @@ h1{font-size:1.45rem;font-weight:500;margin:0 0 1rem}h2{font-size:1.1rem;margin:
 .card.stack>input[type=hidden]:first-child+*{margin-top:0}
 .back-link{margin:0 0 .35rem;font-size:13px}.back-link a{text-decoration:none}.back-link a:hover{text-decoration:underline}
 .stack{display:grid;gap:.75rem;max-width:52rem} /* one form width everywhere */
-.widget.stack:not(.entry-form){max-width:none} /* a card is always full width... */
-.widget.stack:not(.entry-form)>:not(h2){max-width:52rem} /* ...and the form inside it keeps the form width */
+.widget.stack{max-width:none} /* a card is always full width... */
+.widget.stack>:not(h2){max-width:52rem} /* ...and the form inside it keeps the form width */
 .stack label,.login label{display:grid;gap:.25rem;font-weight:500}
 /* a hint right under a field is small and close to it, like the <small> hints inside labels */
 .stack>:is(label,.cols,.field-row,.input-prefix)+p.muted{font-size:13px;margin:-.45rem 0 .1rem;line-height:1.45}
 .stack>.btn,.stack>button{justify-self:start}
+.stack label :is(input,textarea,select){font-weight:400}
+.stack label.check{gap:.5rem}
 .check{display:flex!important;gap:.5rem;align-items:center;font-weight:400!important}
 .row{display:flex;gap:.5rem}
 .inline{display:inline}
@@ -648,22 +650,91 @@ fieldset.form-protection p{margin:0}
 .entry-filters label{display:flex;flex-direction:column;gap:.2rem;font-weight:600}
 .entry-form .req{color:var(--err);font-weight:400}
 .entry-form .shared-note{color:var(--muted);font-weight:400;font-size:.875em}
-/* wide screens: short fields side by side, long ones (text boxes, groups, lists, images) across the whole form */
-.stack.entry-form{max-width:76rem}
+/* the entry form: texts and pictures in the main card, status and short facts beside it, Save always in view */
+.entry-cols{display:grid;gap:1.2rem;align-items:start}
+.entry-cols>*{min-width:0}
+.entry-cols .card{margin:0}
+.entry-cols h2{margin:0 0 .6rem;font-size:1rem}
+.entry-main{padding:0}
+.entry-main>.stack{max-width:none;gap:1.1rem;padding:1.25rem 1.4rem 1.4rem;align-items:start}
+.entry-form :is(.list-row:not([hidden]),.group-field){display:grid;gap:.7rem}
+.entry-form :is(.list-field,.group-field){margin:0}
+.entry-main .fold .stack{max-width:none}
+.entry-main .fold>summary small{font-weight:400;overflow-wrap:anywhere}
+.entry-details.one-note .shared-note{display:none}
+.entry-details .choices{margin:0}
+.entry-cols .rich-box{margin:0}
+.entry-details.stack>h2{margin-bottom:0}
+.card-tabs{display:flex;gap:1.6rem;overflow-x:auto;padding:0 1.4rem;border-bottom:1px solid var(--line)}
+.card-tabs a{padding:.8rem 0 .7rem;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;text-decoration:none;white-space:nowrap}
+.card-tabs a:hover{color:var(--ink)}
+.card-tabs a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--accent)}
+.status-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem}
+.status-row .link:first-of-type{margin-left:auto}
+.entry-status p{margin:.5rem 0 0}
+@media (min-width:64rem){
+  .entry-cols:not(.is-single){grid-template-columns:minmax(0,1fr) 18.5rem;grid-template-rows:auto 1fr}
+  .entry-main{grid-row:1/span 2}
+  .entry-cols:not(.is-single)>:not(.entry-main){grid-column:2}
+}
+/* wide screens: short fields side by side, long ones (text boxes, groups, lists, images) across the whole card */
 @media (min-width:80rem){
-  .entry-form{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5rem}
-  .entry-form>*{grid-column:1/-1}
-  .entry-form>label:not(.check):not(.title-field):not(:has(textarea)){grid-column:auto}
+  .entry-main>.stack{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.5rem}
+  .entry-main>.stack>*{grid-column:1/-1}
+  .entry-main>.stack>label:not(.check):not(.title-field):not(:has(textarea)){grid-column:auto}
+}
+.entry-form :is(.image-field,.video-field,.file-field,.gallery-field,.link-field,.embed-field,.choices){border:0;margin:0;padding:0;min-width:0}
+.entry-form :is(.video-field,.file-field,.embed-field){display:grid;gap:.5rem;justify-items:start}
+.entry-form :is(.video-field,.file-field,.embed-field)>*{margin:0}
+.entry-form :is(.video-field,.file-field,.embed-field)>:is(label:not(.check,.remove-toggle),.file-drop){width:100%}
+.entry-form fieldset>legend{padding:0;margin-bottom:.3rem;font-weight:600}
+.save-bar{position:sticky;bottom:0;z-index:15;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;margin:1.4rem -1.8rem -3rem;padding:.7rem 1.8rem;background:var(--card);border-top:1px solid var(--line)}
+.save-state{flex:1 1 14rem;margin:0}
+.save-state strong{margin-right:.6rem;font-weight:600}
+.state-dot{display:inline-block;width:.55rem;height:.55rem;margin-right:.25rem;border-radius:50%}.state-dot-warn{background:#f79009}
+html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides under the bar */
+/* a picture that is there now: beside its description, with Replace and Remove (views/_field.php) */
+.image-now{display:grid;grid-template-columns:12.5rem minmax(0,1fr);gap:1rem;align-items:start}
+.image-tools{display:grid;gap:.6rem}
+.image-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}
+.image-buttons .row{display:contents}
+.stack label.file-btn{display:inline-flex;margin:0;cursor:pointer}
+.file-btn:focus-within,.remove-toggle:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media not (scripting:none){.file-btn input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}} /* without JavaScript the plain file input shows */
+.stack label.remove-toggle{display:inline-flex;cursor:pointer;border-radius:.3rem;font-weight:500}
+.remove-ask{color:var(--err)}.remove-undo{display:none;color:var(--muted)}.remove-undo u{color:var(--accent)}
+.remove-toggle input:checked~.remove-ask{display:none}.remove-toggle input:checked~.remove-undo{display:inline}
+:is(.image-field,.image-now):has(.remove-toggle input:checked) .thumb{opacity:.3}
+.image-field [data-slot-status]:empty{display:none}
+.image-field .file-drop{margin:0 0 .6rem}.entry-form :is(.video-field,.file-field)>.file-drop{margin-top:.2rem}
+@media(max-width:40rem){.image-now{grid-template-columns:1fr}}
+/* a "…" button with a small menu; closes like the account menu (data-popup) */
+.more{position:relative}
+.more>summary{list-style:none;padding-inline:.55rem}.more>summary::-webkit-details-marker{display:none}
+.more>summary .ico{stroke-width:3}
+.more-menu{position:absolute;top:calc(100% + .3rem);right:0;z-index:25;min-width:12rem;padding:.35rem 0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.more-menu :is(a,button){display:block;width:100%;padding:.5rem .9rem;font:inherit;text-align:left;text-decoration:none;color:var(--ink);background:none;border:0;cursor:pointer}
+.more-menu :is(a,button):hover{background:var(--row-hover)}
+.more-menu .is-danger{color:var(--err)}
+@media(max-width:50rem){
+  .save-bar{margin:1.2rem -1rem -1rem;padding:.6rem 1rem;flex-wrap:nowrap}
+  .save-bar .save-state{flex:1 1 auto;min-width:0}.save-bar.save-bar .btn{min-height:2.75rem}
+  .save-bar .muted{font-size:12px;line-height:1.35}.entry-form.is-unsaved .save-bar .muted{display:none}
+  .entry-main>.stack{padding:1rem}.card-tabs{padding:0 1rem}
+  .page-head:has(.page-actions>.more:only-child){flex-wrap:nowrap;align-items:flex-start}.page-head:has(.page-actions>.more:only-child) h1{flex:1}
+  .rich-bar{gap:0}.rich-bar .btn{min-width:1.95rem;padding-inline:.3rem}.rich-bar .lou-rich-style{margin:0;padding-inline:.4rem 1.6rem}
 }
 /* rich text (rich.js): the box holds the toolbar and the editable area */
 .rich-box{border:1px solid var(--field-line);border-radius:var(--radius);background:var(--field);margin:.25rem 0 .8rem;font-weight:400}
-.rich-bar{display:flex;flex-wrap:wrap;gap:.3rem;padding:.35rem;border-bottom:1px solid var(--line);background:var(--stripe);border-radius:var(--radius) var(--radius) 0 0}
-.rich-bar .btn{min-width:2.1rem}
+.rich-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem;padding:.3rem;border-bottom:1px solid var(--line);background:var(--card);border-radius:var(--radius) var(--radius) 0 0}
+.rich-bar .btn{min-width:2.1rem;min-height:2rem;justify-content:center;border-color:transparent;background:none;box-shadow:none}.rich-bar .btn:hover{background:var(--btn-hover)}
+.rich-bar .btn svg{display:block}
+.rich-bar .lou-rich-style{width:auto;min-height:2rem;margin:0 .3rem;border-color:transparent;font-size:13px;font-weight:500}.rich-bar .lou-rich-style:hover{border-color:var(--field-line)}
 .rich-bar .lou-rich-bold{font-weight:700}.rich-bar .lou-rich-italic{font-style:italic;font-family:Georgia,serif}
 .rich-bar .lou-rich-clear{margin-left:auto}
 .rich-bar [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .rich-edit{min-height:8rem;padding:.6rem .75rem;color:var(--ink);outline-offset:-2px;border-radius:0 0 var(--radius) var(--radius)}
-.rich-edit > :first-child{margin-top:0}.rich-edit > :last-child{margin-bottom:0}
+.rich-edit > :first-child,.panel .rich-edit>h2:first-child{margin-top:0}.rich-edit > :last-child{margin-bottom:0}
 .rich-edit a{color:var(--accent);text-decoration:underline}
 .rich-edit h2,.panel .rich-edit h2{margin:.9em 0 .4em;padding:0;border:0;font-size:1.25rem}.rich-edit h3{margin:.8em 0 .35em;font-size:1.1rem}
 .rich-box .field-error{margin:0;padding:.4rem .75rem;color:var(--err);background:var(--err-bg);border-top:1px solid var(--line)}
@@ -717,17 +788,16 @@ fieldset.form-protection p{margin:0}
 .table .col-check{width:2rem;padding-right:0}
 #visibility-box .check{align-items:flex-start}
 #visibility-box .check input{margin-top:.25rem}
-.visibility-line{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:0 0 1rem}
 .list-field,.group-field{border:1px solid var(--line);border-radius:var(--radius);padding:.6rem .75rem;margin:.25rem 0 .8rem}
 .list-row{border:1px solid var(--line-soft);border-radius:var(--radius);padding:.6rem .75rem;margin:0 0 .6rem;background:var(--stripe)}
 .list-row > legend{font-weight:600;padding:0 .3rem}
 .row-tools{display:flex;gap:.3rem;justify-content:flex-end;margin-top:.3rem}
 .row-remove{font-weight:400}
-.image-field,.gallery-field{margin:.25rem 0 .8rem}
-.image-field .thumb,.gallery-item .thumb{max-width:10rem;max-height:7rem;border:1px solid var(--line);border-radius:var(--radius);display:block;margin:.3rem 0}
+.image-field .thumb,.gallery-item .thumb{max-width:min(100%,12.5rem);max-height:9rem;border:1px solid var(--line);border-radius:var(--radius);display:block}.image-field .thumb[hidden]{display:none}
+@media(max-width:40rem){.image-now .thumb{max-width:100%;max-height:14rem}}
 .gallery{display:flex;flex-wrap:wrap;gap:.8rem}
 .gallery-item{display:flex;flex-direction:column;gap:.25rem;max-width:11rem}
-.link-field{display:grid;gap:.4rem;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));margin:.25rem 0 .8rem}
+.link-field{display:grid;gap:.4rem 1rem;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))}
 .danger-zone{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line)}
 .terms-table input[type=text]{width:100%}
 .terms-table td{vertical-align:top}

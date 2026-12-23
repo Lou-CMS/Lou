@@ -19,12 +19,19 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - The top bar shows how many changes are in your draft, always has the MCP switch for administrators (also on phones),
   and puts Profile and Log out in a menu under your name. The maintenance switch shows only while maintenance is on;
   turn it on under Settings → Maintenance mode.
+- A new entry form: a tab per language, texts and pictures in the main card, and the status, date and other short facts
+  beside it. Save stays in view, says when something isn't saved yet and can discard it, and leaving the page asks first.
+  A picture shows beside its Replace and Remove buttons, new files can be dropped on the form, and Duplicate and Delete
+  are in a "…" menu. The page fields form looks the same.
+- The text editor's toolbar has icons, and a list to choose Paragraph, Heading or Subheading.
 - Forms and collections go by their names instead of their ids, and a submission says "Email not sent" instead of "failed".
 - Backup file names end in a random part, so they can't be guessed from the time the backup was made. Older backups
   keep their names and work as before.
 
 ### Fixed
 
+- "Choose from Media", picture hints and cropping work in a row just added to a list, without saving first.
+- Clicking the name of a rich text field no longer presses its Bold button.
 - Two backups made in the same second no longer share a file name, where the second replaced the first.
 
 ## 0.14.0
