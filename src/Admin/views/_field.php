@@ -6,6 +6,7 @@
  */
 /** @var callable $e */
 /** @var Lou\Admin\I18n $t */
+use Lou\Admin\FileDrop;
 use Lou\Content\Fields;
 
 /**
@@ -27,15 +28,23 @@ return static function (array $def, string $field, mixed $value, string $name, s
     $mediaPick = static fn (string $kind, string $input, string $id, bool $slot = false): string => '<input type="hidden" name="' . $e($input) . '" id="' . $id . '"' . ($slot ? ' data-slot-media' : '') . '>'
         . '<p class="row"><button class="btn" type="button" data-media-pick="' . $kind . '" data-media-target="' . $id . '" data-media-label="' . $id . '-name" hidden>'
         . $t('Choose from Media') . '</button> <span class="muted" id="' . $id . '-name"></span></p>';
+    // the picture, video or file that is there now: a Replace button (admin-fields.js says which file was chosen) and Remove
+    $replace = static fn (string $input, string $accept): string => '<label class="btn file-btn" data-file-btn>' . $t('Replace')
+        . '<input type="file" name="' . $e($input) . '" accept="' . $e($accept) . '"></label>';
+    $remove = static fn (string $input): string => '<label class="remove-toggle"><input class="visually-hidden" type="checkbox" name="' . $e($input) . '[remove]" value="1">'
+        . '<span class="remove-ask"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg> ' . $t('Remove') . '</span>'
+        . '<span class="remove-undo">' . $t('Removed when you save.') . ' <u>' . $t('Undo') . '</u></span></label>';
+    // characters used, shown under fields with a limit (admin-fields.js)
+    $count = isset($def['max']) && in_array($def['type'], ['text', 'textarea'], true) ? ' data-count' : '';
     switch ($def['type']) {
         case 'text':
-            return '<label>' . $head . $helpHtml . '<input name="' . $e($name) . '" value="' . $e($str) . '"' . (isset($def['max']) ? ' maxlength="' . (int) $def['max'] . '"' : '') . $req . '></label>';
+            return '<label>' . $head . $helpHtml . '<input name="' . $e($name) . '" value="' . $e($str) . '"' . (isset($def['max']) ? ' maxlength="' . (int) $def['max'] . '"' : '') . $count . $req . '></label>';
         case 'url':
             return '<label>' . $head . $helpHtml . '<input name="' . $e($name) . '" value="' . $e($str) . '" inputmode="url" placeholder="https://"' . $req . '></label>';
         case 'email':
             return '<label>' . $head . $helpHtml . '<input type="email" name="' . $e($name) . '" value="' . $e($str) . '"' . $req . '></label>';
         case 'textarea':
-            return '<label>' . $head . $helpHtml . '<textarea name="' . $e($name) . '" rows="4"' . (isset($def['max']) ? ' maxlength="' . (int) $def['max'] . '"' : '') . $req . '>' . $e($str) . '</textarea></label>';
+            return '<label>' . $head . $helpHtml . '<textarea name="' . $e($name) . '" rows="4"' . (isset($def['max']) ? ' maxlength="' . (int) $def['max'] . '"' : '') . $count . $req . '>' . $e($str) . '</textarea></label>';
         case 'rich':
             return '<label>' . $head . $helpHtml . '<textarea name="' . $e($name) . '" rows="10" class="rich-source" data-rich="1"' . $req . '>' . $e($str) . '</textarea></label>';
         case 'number':
@@ -84,22 +93,23 @@ return static function (array $def, string $field, mixed $value, string $name, s
             $slot = ' data-image-slot' . (isset($def['ratio']) ? ' data-ratio="' . $e($def['ratio']) . '"' : '')
                 . ($src !== '' ? ' data-current-src="' . $e($src) . '" data-current-url="' . $e($thumb($src)) . '"' : '')
                 . (isset($v['width'], $v['height']) ? ' data-current-w="' . (int) $v['width'] . '" data-current-h="' . (int) $v['height'] . '"' : '');
+            $accept = 'image/jpeg,image/png,image/webp,image/gif';
+            $alt = '<label>' . $t('Description for screen readers') . ' <input name="' . $e($name) . '[alt]" maxlength="300" value="' . $e((string) ($v['alt'] ?? '')) . '"></label>';
+            $crop = '<input type="hidden" name="' . $e($name) . '[crop]" data-slot-crop>';
             $out = '<fieldset class="image-field"' . $slot . '><legend>' . $label . $shared . '</legend>' . $helpHtml;
-            if ($src !== '') {
-                $out .= '<img class="thumb" src="' . $e($thumb($src)) . '" alt="" data-slot-preview>'
-                    . '<input type="hidden" name="' . $e($name) . '[src]" value="' . $e($src) . '">';
-                foreach (['width', 'height'] as $k) {
-                    $out .= isset($v[$k]) ? '<input type="hidden" name="' . $e($name) . '[' . $k . ']" value="' . (int) $v[$k] . '">' : '';
-                }
+            if ($src === '') {
+                return $out . FileDrop::html($t('Upload an image'), $t('Drop the picture here, or choose it.'), $t('Choose file'), ['name' => $file, 'accept' => $accept])
+                    . '<div data-slot-status></div>' . $mediaPick('image', $name . '[media]', $pickId, true) . $crop
+                    . '<img class="thumb" alt="" data-slot-preview data-slot-empty hidden>' . $alt . '</fieldset>';
             }
-            $out .= '<label>' . ($src !== '' ? $t('Replace with') : $t('Upload an image')) . ' <input type="file" name="' . $e($file) . '" accept="image/jpeg,image/png,image/webp,image/gif"></label>'
-                . $mediaPick('image', $name . '[media]', $pickId, true)
-                . '<input type="hidden" name="' . $e($name) . '[crop]" data-slot-crop>'
-                . '<label>' . $t('Description (alt text)') . ' <input name="' . $e($name) . '[alt]" maxlength="300" value="' . $e((string) ($v['alt'] ?? '')) . '"></label>';
-            if ($src !== '') {
-                $out .= '<label class="check"><input type="checkbox" name="' . $e($name) . '[remove]" value="1"> ' . $t('Remove the image') . '</label>';
+            $out .= '<div class="image-now"><img class="thumb" src="' . $e($thumb($src)) . '" alt="" data-slot-preview>'
+                . '<input type="hidden" name="' . $e($name) . '[src]" value="' . $e($src) . '">';
+            foreach (['width', 'height'] as $k) {
+                $out .= isset($v[$k]) ? '<input type="hidden" name="' . $e($name) . '[' . $k . ']" value="' . (int) $v[$k] . '">' : '';
             }
-            return $out . '</fieldset>';
+            return $out . '<div class="image-tools">' . $alt
+                . '<div class="image-buttons">' . $replace($file, $accept) . $mediaPick('image', $name . '[media]', $pickId, true) . $remove($name) . '</div>'
+                . $crop . '<div data-slot-status></div></div></div></fieldset>';
         case 'html':
             return '<label>' . $head . $helpHtml . '<textarea name="' . $e($name) . '" rows="12" class="snippet-input" spellcheck="false" autocapitalize="off"' . $req . '>' . $e($str) . '</textarea>'
                 . '<small class="muted">' . $t('HTML. Scripts, styles, frames and forms are removed when saved.') . '</small></label>';
@@ -118,8 +128,9 @@ return static function (array $def, string $field, mixed $value, string $name, s
                 $out .= '<p><a href="' . $e($thumb($src)) . '" target="_blank" rel="noopener">' . $e(basename($src)) . '</a></p>'
                     . '<input type="hidden" name="' . $e($name) . '[src]" value="' . $e($src) . '">';
             }
-            $out .= '<label>' . ($src !== '' ? $t('Replace with') : $t('Upload a video')) . ' <input type="file" name="' . $e($file) . '" accept="video/mp4,video/webm,video/ogg,video/quicktime"></label>'
-                . $mediaPick('video', $name . '[media]', 'pick-' . substr(md5($name), 0, 10))
+            $pick = $mediaPick('video', $name . '[media]', 'pick-' . substr(md5($name), 0, 10));
+            $out .= ($src !== '' ? '<div class="image-buttons">' . $replace($file, 'video/mp4,video/webm,video/ogg,video/quicktime') . $pick . $remove($name) . '</div>'
+                : FileDrop::html($t('Upload a video'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => $file, 'accept' => 'video/mp4,video/webm,video/ogg,video/quicktime']) . $pick)
                 . '<small class="muted">' . $t('MP4 plays everywhere. The file is used as it is, so keep it small.') . '</small>';
             if (!empty($poster['src'])) {
                 $out .= '<img class="thumb" src="' . $e($thumb((string) $poster['src'])) . '" alt="">'
@@ -129,9 +140,6 @@ return static function (array $def, string $field, mixed $value, string $name, s
                 }
             }
             $out .= '<label>' . $t('Cover image (shown before it plays)') . ' <input type="file" name="' . $e($file . '__poster') . '" accept="image/jpeg,image/png,image/webp,image/gif"></label>';
-            if ($src !== '') {
-                $out .= '<label class="check"><input type="checkbox" name="' . $e($name) . '[remove]" value="1"> ' . $t('Remove the video') . '</label>';
-            }
             return $out . '</fieldset>';
         case 'file':
             $v = is_array($value) ? $value : [];
@@ -144,13 +152,12 @@ return static function (array $def, string $field, mixed $value, string $name, s
                     . '<input type="hidden" name="' . $e($name) . '[src]" value="' . $e($src) . '">'
                     . (isset($v['size']) ? '<input type="hidden" name="' . $e($name) . '[size]" value="' . (int) $v['size'] . '">' : '');
             }
-            $out .= '<label>' . ($src !== '' ? $t('Replace with') : $t('Upload a file')) . ' <input type="file" name="' . $e($file) . '" accept="' . $e(implode(',', array_map(fn ($x) => ".$x", $types))) . '"></label>'
-                . $mediaPick('file', $name . '[media]', 'pick-' . substr(md5($name), 0, 10))
+            $accept = implode(',', array_map(fn ($x) => ".$x", $types));
+            $pick = $mediaPick('file', $name . '[media]', 'pick-' . substr(md5($name), 0, 10));
+            $out .= ($src !== '' ? '<div class="image-buttons">' . $replace($file, $accept) . $pick . $remove($name) . '</div>'
+                : FileDrop::html($t('Upload a file'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => $file, 'accept' => $accept]) . $pick)
                 . '<small class="muted">' . $t('Allowed: {types}', ['types' => implode(', ', $types)]) . '</small>'
                 . '<label>' . $t('Link text (the file name otherwise)') . ' <input name="' . $e($name) . '[label]" maxlength="200" value="' . $e((string) ($v['label'] ?? '')) . '"></label>';
-            if ($src !== '') {
-                $out .= '<label class="check"><input type="checkbox" name="' . $e($name) . '[remove]" value="1"> ' . $t('Remove the file') . '</label>';
-            }
             return $out . '</fieldset>';
         case 'gallery':
             $out = '<fieldset class="gallery-field"><legend>' . $label . $shared . '</legend>' . $helpHtml . '<div class="gallery">';
@@ -163,10 +170,10 @@ return static function (array $def, string $field, mixed $value, string $name, s
                     . '<input type="hidden" name="' . $n . '[src]" value="' . $e((string) $img['src']) . '">'
                     . (isset($img['width']) ? '<input type="hidden" name="' . $n . '[width]" value="' . (int) $img['width'] . '">' : '')
                     . (isset($img['height']) ? '<input type="hidden" name="' . $n . '[height]" value="' . (int) $img['height'] . '">' : '')
-                    . '<label>' . $t('Description (alt text)') . '<input name="' . $n . '[alt]" value="' . $e((string) ($img['alt'] ?? '')) . '"></label>'
+                    . '<label>' . $t('Description for screen readers') . '<input name="' . $n . '[alt]" value="' . $e((string) ($img['alt'] ?? '')) . '"></label>'
                     . '<label class="check"><input type="checkbox" name="' . $n . '[remove]" value="1"> ' . $t('Remove') . '</label></div>';
             }
-            return $out . '</div><label>' . $t('Add images') . ' <input type="file" name="' . $e($file) . '[]" multiple accept="image/jpeg,image/png,image/webp,image/gif"></label>'
+            return $out . '</div>' . FileDrop::html($t('Add images'), $t('Drop the pictures here, or choose them.'), $t('Choose files'), ['name' => $file . '[]', 'multiple' => true, 'accept' => 'image/jpeg,image/png,image/webp,image/gif'])
                 . $mediaPick('image', $name . '[_media]', 'pick-' . substr(md5($name), 0, 10)) . '</fieldset>';
         case 'group':
             $out = '<fieldset class="group-field"><legend>' . $label . $shared . '</legend>' . $helpHtml;

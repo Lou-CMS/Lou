@@ -30,9 +30,9 @@ test('file pickers: one drop box that takes a dropped file and still works as a 
 test('empty lists show the same empty card, and a page header keeps one main action', function () {
     [$admin] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
-    foreach (['backups' => 'No backups yet.', 'history' => 'No history yet.', 'redirects' => 'No redirects yet.', 'share-links' => 'None. Create one'] as $route => $text) {
+    foreach (['backups' => 'No backups yet.', 'history' => 'No history yet.', 'redirects' => 'No redirects yet.', 'share-links' => 'No shared links.'] as $route => $text) {
         $page = $admin->handle(admin_req('GET', $route, [], $html))->body;
-        contains($page, '<div class="empty"><p class="muted">' . $text, "$route: empty card");
+        contains($page, '<div class="empty"><p><strong>' . $text . '</strong></p><p class="muted">', "$route: what is missing, then what the page is for");
     }
     $review = $admin->handle(admin_req('GET', 'review', [], $html))->body;
     contains($review, '<section class="empty review-empty">');
@@ -61,19 +61,17 @@ test('admin styles: one intro style, one form width, full-width cards, small fol
     contains($security, '<fieldset class="stack plain perm-feature">');
 });
 
-test('phones: the editor panel is a slim bar with a ☰ sheet; the top bar shows only the L icon', function () {
+test('phones: the page editor has a short bar with a ☰ sheet; the top bar shows only the L icon', function () {
     [$admin] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
     $edit = $admin->handle(admin_req('GET', 'edit', [], ['query' => ['page' => 'home', 'lang' => 'hu']] + $html))->body;
-    contains($edit, '<a class="bar-only bar-back" href="/_lou/admin.php?r=pages" aria-label="Pages"');
-    contains($edit, '<span class="bar-only langs">');
-    contains($edit, 'id="panel-toggle" aria-expanded="false" aria-label="Page options"');
+    contains($edit, 'id="panel-toggle" aria-expanded="false" aria-controls="ed-panel" aria-label="Page options"');
     $css = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.css');
-    contains($css, '.editor>.panel>:not(.draft-bar):not(.text-box){display:none}', 'only the bar shows until ☰ is pressed');
-    contains($css, '.editor>.panel>.text-box:not([hidden]){display:block;position:fixed;left:0;right:0;bottom:0', 'the text box slides up from the bottom');
+    contains($css, '.editor>.panel{display:none;', 'the page has the screen until ☰ is pressed');
+    contains($css, '.editor>.panel.text-open:not(.sheet-open){display:block;inset:auto 0 0', 'rich text slides up from the bottom');
     contains($css, '.topbar-brand .brand-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}', 'the word stays for screen readers');
     $js = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin-editor.js');
-    contains($js, "panel.classList.toggle('sheet-open')");
+    contains($js, "panel.classList.toggle('sheet-open', open)");
 });
 
 test('Users and AI assistants are two pages of one menu section, without a second navigation; hints sit under their fields', function () {
@@ -86,4 +84,49 @@ test('Users and AI assistants are two pages of one menu section, without a secon
     contains($users, '<h1>Users</h1>');
     $css = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.css');
     contains($css, '.stack>:is(label,.cols,.field-row,.input-prefix)+p.muted{font-size:13px');
+});
+
+test('one look: forms sit in cards, back links above the title, one style for tabs and fold arrows', function () {
+    $root = dirname(__DIR__, 2);
+    $views = [...glob("$root/src/Admin/views/*.php"), ...glob("$root/plugins/*/views/*.php")];
+    foreach ($views as $f) {
+        $s = (string) file_get_contents($f);
+        if (basename($f) !== 'edit.php' && preg_match('/>← /', $s) && basename($f) !== 'site-menu.php') {
+            contains($s, 'class="back-link"', basename($f));
+            check(!preg_match('/<h1.*class="back-link"/s', $s), basename($f) . ': the back link comes before the title');
+        }
+        check(!preg_match('/>\s*<\?= \$t\(\$r\[\'status\'\]\)/', $s), basename($f) . ': a bare status code');
+    }
+    [$admin] = admin_setup();
+    $get = static fn (string $r): string => $admin->handle(admin_req('GET', $r, [], ['headers' => ['accept' => 'text/html']]))->body;
+    foreach (['page-new', 'backup-new', 'backup-restore'] as $r) {
+        contains($get($r), 'class="card stack"', $r);
+    }
+    contains($get('redirects'), 'class="widget settings-section stack">');
+    $css = (string) file_get_contents("$root/stubs/_lou/admin.css");
+    contains($css, '.lang-switch,.tabs,.media-types{', 'languages, filters and file types share the tab look');
+    contains($css, ':is(.diff,.tech)>summary::before{', 'no browser triangles');
+    check(!preg_match('/\.table[^{]*thead th\{[^}]*uppercase/', $css), 'one table header style');
+});
+
+test('top bar: the draft pill, the MCP switch even while it is off, and the account menu', function () {
+    [$admin] = admin_setup();
+    $get = static fn (): string => $admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body;
+    $page = $get();
+    check(!str_contains($page, 'class="topbar-status"'), 'no pill without changes');
+    contains($page, 'class="topbar-mcp');
+    contains($page, '<span class="avatar" aria-hidden="true">B</span><span class="topbar-name">bence</span>');
+    check((bool) preg_match('#<div class="account-menu">.*r=profile.*r=logout.*</div>#s', $page), 'profile and Log out');
+    $admin->handle(admin_req('POST', 'save', ['page' => 'about', 'lang' => 'hu', 'field' => 'hero.title', 'type' => 'text', 'value' => 'Shell']));
+    contains($get(), '<span class="hide-sm">Draft:&nbsp;</span>1 change</a>');
+});
+
+test('Review and Forms call things by their names, not their ids', function () {
+    $label = Lou\Content\ChangeList::label('content/entries/news/open-day/en.json', '{"title":"Open day"}', null, ['news' => 'News']);
+    check($label === 'News: Open day (English)', $label);
+    check(Lou\Support\Str::words('quote-request') === 'Quote request' && Lou\Support\Str::words('űrlap_2') === 'Űrlap 2', 'ids as words');
+    $problem = static fn (array $r): string => Lou\Plugin\Forms\Names::problem((string) json_encode($r));
+    check($problem([['action' => 'email', 'ok' => false], ['action' => 'webhook', 'ok' => true]]) === 'Email not sent', 'only the email');
+    check($problem([['action' => 'subscribe', 'ok' => false]]) === 'Not added to the newsletter', 'only the newsletter');
+    check($problem([['action' => 'email', 'ok' => false], ['action' => 'webhook', 'ok' => false]]) === 'Not everything was sent', 'several');
 });

@@ -174,6 +174,9 @@ final class PageMaker
         $new = "$base-$n";
         $files = [];
         foreach ($this->app->config['languages'] as $lang) {
+            if (!is_file($this->app->siteDir . "/content/pages/$id/$lang.json")) {
+                continue; // not translated yet, and neither is the copy
+            }
             $data = Fs::readJson($this->app->siteDir . "/content/pages/$id/$lang.json");
             $slugBase = preg_replace('/-\d+$/', '', (string) ($data['slug'] ?? $base)) ?? $base;
             $data['slug'] = $this->freeSlug($site, "$slugBase-$n", isset($data['parent']) ? (string) $data['parent'] : null, $lang);
@@ -425,6 +428,41 @@ final class PageMaker
             $out[] = $item;
         }
         return $out;
+    }
+
+    /**
+     * Starts a page's missing language version from the default language's texts (or the first there is). It is hidden, in
+     * that language only, until someone has translated it.
+     */
+    public function addLanguage(string $id, string $lang): void
+    {
+        $site = Site::load($this->app);
+        $have = $site->translations($id);
+        $from = $have[$this->app->config['default_language']] ?? (reset($have) ?: null);
+        if (!preg_match(self::ID_RE, $id) || $from === null || $from->kind !== Page::KIND_PAGE) {
+            throw new LouException("Page '$id' does not exist");
+        }
+        // the names on disk come from the site itself, not from the request
+        $id = $from->id;
+        $known = array_search($lang, $this->app->config['languages'], true);
+        $lang = $known === false ? '' : (string) $this->app->config['languages'][$known];
+        $file = $this->app->siteDir . "/content/pages/$id/$lang.json";
+        if ($lang === '' || is_file($file)) {
+            throw new LouException('This page is already there in that language');
+        }
+        $data = Fs::readJson($this->app->siteDir . "/content/pages/$id/{$from->lang}.json");
+        $parent = isset($data['parent']) ? (string) $data['parent'] : null;
+        $data['slug'] = $id === Page::HOME ? ($data['slug'] ?? '') : $this->freeSlug($site, (string) ($data['slug'] ?? $id), $parent, $lang);
+        if (!in_array($id, [Page::HOME, Page::NOT_FOUND], true)) {
+            $data['visibility'] = Visibility::HIDDEN;
+        }
+        Fs::writeJson($file, $data);
+        try {
+            Site::load($this->app);
+        } catch (LouException $e) {
+            unlink($file);
+            throw $e;
+        }
     }
 
     private function assertPage(Site $site, string $id): void

@@ -1,0 +1,10 @@
+{
+    "title": "Page not found",
+    "template": "page",
+    "fields": {
+        "hero": {
+            "title": "Page not found"
+        },
+        "body": "<p>The page may have moved, or it no longer exists. The <a href=\"page:home\">list of posts</a> has everything there is.</p>"
+    }
+}

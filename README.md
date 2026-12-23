@@ -85,6 +85,7 @@ public/        build output = web root, gitignored
 - `site/content/pages/<page-id>/<lang>.json` is one file per page per language. The page id never changes, and the `slug` is per language.
 - Templates are plain PHP using `$v`: `$v->text('hero.title')`, `$v->url('contact')`, `$v->t('form.send')`, `$v->editable('hero.title')`.
 - Forms: define them under `forms` in `site/config.php`, then use `<form<?= $v->forms->attrs('contact') ?>><?= $v->forms->fields('contact') ?> … <?= $v->forms->captcha('contact') ?></form>` (forms come with the Forms plugin, Settings → Plugins).
+- Pictures that open full screen: `<?= $v->lightbox->image('photo') ?>` instead of `$v->image('photo')`, or `<div<?= $v->lightbox->gallery() ?>>` around several pictures (the Lightbox plugin).
 
 ## Drafts, review and history
 

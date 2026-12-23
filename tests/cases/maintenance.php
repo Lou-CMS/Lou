@@ -166,7 +166,7 @@ test('maintenance: admin page turns it on and off, the top bar shows it, and onl
     [$admin, , $app, $db] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
     $page = $admin->handle(admin_req('GET', 'dashboard', [], $html))->body;
-    contains($page, 'class="topbar-maint" href="/_lou/admin.php?r=maintenance"', 'off: the switch in the top bar');
+    check(!str_contains($page, 'topbar-maint'), 'off: nothing in the top bar, Settings has it');
     contains($page, '<button class="side-logout" type="submit">Log out', 'phones: Log out at the end of the menu');
     contains($admin->handle(admin_req('POST', 'maintenance', ['for' => '7'], $html))->body, 'Choose how long', 'odd length refused');
     check(!(new Maintenance($app))->isOn(), 'not turned on by an odd length');
@@ -178,7 +178,7 @@ test('maintenance: admin page turns it on and off, the top bar shows it, and onl
     $page = $admin->handle(admin_req('GET', 'maintenance', [], $html))->body;
     contains($page, 'topbar-maint is-on');
     contains($page, '<span class="label-long">Maintenance on</span><span class="label-short">Maintenance</span>', 'a short label for phones');
-    contains($page, '<li><a href="/_lou/admin.php?r=maintenance" aria-current="page"><span>Maintenance mode</span>', 'Settings → Maintenance mode is in the menu, so phones reach it while it is off');
+    contains($page, '<li><a href="/_lou/admin.php?r=maintenance" aria-current="page"><span>Maintenance mode</span>', 'Settings → Maintenance mode is the way in while it is off');
     contains($page, '/_lou/maintenance.php?pass=', 'site link hands out a pass');
     contains($page, 'Fejlesztés miatt zárva.', 'message shown for editing');
     // changing the message keeps the end time

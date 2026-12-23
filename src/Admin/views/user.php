@@ -8,7 +8,7 @@ $invited = $record['hash'] === '';
 $link = $record['link'] ?? null;
 $hidden = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '"><input type="hidden" name="name" value="' . $e($name) . '">';
 ?>
-<p><a href="<?= $self ?>?r=users">← <?= $t('All users') ?></a></p>
+<p class="back-link"><a href="<?= $self ?>?r=users">← <?= $t('All users') ?></a></p>
 <div class="page-head"><h1><?= $e($name) ?></h1><span class="muted"><?= $e($roleName($record['role'])) ?><?= $self_ ? ' · ' . $t('you') : '' ?></span></div>
 
 <?php require __DIR__ . '/_new-link.php' ?>

@@ -16,7 +16,7 @@
   }
 
   // what the other admin scripts share (they load after this one)
-  window.LouAdmin = { body: body, csrf: csrf, self: self, t: t, copyText: copyText };
+  window.LouAdmin = { body: body, csrf: csrf, self: self, t: t, copyText: copyText, fileDrop: fileDrop };
 
   // A confirm on a single button (forms with several actions, such as a redirect row).
   document.querySelectorAll('button[data-confirm]').forEach(function (b) {
@@ -126,7 +126,7 @@
 
   // File pickers that look like the Media upload box (Lou\Admin\FileDrop): a file can be dropped on the box,
   // and the box shows the chosen file's name instead of its hint.
-  document.querySelectorAll('[data-file-drop]').forEach(function (box) {
+  function fileDrop(box) {
     var input = box.querySelector('input[type=file]');
     var name = box.querySelector('[data-file-name]');
     var hint = name.innerHTML;
@@ -148,10 +148,27 @@
       input.files = e.dataTransfer.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
-  });
+  }
+  document.querySelectorAll('[data-file-drop]').forEach(fileDrop);
 
   // Buttons only needed without JavaScript (Upload, Filter): the forms below send themselves.
   document.querySelectorAll('[data-js-hide]').forEach(function (b) { b.hidden = true; });
+  // A search box above a list (data-filter-rows="#table"): rows are matched as you type, against their data-find text.
+  // Without JavaScript the form sends the search to the server.
+  document.querySelectorAll('input[data-filter-rows]').forEach(function (input) {
+    var rows = document.querySelectorAll(input.dataset.filterRows + ' [data-find]');
+    var table = document.querySelector(input.dataset.filterRows), empty = document.querySelector('[data-filter-empty]');
+    if (input.value) return; // the server has filtered already; an empty box and Enter shows all again
+    var plain = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+    var filter = function () {
+      var q = plain(input.value.trim()), any = false;
+      rows.forEach(function (r) { r.hidden = q !== '' && plain(r.dataset.find).indexOf(q) === -1; any = any || !r.hidden; });
+      if (table) { table.classList.toggle('is-filtered', q !== ''); table.hidden = !any; }
+      if (empty) empty.hidden = any;
+    };
+    input.addEventListener('input', filter);
+    input.form.addEventListener('submit', function (e) { e.preventDefault(); filter(); });
+  });
   // Filter forms that apply as soon as a choice changes (and the search on Enter)
   document.querySelectorAll('form[data-autosubmit]').forEach(function (f) {
     f.querySelectorAll('select').forEach(function (s) { s.addEventListener('change', function () { f.submit(); }); });
@@ -205,6 +222,25 @@
       else delete document.documentElement.dataset.accent;
     });
   });
+  // Forms with a save bar (data-unsaved): it says when something has changed, Discard loads the saved version again, and
+  // leaving the page asks first. Scripts that change a field themselves send an "input" event for this.
+  document.querySelectorAll('form[data-unsaved]').forEach(function (form) {
+    var unsaved = false;
+    var mark = function (on) {
+      unsaved = on;
+      form.querySelectorAll('[data-unsaved-only]').forEach(function (n) { n.hidden = !on; });
+      form.classList.toggle('is-unsaved', on);
+    };
+    ['input', 'change'].forEach(function (ev) { form.addEventListener(ev, function () { if (!unsaved) mark(true); }); });
+    window.addEventListener('submit', function (e) { if (e.target === form && !e.defaultPrevented) unsaved = false; });
+    window.addEventListener('beforeunload', function (e) { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+    var discard = form.querySelector('[data-discard]');
+    if (discard) discard.addEventListener('click', function (e) {
+      if (e.defaultPrevented) return; // its question was answered with Cancel
+      unsaved = false;
+      window.location.replace(window.location.href.split('#')[0]);
+    });
+  });
   // Coming back with the browser's Back button can show the page as it was left: undo the busy state.
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
@@ -247,6 +283,30 @@
     }).then(function () {
       clearTimeout(b._t);
       b._t = setTimeout(function () { b.textContent = label; b.classList.remove('is-done'); }, 1600);
+    });
+  });
+
+  // Review → Show it first: make a preview link of the draft and copy it.
+  document.querySelectorAll('[data-share]').forEach(function (box) {
+    var make = box.querySelector('[data-share-make]'), url = box.querySelector('[data-share-url]'), note = box.querySelector('[data-share-note]');
+    box.hidden = false;
+    make.addEventListener('click', function () {
+      var fd = new FormData();
+      fd.append('days', '7');
+      make.disabled = true;
+      note.textContent = t('Creating the link…');
+      fetch(self + '?r=share', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Lou-CSRF': csrf } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) throw new Error(d.message || t('Failed'));
+          var valid = t('Preview link, valid for {days} days', { days: d.days });
+          url.value = d.url;
+          url.hidden = false;
+          note.textContent = valid + '.';
+          return copyText(d.url).then(function () { note.textContent = t('{text}, copied to the clipboard.', { text: valid }); }, function () {});
+        })
+        .catch(function (e) { note.textContent = e.message || t('Failed'); })
+        .then(function () { make.disabled = false; });
     });
   });
 
@@ -315,13 +375,37 @@
       }
     });
   }
+  // "today at 17:05", "18 December": the same words as Lou\Admin\Prefs::words(), for people who picked no date format
+  function words(d, dateOnly) {
+    var now = new Date(), day = function (x) { return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5; };
+    var vars = {
+      time: format(d, timePattern), day: d.getDate(), year: d.getFullYear(),
+      month: new Intl.DateTimeFormat(document.documentElement.lang || 'en', { month: 'long' }).format(d)
+    };
+    switch (day(d) - day(now)) {
+      case -1: return dateOnly ? t('yesterday') : t('yesterday at {time}', vars);
+      case 0: return dateOnly ? t('today') : t('today at {time}', vars);
+      case 1: return dateOnly ? t('tomorrow') : t('tomorrow at {time}', vars);
+    }
+    if (d.getFullYear() !== now.getFullYear()) return t('{day} {month} {year}', vars);
+    return dateOnly ? t('{day} {month}', vars) : t('{day} {month} at {time}', vars);
+  }
   var datePattern = body.dataset.date || 'Y-m-d';
   var timePattern = body.dataset.time || 'H:i';
   document.querySelectorAll('time[datetime]:not([data-fixed])').forEach(function (el) {
     var d = new Date(el.getAttribute('datetime'));
     if (isNaN(d.getTime())) return;
-    el.title = el.textContent;
-    el.textContent = format(d, el.hasAttribute('data-date') ? datePattern : datePattern + ' ' + timePattern);
+    var dateOnly = el.hasAttribute('data-date'), full = format(d, datePattern + ' ' + timePattern);
+    el.title = full + ' (' + el.textContent + ')';
+    el.textContent = body.hasAttribute('data-words') ? words(d, dateOnly) : dateOnly ? format(d, datePattern) : full;
+  });
+
+  // the account menu in the top bar closes on a click elsewhere and on Escape
+  document.querySelectorAll('details[data-popup]').forEach(function (box) {
+    document.addEventListener('click', function (e) { if (box.open && !box.contains(e.target)) box.open = false; });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && box.open) { box.open = false; box.querySelector('summary').focus(); }
+    });
   });
 
   // small screens: the side menu opens from the top bar button

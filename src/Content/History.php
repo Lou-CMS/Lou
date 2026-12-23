@@ -122,6 +122,26 @@ final class History
         return $out;
     }
 
+    /** The newest publish on the live site that changed a file whose path starts with $prefix, or null. */
+    public function lastFor(string $prefix): ?array
+    {
+        foreach (array_reverse(glob($this->dir() . '/*/entry.json') ?: []) as $f) {
+            $e = Fs::readJson($f);
+            foreach (self::isLive($e) ? array_keys($e['files']) : [] as $path) {
+                if (str_starts_with((string) $path, $prefix)) {
+                    return $e;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** What a publish changed, as Review would describe it. */
+    public function changes(array $entry): HistoryEntry
+    {
+        return new HistoryEntry($this->app, $this, $entry);
+    }
+
     public function get(string $id): array
     {
         if (!preg_match('/^[0-9]{8}-[0-9]{6}-[a-f0-9]{6}$/', $id) || !is_file($this->dir() . "/$id/entry.json")) {

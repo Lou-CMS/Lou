@@ -1,0 +1,88 @@
+/* Small notes: a side column, a list of posts and nothing to download but this file.
+   The colours, typography, text size and light/dark choices are in templates/theme.json (Admin → Theme → Options);
+   the layout puts what was chosen on <html> as data-colours, data-font, data-size and data-mode. */
+
+:root{
+  color-scheme:light dark; /* follows the visitor's device; each colour below is light-dark(light, dark) */
+  --bg:light-dark(#fff,#14171d);--side:light-dark(#edf1f8,#1b1f28);--ink:light-dark(#1f2430,#dfe3ec);
+  --muted:light-dark(#545d70,#9ba4b6);--accent:light-dark(#2b4da6,#a6bbf5);--line:light-dark(#dbe1ec,#2b313d);
+  --text:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--title:var(--text);
+}
+[data-mode=light]{color-scheme:light}
+[data-mode=dark]{color-scheme:dark}
+
+[data-colours=green]{
+  --bg:light-dark(#fcfdfc,#141815);--side:light-dark(#e9f1ea,#1b211c);--ink:light-dark(#212a23,#dde4de);
+  --muted:light-dark(#526056,#9ba89e);--accent:light-dark(#2a6138,#9fd0a7);--line:light-dark(#d5e0d7,#2c352e)
+}
+[data-colours=berry]{
+  --bg:light-dark(#fff,#191418);--side:light-dark(#f7edf2,#231b20);--ink:light-dark(#2b2027,#e9dfe5);
+  --muted:light-dark(#6b5863,#b19fa9);--accent:light-dark(#96275e,#f0a6c8);--line:light-dark(#ecdbe3,#3a2d34)
+}
+[data-colours=amber]{
+  --bg:light-dark(#fffefb,#191611);--side:light-dark(#f7f0e2,#221d15);--ink:light-dark(#2b251b,#e9e2d5);
+  --muted:light-dark(#675c49,#b0a48f);--accent:light-dark(#8a4b0c,#eebb7a);--line:light-dark(#e9dfca,#393123)
+}
+[data-colours=grey]{
+  --bg:light-dark(#fff,#161617);--side:light-dark(#f1f1f2,#1f1f21);--ink:light-dark(#1f2024,#e3e3e5);
+  --muted:light-dark(#5b5c62,#a3a4a9);--accent:light-dark(#1f2024,#f2f2f3);--line:light-dark(#dededf,#323235)
+}
+
+[data-font=humanist]{--text:Seravek,"Gill Sans Nova",Ubuntu,Calibri,"DejaVu Sans",sans-serif}
+[data-font=serif]{--text:Charter,"Bitstream Charter","Sitka Text",Cambria,serif}
+[data-font=serif-headings]{--title:Charter,"Bitstream Charter","Sitka Text",Cambria,serif}
+[data-font=mono]{--text:ui-monospace,"Cascadia Code",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+
+*{box-sizing:border-box}
+html{font-size:112.5%;-webkit-text-size-adjust:none;text-size-adjust:none}
+[data-size=large]{font-size:128%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--text);line-height:1.65}
+[data-font=mono] body{font-size:.92em}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+h1,h2,h3,.name{font-family:var(--title);font-weight:700;line-height:1.2;letter-spacing:-.015em;margin:0;text-wrap:balance;overflow-wrap:break-word}
+h1{font-size:clamp(1.8rem,4.6vw,2.45rem)}
+.muted,time,.tagline,.posts p,.before{color:var(--muted)}
+.skip{position:absolute;left:-999px;background:var(--bg);padding:.5rem 1rem;z-index:1}.skip:focus{left:1rem;top:1rem}
+
+/* the side column: above the text on a phone, beside it when there is room for both */
+@media(min-width:52em){body{display:grid;grid-template-columns:clamp(15rem,24vw,22rem) minmax(0,1fr)}}
+.side{background:var(--side);padding:clamp(1.5rem,4vw,3.1rem) clamp(1.35rem,3vw,2.2rem)}
+@media(max-width:51.99em){.side{padding-inline:clamp(1.35rem,6vw,4.9rem)}}
+main{padding:clamp(1.8rem,4vw,3.1rem) clamp(1.35rem,6vw,4.9rem) 4rem}
+main>*{max-width:37rem}
+.name{font-size:1.55rem}
+.name a{color:inherit;text-decoration:none}
+.tagline{margin:.9rem 0 0;font-size:.95rem;line-height:1.55;max-width:24em}
+.menu{list-style:none;display:flex;flex-wrap:wrap;gap:0 1.35rem;margin:.8rem 0 0;padding:0}
+.menu a{display:block;padding:.5rem 0;text-decoration:none}
+.menu a:hover{text-decoration:underline}
+.menu [aria-current]{color:var(--ink);font-weight:600}
+
+/* the list of posts, by year */
+.year+.year{margin-top:2.6rem}
+.year h2{font-size:1.85rem}
+.posts{list-style:none;margin:.4rem 0 0;padding:0}
+.posts li{padding:1rem 0;border-bottom:1px solid var(--line)}
+.post-line{display:flex;justify-content:space-between;align-items:baseline;gap:1.35rem}
+.post-line a{font-family:var(--title);font-size:1.17rem;font-weight:600;line-height:1.35;min-width:0;overflow-wrap:break-word}
+.post-line time{flex:none;font-size:.89rem}
+.posts p{margin:.2rem 0 0;font-size:.95rem;line-height:1.55;text-wrap:pretty}
+.pager{display:flex;gap:1.35rem;margin-top:2rem}
+.pager a{padding:.5rem 0}
+
+/* a post, and the about page */
+.date{margin:.7rem 0 0;font-size:.89rem}
+.prose{margin-top:1.8rem;overflow-wrap:break-word}
+.prose>*{margin:0 0 1.2rem}
+.prose>:last-child{margin-bottom:0}
+.prose :is(h2,h3){margin:2.2rem 0 .8rem}
+.prose h2{font-size:1.35rem}.prose h3{font-size:1.12rem}
+.prose :is(ul,ol){padding-left:1.2em}
+.prose li+li{margin-top:.4rem}
+.prose blockquote{padding-left:1.4em;font-style:italic;color:var(--muted)}
+.prose img{max-width:100%;height:auto}
+.before{margin:2.6rem 0 0;padding-top:1.1rem;border-top:1px solid var(--line);font-size:.95rem}
+
+@media print{.side nav,.before,.pager,.skip{display:none}body{display:block}}

@@ -46,7 +46,7 @@ final class Backup
         return match (true) {
             str_starts_with($rel, 'assets/uploads/'), $rel === 'media.json'          => 'media',
             str_starts_with($rel, 'templates/') || str_starts_with($rel, 'assets/'),
-            $rel === \Lou\Build\CustomCss::FILE                                  => 'design',
+            in_array($rel, [\Lou\Build\CustomCss::FILE, \Lou\Content\ThemeOptions::FILE], true) => 'design',
             default                                                                  => 'content',
         };
     }
@@ -150,7 +150,7 @@ final class Backup
             throw new LouException('There is nothing to back up in the parts you chose.');
         }
         $slug = Str::slug((string) $this->app->config['name'], 'site');
-        $file ??= $this->backupDir() . '/lou-backup-' . $slug . '-' . gmdate('Ymd-His') . '.zip';
+        $file ??= $this->newFile('lou-backup-' . $slug);
         Fs::ensureDir(dirname($file));
 
         $zip = new \ZipArchive();
@@ -217,7 +217,7 @@ final class Backup
         }
 
         if ($keep !== null) {
-            $this->prune($keep);
+            $this->prune($keep, $file);
         }
         return $file;
     }
@@ -319,10 +319,19 @@ final class Backup
         return $parts;
     }
 
+    /**
+     * <name>-YYYYMMDD-HHMMSS-<random>.zip (UTC). The random part keeps two backups made in the same second apart, and
+     * the name can't be guessed from the time a backup was made.
+     */
+    private function newFile(string $name): string
+    {
+        return $this->backupDir() . "/$name-" . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(6)) . '.zip';
+    }
+
     /** Before a restore: everything it may replace, plus the usual parts. */
     private function safetyBackup(array $parts): string
     {
-        return $this->create($this->backupDir() . '/before-restore-' . gmdate('Ymd-His') . '.zip', null, null, array_merge(self::defaultParts(), $parts));
+        return $this->create($this->newFile('before-restore'), null, null, array_merge(self::defaultParts(), $parts));
     }
 
     /**
@@ -474,17 +483,27 @@ final class Backup
         }
     }
 
-    public function prune(int $keep): void
+    /** Delete all but the newest $keep lou-backup-* files. $made, the backup just made, always counts as the newest. */
+    public function prune(int $keep, ?string $made = null): void
     {
         $all = glob($this->backupDir() . '/lou-backup-*.zip') ?: [];
-        sort($all);
-        foreach (array_slice($all, 0, max(0, count($all) - max(1, $keep))) as $f) {
+        $rank = static fn (string $f): array => [$f === $made, self::madeAt($f), (int) filemtime($f), $f];
+        usort($all, static fn ($a, $b) => $rank($b) <=> $rank($a));
+        foreach (array_slice($all, max(1, $keep)) as $f) {
             unlink($f);
         }
     }
 
+    /** When a backup was made: from the name's -YYYYMMDD-HHMMSS (UTC), with or without a random part after it, else the file time. */
+    public static function madeAt(string $path): int
+    {
+        $at = preg_match('/-(\d{8}-\d{6})(?:-[a-f0-9]{12})?\.zip$/', basename($path), $m)
+            ? \DateTimeImmutable::createFromFormat('!Ymd-His', $m[1], new \DateTimeZone('UTC')) : false;
+        return $at ? $at->getTimestamp() : (int) filemtime($path);
+    }
+
     /**
-     * Every backup in var/backups/, newest first. created: from the name's -YYYYMMDD-HHMMSS (UTC), else the file time.
+     * Every backup in var/backups/, newest first.
      * @return list<array{file: string, created: int, size: int}>
      */
     public function all(): array
@@ -495,9 +514,7 @@ final class Backup
             if (!self::validName($file)) {
                 continue;
             }
-            $at = preg_match('/-(\d{8}-\d{6})\.zip$/', $file, $m)
-                ? \DateTimeImmutable::createFromFormat('!Ymd-His', $m[1], new \DateTimeZone('UTC')) : false;
-            $list[] = ['file' => $file, 'created' => $at ? $at->getTimestamp() : (int) filemtime($path), 'size' => (int) filesize($path)];
+            $list[] = ['file' => $file, 'created' => self::madeAt($path), 'size' => (int) filesize($path)];
         }
         usort($list, static fn ($a, $b) => [$b['created'], $b['file']] <=> [$a['created'], $a['file']]);
         return $list;

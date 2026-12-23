@@ -14,6 +14,7 @@ use Lou\Content\Collection;
 use Lou\Content\Collections;
 use Lou\Content\ContentStore;
 use Lou\Content\Fields;
+use Lou\Content\History;
 use Lou\Content\Page;
 use Lou\Content\Site;
 use Lou\Content\Taxonomy;
@@ -214,6 +215,7 @@ trait CollectionRoutes
             $terms[$t] = ['label' => Collection::in($tax->label, $this->i18n()->lang), 'terms' => $c->terms($t, $lang), 'nested' => $tax->nested];
         }
         $label = Collection::in($col->singular, $this->i18n()->lang);
+        $files = "content/entries/{$col->id}/$id/";
         return $this->page($id === '' ? $this->tr('New: {type}', ['type' => $label]) : $this->tr('Edit: {title}', ['title' => (string) ($data['title'] ?? $id)]), 'entry', [
             'collection' => $col, 'collectionLabel' => Collection::in($col->label, $this->i18n()->lang), 'singular' => $label,
             'id' => $id, 'lang' => $lang, 'languages' => $langs, 'data' => $data ?? [], 'fields' => $fields, 'shared' => $shared,
@@ -226,6 +228,9 @@ trait CollectionRoutes
             'visibility' => $id !== '' ? ($site?->page("{$col->id}/$id", $lang)?->visibility
                 ?? (string) ($shared['visibility'] ?? ($data ?? [])['visibility'] ?? Visibility::LIVE)) : Visibility::LIVE,
             'presence' => $id !== '' ? $this->presence("{$col->id}/$id", $lang) : null,
+            'published' => $id !== '' && is_dir($this->app->siteDir . "/$files"),
+            'changed' => $id !== '' && array_filter($this->draft()->changedFiles(), fn ($f) => str_starts_with($f, $files)) !== [],
+            'lastPublish' => $id !== '' ? (new History($this->app))->lastFor($files) : null,
         ]);
     }
 
@@ -302,7 +307,8 @@ trait CollectionRoutes
             return $this->images()
                 ->process((string) $file['tmp_name'], (string) $file['name'], $this->draftDir(), null, $crop);
         }, $this->fileUploader(), $this->mediaPicker());
-        $values = $form->values($schema->defs, is_array($this->req->post['f'] ?? null) ? $this->req->post['f'] : []);
+        $values = EntryForm::withoutNewNo($form->values($schema->defs, is_array($this->req->post['f'] ?? null) ? $this->req->post['f'] : []),
+            is_array($page->data['fields'] ?? null) ? $page->data['fields'] : []);
         $this->inDraft(fn (ContentStore $cs) => $cs->setFields($page->id, $page->lang, $values, $schema), [$page->id, $page->lang, 'Page fields']);
         $this->db->audit('editor', 'page-fields', "{$page->id}/{$page->lang}", $this->user());
         $this->rebuildDraftPreviews();
@@ -361,8 +367,11 @@ trait CollectionRoutes
         }, $this->fileUploader(), $this->mediaPicker());
         $posted = is_array($this->req->post['f'] ?? null) ? $this->req->post['f'] : [];
         $sharedNames = array_flip($col->fields->sharedNames());
-        $own = $form->values(array_diff_key($col->fields->defs, $sharedNames), $posted);
-        $sharedValues = $form->values(array_intersect_key($col->fields->defs, $sharedNames), $posted);
+        // what is stored now, so saving an untouched form changes nothing
+        $stored = fn (string $file): array => $id !== '' && preg_match(Collections::ID_RE, $id) && is_file($f = $this->draft()->app()->siteDir . "/content/entries/{$col->id}/$id/$file.json") ? Fs::readJson($f) : [];
+        [$was, $wasShared] = [$stored($lang), $stored('shared')];
+        $own = EntryForm::withoutNewNo($form->values(array_diff_key($col->fields->defs, $sharedNames), $posted), (array) ($was['fields'] ?? []));
+        $sharedValues = EntryForm::withoutNewNo($form->values(array_intersect_key($col->fields->defs, $sharedNames), $posted), (array) ($wasShared['fields'] ?? []));
         $language = ['title' => $this->req->input('title'), 'fields' => $own];
         foreach (['description', 'seo_title'] as $k) {
             $language[$k] = trim($this->req->input($k)) === '' ? null : trim($this->req->input($k));
@@ -378,7 +387,10 @@ trait CollectionRoutes
                 $picked = $this->req->post['terms'][$t] ?? [];
                 $terms[$t] = is_array($picked) ? array_values(array_filter(array_map('strval', $picked))) : [];
             }
-            $shared['terms'] = $terms;
+            $terms = array_filter($terms, static fn (array $picked, string $t): bool => $picked !== [] || isset($wasShared['terms'][$t]), ARRAY_FILTER_USE_BOTH);
+            if ($terms !== []) {
+                $shared['terms'] = $terms;
+            }
         }
         if (array_key_exists('order', $this->req->post)) {
             $shared['order'] = trim($this->req->input('order')) === '' ? null : (int) $this->req->input('order');

@@ -83,12 +83,40 @@ final class Prefs
         return self::DATE_FORMATS[$this->dateFormat !== '' ? $this->dateFormat : (self::LANGUAGE_FORMATS[$uiLang] ?? 'iso')];
     }
 
+    /** Month names for dates in words. JS has its own (Intl); PHP's intl extension may be missing. */
+    private const MONTHS = [
+        'en' => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        'hu' => ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'],
+    ];
+
+    /**
+     * A time in words: "today at 17:05", "yesterday at 9:10", "18 December at 12:00", and "18 December 2025" in another year.
+     * Lower case, because it often stands inside a sentence; admin.css capitalises it at the start of a table cell.
+     * admin.js words() says the same for people without a time zone in their profile.
+     */
+    private function words(\DateTimeImmutable $d, \DateTimeImmutable $now, bool $dateOnly, I18n $t): string
+    {
+        $time = $d->format($this->patterns($t->lang)[1]);
+        $days = (int) $now->setTime(0, 0)->diff($d->setTime(0, 0))->format('%r%a');
+        if (abs($days) <= 1) {
+            return $dateOnly ? $t->plain([-1 => 'yesterday', 0 => 'today', 1 => 'tomorrow'][$days])
+                : $t->plain([-1 => 'yesterday at {time}', 0 => 'today at {time}', 1 => 'tomorrow at {time}'][$days], ['time' => $time]);
+        }
+        $vars = ['day' => $d->format('j'), 'month' => (self::MONTHS[$t->lang] ?? self::MONTHS['en'])[(int) $d->format('n') - 1], 'year' => $d->format('Y'), 'time' => $time];
+        return match (true) {
+            $d->format('Y') !== $now->format('Y') => $t->plain('{day} {month} {year}', $vars),
+            $dateOnly                             => $t->plain('{day} {month}', $vars),
+            default                               => $t->plain('{day} {month} at {time}', $vars),
+        };
+    }
+
     /**
      * A timestamp as <time>. With a time zone set, it is rendered in that zone and admin.js leaves it alone
      * (data-fixed). Without one, it is rendered in UTC and admin.js shows it in the browser's own time zone.
-     * The UTC time is always in the tooltip. Takes an ISO date, a SQLite "Y-m-d H:i:s" (UTC) or a Unix time.
+     * The full date and the UTC time are always in
+     * the tooltip. Without a date format picked under Profile, the text is in words (words()). Takes an ISO date, a SQLite "Y-m-d H:i:s" (UTC) or a Unix time.
      */
-    public function stamp(string|int|null $at, bool $dateOnly, string $uiLang): string
+    public function stamp(string|int|null $at, bool $dateOnly, I18n $t, ?int $now = null): string
     {
         if ($at === null || $at === '') {
             return '';
@@ -99,12 +127,15 @@ final class Prefs
             return Html::escape((string) $at);
         }
         $utc = $d->setTimezone(new \DateTimeZone('UTC'));
-        [$date, $time] = $this->patterns($uiLang);
+        [$date, $time] = $this->patterns($t->lang);
         $pattern = $dateOnly ? $date : "$date $time";
         $attrs = ' datetime="' . $utc->format('Y-m-d\\TH:i:s\\Z') . '"' . ($dateOnly ? ' data-date' : '');
         if ($this->timezone !== '') {
             $local = $utc->setTimezone(new \DateTimeZone($this->timezone));
-            return '<time' . $attrs . ' data-fixed title="' . $utc->format('Y-m-d H:i') . ' UTC">' . Html::escape($local->format($pattern)) . '</time>';
+            $full = $local->format("$date $time");
+            $text = $this->dateFormat !== '' ? $local->format($pattern)
+                : $this->words($local, (new \DateTimeImmutable('@' . ($now ?? time())))->setTimezone($local->getTimezone()), $dateOnly, $t);
+            return '<time' . $attrs . ' data-fixed title="' . Html::escape($full . ' (' . $utc->format('Y-m-d H:i') . ' UTC)') . '">' . Html::escape($text) . '</time>';
         }
         return '<time' . $attrs . '>' . Html::escape($utc->format($pattern)) . ($dateOnly ? '' : ' UTC') . '</time>';
     }

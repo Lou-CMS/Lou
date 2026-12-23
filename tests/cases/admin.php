@@ -13,6 +13,7 @@ use Lou\Build\Builder;
 use Lou\Db\Database;
 use Lou\Http\Request;
 use Lou\LouException;
+use Lou\Content\ContentStore;
 use Lou\Support\Fs;
 
 /** @return array{0: AdminApp, 1: ArraySession, 2: App, 3: Database} */
@@ -322,6 +323,9 @@ test('admin: rollback puts the previous build back', function () {
     $build = basename(glob($app->varDir . '/builds/before-*')[0]);
     $admin->handle(admin_req('POST', 'rollback', ['build' => $build]));
     check(!str_contains(file_get_contents($app->outputDir() . '/rolunk/index.html'), 'Új verzió'), 'old build expected');
+    $page = $admin->handle(admin_req('GET', 'history', [], ['headers' => ['accept' => 'text/html']]))->body;
+    contains($page, 'The live site shows an earlier copy.');
+    check(!str_contains($page, 'Live now') && !str_contains($page, 'r=history-undo'), 'no publish is live now, so none can be undone in one step');
     check($admin->handle(admin_req('POST', 'rollback', ['build' => '../../etc']))->status === 422, 'bad build name');
 });
 
@@ -356,7 +360,7 @@ test('admin: submissions export, deletion and redirect management', function () 
 
 test('admin: every screen renders', function () {
     [$admin] = admin_setup();
-    foreach (['pages', 'submissions', 'builds', 'backups', 'redirects', 'review', 'history', 'assistants'] as $r) {
+    foreach (['pages', 'submissions', 'backups', 'redirects', 'review', 'history', 'assistants'] as $r) {
         $res = $admin->handle(admin_req('GET', $r, [], ['headers' => ['accept' => 'text/html']]));
         check($res->status === 200, "$r: {$res->status}");
         contains($res->headers['Content-Security-Policy'], "script-src 'self'");
@@ -444,7 +448,8 @@ test('admin: the dashboard is the start screen and the side menu follows the rol
         [json_encode(['name' => 'Kiss <Anna>', 'email' => 'anna@example.hu']), gmdate('Y-m-d H:i:s')]);
     $r = $admin->handle(new Request('GET', [], [], ['host' => 'example.com', 'accept' => 'text/html'], '203.0.113.9', https: true));
     check($r->status === 200, "dashboard got {$r->status}");
-    contains($r->body, '<h1>Dashboard</h1>');
+    contains($r->body, '<h1>Hello, ');
+    check(!str_contains($r->body, '?r=edit"'), 'no button for the home page, which read as if it changed the Dashboard itself');
     contains($r->body, 'Kiss &lt;Anna&gt;', 'latest submissions are listed, escaped');
     contains($r->body, '<strong>1</strong> form submission');
     contains($r->body, 'href="/_lou/admin.php?r=dashboard" aria-current="page"', 'dashboard is the current menu item');
@@ -459,7 +464,7 @@ test('admin: the dashboard is the start screen and the side menu follows the rol
 test('admin: every screen renders inside the shell without inline styles or scripts', function () {
     [$admin, , $app] = admin_setup();
     $admin->handle(admin_req('POST', 'save', ['page' => 'about', 'lang' => 'hu', 'field' => 'hero.title', 'type' => 'text', 'value' => 'Shell']));
-    foreach (['dashboard', 'pages', 'review', 'history', 'submissions', 'assistants', 'redirects', 'builds', 'backups', 'settings', 'email', 'search-engines', 'share-links'] as $route) {
+    foreach (['dashboard', 'pages', 'review', 'history', 'submissions', 'assistants', 'redirects', 'backups', 'settings', 'email', 'search-engines', 'share-links'] as $route) {
         $r = $admin->handle(admin_req('GET', $route, [], ['headers' => ['accept' => 'text/html']]));
         check($r->status === 200, "$route got {$r->status}");
         contains($r->body, 'class="sidebar"', "$route: no side menu");
@@ -654,27 +659,54 @@ test('admin: long or rarely used sections are native <details> accordions', func
     [$admin] = admin_setup();
     $get = fn (string $r) => $admin->handle(admin_req('GET', $r, [], ['headers' => ['accept' => 'text/html']]))->body;
     $a = $get('assistants');
-    check(substr_count($a, '<details class="fold"') === 8 && substr_count($a, '<details class="fold" open>') === 1, 'one accordion per client (chat apps open), then tokens, app credentials and technical details');
+    check(substr_count($a, '<details class="fold"') === 5 && substr_count($a, '<details class="fold" open>') === 1, 'one accordion per client (chat apps open)');
+    check(substr_count($a, '<details class="fold fold-section"') === 3, 'then a card each for tokens, app credentials and technical details');
     contains($a, 'data-fold-all="#clients"');
     contains($get('theme'), '<summary>How it works</summary>');
     $edit = $get('edit');
-    contains($edit, '<details class="fold fold-panel"><summary><h2>Page settings</h2>', 'page settings start collapsed');
-    check(!str_contains($edit, 'fold-panel" open'), 'no editor panel section starts open');
-    contains($edit, '<summary><h2>Share</h2>');
+    contains($edit, '<details class="fold fold-panel" open><summary><h2>Page settings</h2>', 'the Page tab starts with its settings');
+    check(substr_count($edit, 'fold-panel" open') === 1, 'the other sections start collapsed');
 });
 
-test('admin: undo, redo and Review sit in a bar at the top of the editor panel', function () {
-    [$admin] = admin_setup();
-    $edit = $admin->handle(admin_req('GET', 'edit', [], ['query' => ['page' => 'about', 'lang' => 'en'], 'headers' => ['accept' => 'text/html']]))->body;
-    $bar = strpos($edit, '<div class="draft-bar">');
-    check($bar !== false && $bar < strpos($edit, 'Page settings'), 'draft bar comes before page settings');
-    foreach (['id="undo"', 'id="redo"', '?r=review"', 'id="status"'] as $needle) {
-        $at = strpos($edit, $needle);
-        check($at > $bar && $at < strpos($edit, 'Page settings'), "$needle is in the draft bar");
+test('admin: the page editor has a top bar over the page and a sidebar with two tabs', function () {
+    [$admin, , $app] = admin_setup();
+    $get = fn () => $admin->handle(admin_req('GET', 'edit', [], ['query' => ['page' => 'about', 'lang' => 'en'], 'headers' => ['accept' => 'text/html']]))->body;
+    $edit = $get();
+    $bar = substr($edit, (int) strpos($edit, '<header class="ed-bar">'), (int) strpos($edit, '</header>') - (int) strpos($edit, '<header class="ed-bar">'));
+    foreach (['aria-label="Pages"', 'id="page-switch"', 'aria-label="Undo"', 'aria-label="Redo"', 'data-width="phone"', 'id="share"', 'id="share-live"', 'data-state="none">No changes yet<', '?r=review"', '>Magyar</a>'] as $needle) {
+        contains($bar, $needle);
     }
-    contains($edit, 'aria-label="Undo" title="Undo">↶</button>', 'undo is an icon button with an accessible name');
-    contains($edit, 'aria-label="Redo" title="Redo">↷</button>');
-    contains($edit, 'title="Review and submit">Review</a>', 'short Review label, full text on hover');
+    contains($edit, 'role="tab" id="tab-selected" aria-controls="panel-selected" aria-selected="true"');
+    contains($edit, 'role="tab" id="tab-page" aria-controls="panel-page" aria-selected="false"');
+    check(strpos($edit, 'id="text-box"') < strpos($edit, 'id="panel-page"') && strpos($edit, 'id="meta-form"') > strpos($edit, 'id="panel-page"'), 'texts under Selected, settings under Page');
+
+    $r = body($admin->handle(admin_req('POST', 'save', ['page' => 'about', 'lang' => 'en', 'field' => 'hero.title', 'type' => 'text', 'value' => 'New title'])));
+    check($r['changes'] === 1, 'a save says how many changes wait in the draft');
+    $edit = $get();
+    contains($edit, 'data-state="saved">Saved in your draft<');
+    contains($edit, 'title="Review and submit">Review 1 change</a>');
+});
+
+test('admin: "Undo changes to this" knows what a text was before the draft', function () {
+    [$admin, , $app] = admin_setup();
+    $ask = fn (string $page, string $field) => body($admin->handle(admin_req('GET', 'field-original', [], ['query' => ['page' => $page, 'lang' => 'en', 'field' => $field]])));
+    $save = fn (string $page, string $field, string $value) => check(body($admin->handle(admin_req('POST', 'save', ['page' => $page, 'lang' => 'en', 'field' => $field, 'type' => 'text', 'value' => $value])))['ok'], $field);
+    $home = Fs::readJson($app->siteDir . '/content/pages/home/en.json')['fields'];
+    $title = Fs::readJson($app->siteDir . '/content/pages/about/en.json')['fields']['hero']['title'];
+    check($ask('about', 'hero.title') === ['ok' => true, 'original' => null], 'no draft, nothing to undo');
+    $save('about', 'hero.title', 'New title');
+    check($ask('about', 'hero.title')['original'] === $title, 'the text before the draft');
+    check($ask('about', 'hero.text')['original'] === null, 'unchanged');
+    check($ask('about', 'hero')['original'] === null && $ask('nope', 'hero.title')['original'] === null && $ask('about', '../x')['original'] === null, 'no such text');
+
+    $save('home', 'features.0.title', 'Quick');
+    check($ask('home', 'features.0.title')['original'] === $home['features'][0]['title'], 'inside a list');
+    $admin->handle(admin_req('POST', 'item', ['page' => 'home', 'lang' => 'en', 'item' => 'features.0', 'action' => 'down']));
+    check($ask('home', 'features.1.title')['original'] === null && $ask('home', 'features.0.title')['original'] === null, 'not guessed after items moved');
+
+    $company = (new ContentStore($app))->shared('site', 'en')['company'];
+    $save('home', 'site:company', 'Acme');
+    check($ask('home', 'site:company')['original'] === $company, 'a text on every page');
 });
 
 test('admin: backups can be deleted (admins only, only real backup files)', function () {
@@ -691,6 +723,32 @@ test('admin: backups can be deleted (admins only, only real backup files)', func
     check($admin->handle(admin_req('POST', 'backup-delete', ['file' => $file], $html))->status === 303, 'deleted');
     check(!is_file($app->varDir . "/backups/$file") && is_file($app->varDir . '/users.json'), 'only the backup is gone');
     contains($admin->handle(admin_req('GET', 'backups', [], $html))->body, "Backup $file deleted.");
+});
+
+test('backup file names: a random part, dated from the name with or without it, and pruned by date', function () {
+    [$admin, , $app] = admin_setup();
+    $dir = $app->varDir . '/backups';
+    $backup = new Backup($app);
+    [$one, $two] = [$backup->create(), $backup->create()];
+    check($one !== $two && is_file($one) && is_file($two), 'two in a row are two files');
+    check((bool) preg_match('/^lou-backup-[a-z0-9-]+-\d{8}-\d{6}-[a-f0-9]{12}\.zip$/', basename($one)), basename($one));
+    check(abs(Backup::madeAt($one) - time()) < 60, 'dated from the new name');
+    $latest = $backup->create(keep: 1);
+    check(glob("$dir/*.zip") === [$latest], 'the backup just made is the one kept, even within the same second');
+
+    // names from before the random part, another site name, and a name without a date
+    rename($latest, "$dir/lou-backup-zebra-20261101-100000.zip");
+    copy("$dir/lou-backup-zebra-20261101-100000.zip", "$dir/lou-backup-acme-20261120-100000-0123456789ab.zip");
+    copy("$dir/lou-backup-zebra-20261101-100000.zip", "$dir/mine.zip");
+    touch("$dir/mine.zip", gmmktime(10, 0, 0, 11, 10, 2026));
+    $order = ['lou-backup-acme-20261120-100000-0123456789ab.zip', 'mine.zip', 'lou-backup-zebra-20261101-100000.zip'];
+    check(array_column($backup->all(), 'file') === $order, 'newest first by date, not by name');
+    $page = $admin->handle(admin_req('GET', 'backups', [], ['headers' => ['accept' => 'text/html']]))->body;
+    $at = array_map(fn ($f) => strpos($page, "<code>$f</code>"), $order);
+    check($at[0] !== false && $at[0] < $at[1] && $at[1] < $at[2], 'the page lists them in the same order');
+    contains($page, 'datetime="2026-11-20T10:00:00');
+    $backup->prune(1);
+    check(is_file("$dir/$order[0]") && is_file("$dir/mine.zip") && !is_file("$dir/$order[2]"), 'prune keeps the newest by date');
 });
 
 test('backup clean up: lists what a rule matches, deletes only the ticked ones', function () {

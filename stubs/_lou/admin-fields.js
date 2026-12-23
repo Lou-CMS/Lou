@@ -15,6 +15,25 @@
     });
     return doc.body.firstChild ? doc.body.firstChild.innerHTML : '';
   }
+  /** Tells the form that a script changed something in it (the save bar, admin.js data-unsaved). */
+  function touched(node) { node.dispatchEvent(new Event('input', { bubbles: true })); }
+  // "89 of 300 characters" under fields with a limit
+  function counter(input) {
+    var note = document.createElement('small');
+    note.className = 'muted';
+    var update = function () { note.textContent = t('{n} of {max} characters', { n: input.value.length, max: input.maxLength }); };
+    input.addEventListener('input', update);
+    update();
+    input.parentNode.insertBefore(note, input.nextSibling);
+  }
+  document.querySelectorAll('[data-count]').forEach(function (input) { if (!input.closest('[data-spare]')) counter(input); });
+  // a file chosen with a Replace button: its name shows where a file picked from Media would (image fields say it themselves)
+  document.addEventListener('change', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-file-btn]');
+    if (!btn || btn.closest('[data-image-slot]')) return;
+    var name = btn.parentNode.querySelector('[id$="-name"]'), file = e.target.files && e.target.files[0];
+    if (name) name.textContent = file ? t('Chosen: {name}', { name: file.name }) : '';
+  });
   var pagesByLang = {};
   function linkPages(lang) {
     return function () {
@@ -42,7 +61,7 @@
     box.innerHTML = cleanHtml(area.value);
     var lang = area.form && area.form.elements.lang ? area.form.elements.lang.value : '';
     var rich = window.LouRich.attach(box, { t: t, block: true, pages: linkPages(lang), buttonClass: 'btn btn-small',
-      onChange: function () { area.value = rich.value(); } });
+      onChange: function () { area.value = rich.value(); touched(area); } });
     rich.toolbar.classList.add('rich-bar');
     box.addEventListener('input', function () { area.value = rich.value(); });
     // a required rich text field: the hidden textarea can't show the browser's own message, so the form says it here
@@ -69,6 +88,10 @@
     wrap.insertBefore(box, wrap.firstChild);
     wrap.insertBefore(rich.toolbar, box);
     area.parentNode.insertBefore(wrap, area);
+    // a click on the field's name goes to the text, not to the first toolbar button
+    if (label) label.addEventListener('click', function (e) {
+      if (!wrap.contains(e.target)) { e.preventDefault(); box.focus(); }
+    });
   }
   document.querySelectorAll('textarea[data-rich]').forEach(function (area) {
     if (!area.closest('[data-spare]')) enhanceRich(area); // a spare row's are enhanced in each copy
@@ -94,6 +117,7 @@
           var other = b[2] < 0 ? row.previousElementSibling : row.nextElementSibling;
           if (!other || !other.classList.contains('list-row') || other === spare) return;
           b[2] < 0 ? list.insertBefore(row, other) : list.insertBefore(other, row);
+          touched(list);
         });
         box.appendChild(btn);
       });
@@ -114,9 +138,20 @@
       row.querySelectorAll('[name]').forEach(function (el) {
         el.name = el.name.split(name + '[' + i + ']').join(name + '[' + next + ']').split(files + i + '__').join(files + next + '__');
       });
+      // the Media picker finds its input and label by id, so each row needs its own
+      row.querySelectorAll('[id]').forEach(function (el) { el.id += '-' + next; });
+      row.querySelectorAll('[data-media-target]').forEach(function (b) {
+        b.dataset.mediaTarget += '-' + next;
+        b.dataset.mediaLabel = b.dataset.mediaTarget + '-name';
+        row.querySelectorAll('[id="' + b.dataset.mediaTarget.replace(/-\d+$/, '') + '-name-' + next + '"]').forEach(function (n) { n.id = b.dataset.mediaLabel; });
+      });
       list.dataset.next = String(Number(next) + 1);
       list.insertBefore(row, spare);
       row.querySelectorAll('textarea[data-rich]').forEach(enhanceRich);
+      row.querySelectorAll('[data-count]').forEach(counter);
+      row.querySelectorAll('[data-file-drop]').forEach(window.LouAdmin.fileDrop);
+      if (window.LouAdmin.imageSlot) row.querySelectorAll('[data-image-slot]').forEach(window.LouAdmin.imageSlot);
+      touched(list);
       tools(row);
       var first = row.querySelector('input:not([type=hidden]),textarea,select');
       if (first) first.focus();

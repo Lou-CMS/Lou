@@ -397,7 +397,7 @@ test('collections admin: the entry form shows every field and saves a new entry,
 
     // a missing language opens as a copy of the default one to translate
     $hu = html_get($admin, 'entry', ['collection' => 'news', 'id' => 'summer-party', 'lang' => 'hu']);
-    contains($hu->body, 'This entry has no HU version yet.');
+    contains($hu->body, 'This entry has no Magyar version yet.');
     contains($hu->body, 'value="Summer party"');
 
     // a required field left empty is refused and nothing is written
@@ -418,8 +418,70 @@ test('collections admin: a field name, its * and its note are one grid item, and
     check(preg_match('#<label><span class="field-label">Date <span class="req"[^>]*>\*</span> <small class="muted shared-note">[^<]+</small></span><small class="muted">The day it happened\.</small><input type="date"#', $body) === 1, 'date field markup');
     check(preg_match('#<label>[^<]*<span class="req"#', $body) === 0, 'no bare * in a label');
     $css = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.css');
-    contains($css, '.stack.entry-form{max-width:76rem}');
-    contains($css, '.entry-form>label:not(.check):not(.title-field):not(:has(textarea)){grid-column:auto}');
+    contains($css, '.entry-main>.stack>label:not(.check):not(.title-field):not(:has(textarea)){grid-column:auto}');
+});
+
+test('collections admin: the entry form has language tabs, short facts and the status beside the texts, and a save bar', function () {
+    [$admin, $app] = entry_admin();
+    editJson($app->root . '/site/collections/news.json', function (array $c) {
+        $c['fields']['lead'] = ['type' => 'textarea', 'max' => 300];
+        $c['fields']['photo'] = ['type' => 'image', 'translate' => false];
+        return $c;
+    });
+    $page = fn (array $q = []) => html_get($admin, 'entry', $q + ['collection' => 'news', 'id' => 'new-office', 'lang' => 'en'])->body;
+    $body = $page();
+    contains($body, '<span lang="hu">Magyar</span>');
+    [$main, $side] = explode('<section class="card entry-status">', $body);
+    contains($main, 'name="title"');
+    contains($main, 'data-count');
+    contains($main, 'name="file__photo"', 'pictures stay with the texts');
+    check(!str_contains($main, 'name="f[date]"'), 'the date is not among the texts');
+    contains($side, 'name="f[date]"');
+    contains($side, 'form="visibility-form" name="visibility" value="hidden"');
+    check(!str_contains($side, 'Changed in your draft'), 'nothing changed yet');
+    contains($side, 'data-unsaved-only hidden');
+    contains($side, 'data-discard');
+    // one form can't be inside another: the visibility and "…" forms close before the entry's form opens
+    $form = substr($body, (int) strpos($body, 'class="entry-form"'));
+    check(!str_contains(substr($form, 0, (int) strpos($form, '</form>')), '<form'), 'no nested form');
+
+    // hiding it from the Status card comes back here and shows as a draft change
+    html_post($admin, 'visibility', ['id' => 'news/new-office', 'visibility' => 'hidden', 'back' => 'entry', 'collection' => 'news', 'page' => 'new-office', 'lang' => 'en']);
+    $body = $page();
+    contains($body, 'Changed in your draft');
+    contains($body, 'name="visibility" value="live"');
+
+    // a new entry has no status, tabs or "…" menu yet
+    $new = $page(['id' => '']);
+    check(!str_contains($new, 'entry-status') && !str_contains($new, 'card-tabs') && !str_contains($new, 'more-menu'), 'new entry');
+});
+
+test('history: the last publish that touched a folder, once it is live', function () {
+    [, $app] = entry_admin();
+    $h = new Lou\Content\History($app);
+    $rec = fn (string $path, bool $pending = false) => $h->record(['added' => [$path], 'modified' => [], 'deleted' => []], $app->siteDir, 'anna', [], $pending);
+    $first = $rec('content/entries/news/new-office/en.json');
+    $rec('content/entries/news/new-office-2/en.json');
+    $rec('content/entries/news/new-office/en.json', true);
+    check(($h->lastFor('content/entries/news/new-office/')['id'] ?? '') === $first, 'not another entry, not one still waiting');
+    check($h->lastFor('content/entries/news/gone/') === null, 'never published');
+});
+
+test('collections admin: saving an untouched form adds no switch nobody ticked; ticking and unticking it is kept', function () {
+    [$admin, $app] = entry_admin();
+    foreach ([$app->siteDir, draft_site($app)] as $dir) {
+        if (is_file("$dir/collections/people.json")) {
+            editJson("$dir/collections/people.json", function ($d) { $d['fields']['lead_role'] = ['type' => 'boolean', 'translate' => false]; return $d; });
+        }
+    }
+    $shared = fn (): array => Fs::readJson(draft_site($app) . '/content/entries/people/ann/shared.json')['fields'] ?? [];
+    $save = fn (array $f) => check(html_post($admin, 'entry', ['collection' => 'people', 'id' => 'ann', 'lang' => 'en', 'title' => 'Ann Example', 'f' => ['role' => 'Editor'] + $f])->status === 303, 'saved');
+    $save(['lead_role' => ['0']]);
+    check(!array_key_exists('lead_role', $shared()), 'never set, still not set');
+    $save(['lead_role' => ['0', '1']]);
+    check($shared()['lead_role'] === true, 'ticked');
+    $save(['lead_role' => ['0']]);
+    check($shared()['lead_role'] === false, 'unticked on purpose: a "no"');
 });
 
 test('collections admin: image uploads, duplicate and delete work on the draft', function () {

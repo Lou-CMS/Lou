@@ -39,7 +39,7 @@ $where = static function (array $s) use ($t): string {
   <tbody>
   <?php foreach ($rows as $id => $r): ?>
     <tr>
-      <td><strong><?= $e($id) ?></strong><br><small class="muted"><?= $e(implode(', ', $r['fields'])) ?></small></td>
+      <td><strong><?= $e(Lou\Plugin\Forms\Names::words((string) $id)) ?></strong><br><small class="muted"><?= $e(implode(', ', $r['fields'])) ?></small></td>
       <td><?= $where($r['summary']) ?>
         <?php if ($desktop && $r['summary']['mode'] === 'lou'): ?><br><span class="badge badge-warn"><?= $t('Hidden: needs a form service') ?></span><?php endif ?>
         <br><small class="muted"><?= $r['admin'] ? $t('Set here') : $t('Set by the site’s files') ?></small></td>

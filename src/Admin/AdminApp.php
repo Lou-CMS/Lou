@@ -18,6 +18,7 @@ use Lou\Build\CustomCode;
 use Lou\Build\ErrorPages;
 use Lou\Build\Maintenance;
 use Lou\Build\SiteIcon;
+use Lou\Content\ChangeGroups;
 use Lou\Content\Collection;
 use Lou\Content\Collections;
 use Lou\Content\ContentStore;
@@ -122,6 +123,7 @@ final class AdminApp
         'GET edit'            => 'contributor',
         'GET meta'            => 'contributor',
         'GET link-pages'      => 'contributor',
+        'GET field-original'  => 'contributor',
         'POST save'           => 'contributor',
         'POST presence'       => 'contributor',
         'POST image'          => 'contributor',
@@ -132,6 +134,7 @@ final class AdminApp
         'GET page-new'        => 'contributor',
         'POST page-new'       => 'contributor',
         'POST page-duplicate' => 'contributor',
+        'POST page-language' => 'contributor',
         'GET page-delete'     => 'contributor',
         'POST page-delete'    => 'contributor',
         'POST visibility'     => 'contributor',
@@ -194,12 +197,14 @@ final class AdminApp
         'POST submit'         => 'contributor',
         'POST revert'         => 'contributor',
         'GET review'          => 'contributor',
+        'POST draft-preview'  => 'contributor',
         'POST review-preview' => 'contributor',
         'POST reject'         => 'editor',
         'POST staging-revert' => 'editor',
         'GET history'         => 'contributor',
         'GET history-entry'   => 'contributor',
         'POST history-restore' => 'contributor',
+        'POST history-undo'   => 'editor',
         'GET assistants'      => 'admin',
         'POST token-add'      => 'admin',
         'POST token-revoke'   => 'admin',
@@ -241,6 +246,8 @@ final class AdminApp
         'GET theme'           => 'admin',
         'GET custom-css'      => 'admin',
         'POST custom-css'     => 'admin',
+        'GET theme-options'   => 'admin',
+        'POST theme-options'  => 'admin',
         'POST design-upload'  => 'admin',
         'POST theme-preview'  => 'admin',
         'POST theme-activate' => 'admin',
@@ -652,6 +659,12 @@ final class AdminApp
         return Collections::load($app->siteDir, $app->config['languages']);
     }
 
+    /** @return array<string, string> collection id => its name in the admin's language */
+    private function collectionNames(): array
+    {
+        return array_column($this->collectionMenu(), 'label', 'id');
+    }
+
     /** The menu entries for each collection (see views/_menu.php). @return list<array{id: string, label: string, singular: string, taxonomies: array<string, string>}> */
     private function collectionMenu(): array
     {
@@ -868,15 +881,16 @@ final class AdminApp
         return $out;
     }
 
-    /** The Dashboard's lines and widgets from the enabled plugins. @return array{glance: list<string>, widgets: list<string>} */
+    /** The Dashboard's lines and widgets from the enabled plugins. @return array{glance: list<string>, widgets: list<string>, attention: list<string>} */
     private function pluginDashboard(): array
     {
-        $out = ['glance' => [], 'widgets' => []];
+        $out = ['glance' => [], 'widgets' => [], 'attention' => []];
         foreach ($this->plugins()->registry()->dashboards() as $plugin => $fn) {
             try {
                 $r = $fn($this->adminContext($plugin));
                 array_push($out['glance'], ...array_map('strval', (array) ($r['glance'] ?? [])));
                 array_push($out['widgets'], ...array_map('strval', (array) ($r['widgets'] ?? [])));
+                array_push($out['attention'], ...array_map('strval', (array) ($r['attention'] ?? [])));
             } catch (\Throwable $e) {
                 ProblemLog::for($this->app)->exception("plugin:$plugin", $e);
             }
@@ -1074,7 +1088,7 @@ final class AdminApp
     /** A timestamp as <time> with the default preferences (UTC, admin.js localises it). See Prefs::stamp(). */
     public static function stamp(string|int|null $at, bool $dateOnly = false): string
     {
-        return (new Prefs())->stamp($at, $dateOnly, 'en');
+        return (new Prefs())->stamp($at, $dateOnly, I18n::load('en'));
     }
 
     private function deny(): Response
@@ -1163,8 +1177,8 @@ final class AdminApp
             'baseUrl'     => $this->app->siteUrl($this->req),
             'baseUrlMissing' => !$this->app->baseUrlConfigured(),
             'unpublished' => $this->session->get('user') ? $this->unpublished() : false,
-            'staged'      => $this->session->get('user') ? count(Workspace::staging($this->app)->changedFiles()) : 0,
-            'drafted'     => $this->session->get('user') ? count($this->draft()->changedFiles()) : 0,
+            'staged'      => $this->session->get('user') ? ChangeGroups::count(Workspace::staging($this->app)->changedFiles()) : 0,
+            'drafted'     => $this->session->get('user') ? ChangeGroups::count($this->draft()->changedFiles()) : 0,
             'needsRebuild' => $this->session->get('user') ? Updater::needsRebuild($this->app) : false,
             // an unfinished publish or rebuild (Lou\Build\Job): the notice to continue or cancel it, for those who publish
             'activeJob'   => $this->session->get('user') && Users::atLeast($this->role(), 'editor') ? \Lou\Build\Job::active($this->app) : null,
@@ -1179,6 +1193,8 @@ final class AdminApp
             'pluginMenu'  => $this->session->get('user') && empty($this->oauthFlow) ? $this->pluginMenu() : [],
             // admins: a badge on Problems with the problems nobody has marked as seen
             'newProblems' => $this->session->get('user') && $this->role() === 'admin' ? $this->newProblems() : 0,
+            // Theme → Options is in the menu when the theme offers any
+            'themeOptions' => $this->role() === 'admin' && is_file($this->app->siteDir . '/' . \Lou\Content\ThemeOptions::DEFINITION),
             'updateCheckDue'  => $this->role() === 'admin' && !$this->app->isDesktop() && $this->updater()->autoCheckDue($this->time()),
             'flash'       => $this->takeFlash(),
             'maintenance' => $maintenance = ($this->session->get('user') && !$this->app->isDesktop() ? $this->maintenanceBar() : null),
@@ -1198,11 +1214,13 @@ final class AdminApp
             't'           => $t,
             'uiLang'      => $t->lang,
             'datePatterns' => $prefs->patterns($t->lang),
+            // no format picked under Profile: "today at 17:05", "18 December" (admin.js and Prefs::stamp())
+            'dateWords'   => $prefs->dateFormat === '',
             // light or dark, set on <html> so the page is drawn in it from the first paint; empty follows the device
             'theme'       => $prefs->theme,
             // colour theme (data-accent on <html>); empty is the default Blue
             'accent'      => $prefs->accent,
-            'time'        => static fn (string|int|null $at, bool $dateOnly = false): string => $prefs->stamp($at, $dateOnly, $t->lang),
+            'time'        => fn (string|int|null $at, bool $dateOnly = false): string => $prefs->stamp($at, $dateOnly, $t, $this->time()),
             'roleName'    => static fn (string $r): string => match ($r) {
                 'admin' => $t->plain('Administrator'), 'editor' => $t->plain('Editor'), 'contributor' => $t->plain('Contributor'), default => $r,
             },

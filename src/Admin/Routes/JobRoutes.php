@@ -39,14 +39,24 @@ trait JobRoutes
         $this->rebuild = $job;
     }
 
-    /** Staging → site/ → live build. Without staging, just builds site/ (e.g. after redirect changes). */
+    /**
+     * Staging → site/ → live build. Without staging, just builds site/ (e.g. after redirect changes).
+     * With draft=1 the person's own draft goes along in the same step (Review → Publish).
+     */
     private function rPostPublish(): Response
     {
         $s = Workspace::staging($this->app);
         if ($s->exists() && $this->req->input('rev') !== (string) $s->meta()['rev']) {
             throw new LouException($this->tr('The changes waiting for review changed while you were looking at them. Review them again.'));
         }
-        $job = Job::start($this->app, Job::PUBLISH, (string) $this->user(), ['rev' => $this->req->input('rev'), 'force' => $this->req->input('force') === '1']);
+        $rev = $this->req->input('rev');
+        if ($this->req->input('draft') === '1') {
+            $rev = $this->stageDraft($this->req->input('draft_rev'));
+            if ($rev instanceof Response) {
+                return $rev;
+            }
+        }
+        $job = Job::start($this->app, Job::PUBLISH, (string) $this->user(), ['rev' => $rev, 'force' => $this->req->input('force') === '1']);
         $job->run(Job::budget(Job::$first), $this->db);
         return $this->jobPage($job);
     }

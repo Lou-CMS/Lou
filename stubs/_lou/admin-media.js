@@ -96,7 +96,11 @@
   }
   document.querySelectorAll('[data-media-pick]').forEach(function (b) {
     b.hidden = false;
-    b.addEventListener('click', function () { openPicker(b); });
+  });
+  // one listener for all of them: rows added to a list later have the button too
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-media-pick]') : null;
+    if (b) openPicker(b);
   });
 
   // Image hints and cropping (SPEC 8). A box with data-image-slot holds an image input: a file input, a hidden
@@ -283,7 +287,9 @@
     var status = el('div', 'slot-status');
     status.setAttribute('aria-live', 'polite');
     var anchor = file ? file.closest('label') || file : crop;
-    anchor.parentNode.insertBefore(status, anchor.nextSibling);
+    var holder = root.querySelector('[data-slot-status]'); // where the field wants the hints
+    if (holder) { holder.textContent = ''; holder.appendChild(status); }
+    else anchor.parentNode.insertBefore(status, anchor.nextSibling);
     var d = root.dataset;
     var cfg = {
       ratio: parseRatio(d.ratio), boxW: +d.boxW || 0, boxH: +d.boxH || 0, fit: d.fit || '',
@@ -366,6 +372,7 @@
           if (!chosen && media && cfg.curSrc) { media.value = cfg.curSrc; usedCurrent = true; }
           render();
           thumb(src.url, r);
+          crop.dispatchEvent(new Event('input', { bubbles: true }));
         });
       });
       row.appendChild(b);
@@ -419,6 +426,7 @@
       chosen = null;
       usedCurrent = false;
       clearCrop();
+      if (preview && preview.hasAttribute('data-slot-empty')) preview.hidden = true;
     }
     if (file) file.addEventListener('change', function () {
       forget();
@@ -448,6 +456,7 @@
   }
   document.querySelectorAll('[data-image-slot]').forEach(function (root) { root.imageSlot = imageSlot(root); });
 
+  L.imageSlot = imageSlot;     // rows added to a list (admin-fields.js)
   L.parseRatio = parseRatio;   // the page editor's image dialog (admin-editor.js)
 
   // Media page: the folder list folds away on small screens

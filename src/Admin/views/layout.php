@@ -45,7 +45,7 @@ $shell = !empty($user) && empty($flow);
 <link rel="stylesheet" href="<?= $e($endpoint) ?>/admin.css">
 <?php if (!empty($refreshUrl)): ?><noscript><meta http-equiv="refresh" content="1;url=<?= $e($refreshUrl) ?>"></noscript><?php endif ?>
 </head>
-<body class="<?= $shell ? 'shell' : 'guest' ?>" data-csrf="<?= $e($csrf) ?>" data-self="<?= $e($self) ?>" data-date="<?= $e($datePatterns[0]) ?>" data-time="<?= $e($datePatterns[1]) ?>" data-image-max="<?= (int) ($imageMax ?? 1920) ?>"<?= !empty($updateCheckDue) ? ' data-update-check' : '' ?><?php if ($t->js()): ?> data-i18n="<?= $e(json_encode($t->js(), JSON_UNESCAPED_UNICODE)) ?>"<?php endif ?>>
+<body class="<?= $shell ? 'shell' : 'guest' ?>" data-csrf="<?= $e($csrf) ?>" data-self="<?= $e($self) ?>" data-date="<?= $e($datePatterns[0]) ?>" data-time="<?= $e($datePatterns[1]) ?>"<?= $dateWords ? ' data-words' : '' ?> data-image-max="<?= (int) ($imageMax ?? 1920) ?>"<?= !empty($updateCheckDue) ? ' data-update-check' : '' ?><?php if ($t->js()): ?> data-i18n="<?= $e(json_encode($t->js(), JSON_UNESCAPED_UNICODE)) ?>"<?php endif ?>>
 <?php if ($shell): ?>
 <header class="topbar">
   <button class="topbar-toggle" type="button" id="menu-toggle" aria-controls="sidebar" aria-expanded="false"><?= $svg('menu') ?><span class="sr"><?= $t('Menu') ?></span></button>
@@ -58,13 +58,12 @@ $shell = !empty($user) && empty($flow);
   <?php else: ?>
   <a class="topbar-site" href="<?= $e($siteLink) ?>" target="_blank" rel="noopener"><?= $e($siteName) ?> <?= $svg('ext') ?><span class="sr"><?= $t('(opens the live site)') ?></span></a>
   <?php endif ?>
-  <?php if ($staged || $drafted): ?>
-    <?php if ($staged): $waiting = $t('{n} waiting for review', ['n' => $staged]); /* phones: only the count, like the menu's badge */ ?>
+  <?php if ($drafted): ?>
+    <a class="topbar-status" href="<?= $self ?>?r=review" title="<?= $t('Visitors don’t see these changes yet') ?>"><span class="hide-sm"><?= $t('Draft') ?>:&nbsp;</span><?= $t('{n} change|{n} changes', ['n' => $drafted]) ?></a>
+  <?php elseif ($staged): $waiting = $t('{n} waiting for review', ['n' => $staged]); /* phones: only the count, like the menu's badge */ ?>
     <a class="topbar-status" href="<?= $self ?>?r=review" title="<?= $waiting ?>" aria-label="<?= $waiting ?>"><span class="hide-sm"><?= $waiting ?></span><span class="count" aria-hidden="true"><?= (int) $staged ?></span></a>
-    <?php else: ?>
-    <a class="topbar-status" href="<?= $self ?>?r=review"><?= $t('Draft') ?><span class="hide-sm">&nbsp;<?= $t('not submitted') ?></span></a>
-    <?php endif ?>
   <?php endif ?>
+  <span class="topbar-spacer"></span>
   <?php if (!empty($maintenance)): ?>
     <?php $maintTitle = $t('The site is down for visitors: they see the maintenance page.') ?>
     <?php if ($role === 'admin'): ?>
@@ -72,11 +71,9 @@ $shell = !empty($user) && empty($flow);
     <?php else: ?>
       <span class="topbar-maint is-on" title="<?= $maintTitle ?>"><span class="switch" aria-hidden="true"></span><span class="maint-label"><span class="label-long"><?= $t('Maintenance on') ?></span><span class="label-short"><?= $t('Maintenance') ?></span></span></span>
     <?php endif ?>
-  <?php elseif ($role === 'admin' && empty($desktop)): ?>
-    <a class="topbar-maint" href="<?= $self ?>?r=maintenance" title="<?= $t('Take the site down for visitors for a while') ?>"><span class="switch" aria-hidden="true"></span><?= $t('Maintenance') ?></a>
   <?php endif ?>
   <?php if (!empty($mcpState) && ($mcpState['enabled'] || $role === 'admin')): $mcpOn = $mcpState['enabled']; ?>
-    <?php // MCP status (Settings → MCP), the same switch as maintenance: admins click it for Settings → MCP; editors only see it while it is on ?>
+    <?php // MCP status (Settings → MCP), the same switch as maintenance: admins always see it (it often needs turning on) and click it for Settings → MCP; editors only see it while it is on ?>
     <span class="topbar-mcp<?= $mcpOn ? ' is-on' : '' ?>">
       <?php $label = '<span class="switch" aria-hidden="true"></span><span class="label-long">' . $t('MCP access') . '</span><span class="label-short">MCP</span><span class="sr">: ' . ($mcpOn ? $t('On') : $t('Off')) . '</span>'
           . ($mcpOn && $mcpState['until'] ? '<span class="hide-sm">&nbsp;' . $t('until {!time}', ['time' => $time($mcpState['until'])]) . '</span>' : ''); ?>
@@ -87,15 +84,20 @@ $shell = !empty($user) && empty($flow);
       <?php endif ?>
     </span>
   <?php endif ?>
-  <span class="topbar-spacer"></span>
   <?php if (!empty($desktop)): // Lou Desktop: one person, no account to sign out of ?>
   <a class="topbar-user" href="<?= $self ?>?r=profile" title="<?= $t('Your profile and preferences') ?>"><?= $t('Profile') ?></a>
   <?php else: ?>
-  <a class="topbar-user" href="<?= $self ?>?r=profile" title="<?= $t('Your profile and preferences') ?>"><span class="hide-sm"><?= $t('Signed in as') ?> </span><strong><?= $e($user) ?></strong> <span class="topbar-role"><?= $e(mb_strtolower($roleName($role))) ?></span></a>
-  <form method="post" action="<?= $self ?>?r=logout" class="inline">
-    <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-    <button class="topbar-btn" type="submit"><?= $t('Log out') ?></button>
-  </form>
+  <details class="topbar-account" data-popup>
+    <summary aria-label="<?= $t('Your account') ?>: <?= $e($user) ?>"><span class="avatar" aria-hidden="true"><?= $e(mb_strtoupper(mb_substr($user, 0, 1))) ?></span><span class="topbar-name"><?= $e($user) ?></span></summary>
+    <div class="account-menu">
+      <p><strong><?= $e($user) ?></strong> <span class="topbar-role"><?= $e(mb_strtolower($roleName($role))) ?></span></p>
+      <a href="<?= $self ?>?r=profile"><?= $t('Your profile and preferences') ?></a>
+      <form method="post" action="<?= $self ?>?r=logout">
+        <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+        <button type="submit"><?= $t('Log out') ?></button>
+      </form>
+    </div>
+  </details>
   <?php endif ?>
 </header>
 <nav class="sidebar" id="sidebar" aria-label="<?= $t('Admin menu') ?>">

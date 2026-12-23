@@ -46,7 +46,7 @@ function i18n_keys(): array
         $keys[$text] = $js;
     }
     // the Review screen's change descriptions
-    preg_match_all('/say\(\$tr, \'((?:[^\'\\\\]|\\\\.)*)\'/', (string) file_get_contents(dirname(__DIR__, 2) . '/src/Content/ChangeList.php'), $m);
+    preg_match_all('/say\(\$tr, \'((?:[^\'\\\\]|\\\\.)*)\'/', file_get_contents(dirname(__DIR__, 2) . '/src/Content/ChangeList.php') . file_get_contents(dirname(__DIR__, 2) . '/src/Content/ChangeGroups.php'), $m);
     foreach ($m[1] as $lit) {
         $keys[stripcslashes($lit)] = 'ChangeList.php';
     }
@@ -98,7 +98,9 @@ function i18n_keys(): array
         $keys[stripcslashes($lit)] = 'Reporter.php';
     }
     // values shown through $t($value): submission and subscriber states, kinds of change
-    foreach (['ok', 'partial', 'failed', 'synced', 'added', 'modified', 'changed', 'deleted'] as $text) {
+    foreach (['ok', 'added', 'modified', 'changed', 'deleted',
+        // what went wrong with a submission (Forms' Names::problem), and its steps
+        'Email not sent', 'Not added to the newsletter', 'Not everything was sent', 'Email', 'Newsletter', 'Webhook'] as $text) {
         $keys[$text] = 'dynamic';
     }
     // the editor's undo/redo labels (AdminApp::historyState) and the item toolbar's errors (ContentStore::itemAction)
@@ -242,13 +244,40 @@ test('i18n: translating escapes values, picks plural forms and falls back to Eng
 
 test('i18n: dates follow the chosen format and time zone', function () {
     $at = '2026-11-25T19:46:38Z';
-    check((new Prefs())->stamp($at, false, 'hu') === '<time datetime="2026-11-25T19:46:38Z">2026. 11. 25. 19:46 UTC</time>', 'Hungarian format by default for hu');
-    check((new Prefs(dateFormat: 'us'))->stamp($at, false, 'hu') === '<time datetime="2026-11-25T19:46:38Z">11/25/2026 7:46 PM UTC</time>', 'a chosen format wins');
-    $fixed = (new Prefs(timezone: 'Europe/Budapest'))->stamp($at, false, 'en');
-    check($fixed === '<time datetime="2026-11-25T19:46:38Z" data-fixed title="2026-11-25 19:46 UTC">2026-11-25 20:46</time>', $fixed);
-    check((new Prefs(timezone: 'Europe/Budapest', dateFormat: 'eu'))->stamp($at, true, 'en') === '<time datetime="2026-11-25T19:46:38Z" data-date data-fixed title="2026-11-25 19:46 UTC">25.11.2026</time>', 'date only');
+    [$en, $hu] = [I18n::load('en'), I18n::load('hu')];
+    check((new Prefs())->stamp($at, false, $hu) === '<time datetime="2026-11-25T19:46:38Z">2026. 11. 25. 19:46 UTC</time>', 'Hungarian format by default for hu');
+    check((new Prefs(dateFormat: 'us'))->stamp($at, false, $hu) === '<time datetime="2026-11-25T19:46:38Z">11/25/2026 7:46 PM UTC</time>', 'a chosen format wins');
+    $fixed = (new Prefs(timezone: 'Europe/Budapest', dateFormat: 'iso'))->stamp($at, false, $en);
+    check($fixed === '<time datetime="2026-11-25T19:46:38Z" data-fixed title="2026-11-25 20:46 (2026-11-25 19:46 UTC)">2026-11-25 20:46</time>', $fixed);
+    check((new Prefs(timezone: 'Europe/Budapest', dateFormat: 'eu'))->stamp($at, true, $en) === '<time datetime="2026-11-25T19:46:38Z" data-date data-fixed title="25.11.2026 20:46 (2026-11-25 19:46 UTC)">25.11.2026</time>', 'date only');
     $p = Prefs::fromArray(['lang' => 'xx', 'timezone' => 'Mars/Base', 'date_format' => 'nope', 'edit_lang' => '../x', 'start_page' => 'builds']);
     check($p->toArray() === [], 'bad stored values fall back to the defaults');
+});
+
+test('i18n: without a chosen format, dates are in words, by the day in the user\'s time zone', function () {
+    $prefs = new Prefs(timezone: 'Europe/Budapest');
+    $now = gmmktime(16, 0, 0, 12, 23, 2026);   // 17:00 in Budapest
+    $say = static fn (string $at, bool $dateOnly = false, string $lang = 'en'): string =>
+        html_entity_decode(strip_tags($prefs->stamp($at, $dateOnly, I18n::load($lang), $now)));
+    foreach ([
+        ['2026-12-23T13:05:00Z', 'today at 14:05', 'today', 'ma 14:05', 'ma'],
+        ['2026-12-22T23:30:00Z', 'today at 00:30', 'today', 'ma 00:30', 'ma'],                          // the 23rd in Budapest
+        ['2026-12-22T09:10:00Z', 'yesterday at 10:10', 'yesterday', 'tegnap 10:10', 'tegnap'],
+        ['2026-12-24T09:10:00Z', 'tomorrow at 10:10', 'tomorrow', 'holnap 10:10', 'holnap'],
+        ['2026-12-18T11:00:00Z', '18 December at 12:00', '18 December', 'december 18. 12:00', 'december 18.'],
+        ['2025-07-01T11:00:00Z', '1 July 2025', '1 July 2025', '2025. július 1.', '2025. július 1.'],
+        ['2027-01-05T11:00:00Z', '5 January 2027', '5 January 2027', '2027. január 5.', '2027. január 5.'],
+    ] as [$at, $en, $enDate, $hu, $huDate]) {
+        $got = [$say($at), $say($at, true), $say($at, false, 'hu'), $say($at, true, 'hu')];
+        check($got === [$en, $enDate, $hu, $huDate], "$at: " . json_encode($got, JSON_UNESCAPED_UNICODE));
+    }
+    contains($prefs->stamp('2026-12-18T11:00:00Z', true, I18n::load('en'), $now), 'title="2026-12-18 12:00 (2026-12-18 11:00 UTC)"', 'the full date is in the tooltip');
+
+    [$admin, , $app] = admin_setup();
+    $get = static fn () => $admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body;
+    contains($get(), ' data-words', 'admin.js writes them in words too');
+    (new Users($app->varDir . '/users.json'))->setPrefs('bence', new Prefs(dateFormat: 'iso'));
+    check(!str_contains($get(), ' data-words'), 'a picked format is kept');
 });
 
 test('i18n: users keep their preferences when re-added, and can change their password', function () {
@@ -287,8 +316,8 @@ test('admin: profile switches the whole admin to Hungarian for that user only', 
     contains($page, 'data-date="Y. m. d." data-time="H:i"', 'Hungarian date format for admin.js');
     contains($page, '<option value="Europe/Budapest" selected>');
     $dash = $admin->handle(admin_req('GET', 'dashboard', [], $html))->body;
-    contains($dash, 'Legutóbbi beküldések');
-    check(!str_contains($dash, 'Latest submissions'), 'no English left on the dashboard');
+    contains($dash, 'Üzenetek az űrlapokból');
+    check(!str_contains($dash, 'Messages from your forms'), 'no English left on the dashboard');
 
     $stored = Fs::readJson($app->varDir . '/users.json')['bence']['prefs'];
     check($stored === ['lang' => 'hu', 'timezone' => 'Europe/Budapest', 'edit_lang' => 'en', 'start_page' => 'review'], json_encode($stored));
@@ -298,7 +327,7 @@ test('admin: profile switches the whole admin to Hungarian for that user only', 
     $session->set('user', 'kliens');
     $session->set('sv', (new \Lou\Admin\Users($app->varDir . '/users.json'))->sessionVersion('kliens'));
     $session->set('role', 'editor');
-    contains($admin->handle(admin_req('GET', 'dashboard', [], $html))->body, 'Latest submissions');
+    contains($admin->handle(admin_req('GET', 'dashboard', [], $html))->body, 'Messages from your forms');
 
     check($admin->handle(admin_req('POST', 'profile', ['timezone' => 'Mars/Base'], $html))->status === 200
         && !str_contains(json_encode(Fs::readJson($app->varDir . '/users.json')['kliens']), 'Mars'), 'unknown time zones are refused');

@@ -426,7 +426,7 @@ trait MediaRoutes
                 str_starts_with($p, 'content/')                                 => 'content',
                 default                                                         => 'settings',
             };
-            $out[] = ['label' => ChangeList::label($p, $contents, $tr), 'href' => $href, 'kind' => $kind, 'path' => $p];
+            $out[] = ['label' => ChangeList::label($p, $contents, $tr, $this->collectionNames()), 'href' => $href, 'kind' => $kind, 'path' => $p];
         }
         return $out;
     }

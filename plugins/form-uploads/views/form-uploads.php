@@ -11,7 +11,7 @@ $forever = $settings['keep_days'] === 0;
 <div class="page-head"><h1><?= $t('Form uploads') ?></h1></div>
 <p class="lead muted"><?= $t('Files visitors attach to forms. They are kept outside the website, and editors download them on each submission’s page.') ?></p>
 
-<div class="widget">
+<div class="card upload-usage">
   <p><strong><?= $t('{used} of {quota} used', ['used' => Names::size($used), 'quota' => Names::size($quota)]) ?></strong> <small class="muted"><?= $t('{n} file|{n} files', ['n' => $count]) ?></small></p>
   <div class="job-bar"><progress max="100" value="<?= $share ?>"><?= $share ?>%</progress><span class="job-percent"><?= $share ?>%</span></div>
   <?php if ($used >= $quota): ?><p class="notice notice-warn" role="alert"><?= $t('The storage is full, so forms take no files until some are deleted or the limit is raised.') ?></p><?php endif ?>
@@ -26,7 +26,7 @@ $forever = $settings['keep_days'] === 0;
   <tbody>
   <?php foreach ($forms as $f): ?>
     <tr>
-      <td><?= $e($f['form']) ?></td><td><?= $e($f['field']) ?></td><td><?= $e($f['rules']->typeList()) ?></td>
+      <td><?= $e(Names::words($f['form'])) ?></td><td><?= $e(Names::words($f['field'])) ?></td><td><?= $e($f['rules']->typeList()) ?></td>
       <td class="num"><?= $e(Names::size(min($f['rules']->maxBytes, (int) ($phpMb * 1048576)))) ?></td><td class="num"><?= (int) $f['rules']->count ?></td>
       <td><?= $f['keep'] === 0 ? $t('until deleted') : $t('{n} day|{n} days', ['n' => $f['keep']]) ?></td>
     </tr>
@@ -35,6 +35,7 @@ $forever = $settings['keep_days'] === 0;
 </table>
 <?php endif ?>
 
+<section class="widget settings-section">
 <h2><?= $t('Limits and keeping files') ?></h2>
 <form method="post" action="<?= $self ?>?r=form-uploads" class="stack">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
@@ -58,6 +59,7 @@ $forever = $settings['keep_days'] === 0;
   <button class="btn" type="submit"><?= $t('Clean up now') ?></button>
   <small class="muted"><?= $last ? $t('Last clean up: {!when}. It runs by itself once a day.', ['when' => $time(gmdate('c', $last))]) : $t('It runs by itself once a day.') ?></small>
 </form>
+</section>
 
 <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
   <ul>

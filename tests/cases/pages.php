@@ -102,6 +102,40 @@ test('pages: duplicate any page as a hidden copy; delete writes the redirects an
     contains((string) file_get_contents("$root/public/.htaccess"), '/szolgaltatasok');
 });
 
+test('pages: the list filters by status and search, and starts a missing translation, hidden until it is translated', function () {
+    [$admin, , $app] = admin_setup('editor');
+    unlink("$app->siteDir/content/pages/about/en.json");
+    $html = ['headers' => ['accept' => 'text/html']];
+    $list = fn (array $q = []) => $admin->handle(admin_req('GET', 'pages', [], $html + ['query' => $q]))->body;
+    $ids = function (string $body): array {
+        preg_match_all('#id: <code>([a-z0-9-]+)</code>#', $body, $m);
+        return $m[1];
+    };
+    $body = $list();
+    check(count($ids($body)) > 3, 'all pages');
+    contains($body, 'action="/_lou/admin.php?r=page-language"');
+    check(!str_contains($body, 'has no translation for'), 'the list shows it, so there is no warning on top');
+    check($ids($list(['show' => 'missing'])) === ['about'], json_encode($ids($list(['show' => 'missing']))));
+    check($ids($list(['q' => 'szolgált'])) === ['services'], 'search in any language');
+    contains($list(['q' => 'no such page']), 'No page matches.');
+
+    // a page without a translation can still be copied
+    check($admin->handle(admin_req('POST', 'page-duplicate', ['page' => 'about'], $html))->status === 303, 'duplicated');
+    $draft = draft_site($app, 'kliens');
+    check(is_file("$draft/content/pages/about-2/hu.json") && !is_file("$draft/content/pages/about-2/en.json"), 'the copy has the same languages');
+
+    $r = $admin->handle(admin_req('POST', 'page-language', ['page' => 'about', 'lang' => 'en'], $html));
+    check($r->status === 303 && str_contains($r->headers['Location'] ?? '', 'page=about&lang=en'), $r->body);
+    $hu = Fs::readJson("$draft/content/pages/about/hu.json");
+    $en = Fs::readJson("$draft/content/pages/about/en.json");
+    check($en['title'] === $hu['title'] && $en['visibility'] === 'hidden' && ($hu['visibility'] ?? 'live') === 'live', json_encode($en));
+    contains($list(), 'Changed in your draft');
+    contains($list(['show' => 'hidden']), 'EN: hidden');
+    check($admin->handle(admin_req('POST', 'page-language', ['page' => 'about', 'lang' => 'en']))->status === 422, 'only once');
+    check($admin->handle(admin_req('POST', 'page-language', ['page' => 'about', 'lang' => 'xx']))->status === 422, 'only configured languages');
+    check($admin->handle(admin_req('POST', 'page-language', ['page' => '../x', 'lang' => 'en']))->status === 422, 'only pages');
+});
+
 test('pages: the admin adds, copies and deletes pages in the draft; contributors may add but not delete; slugs stay editable until live', function () {
     [$admin, , $app] = admin_setup('editor');
     $html = ['headers' => ['accept' => 'text/html']];

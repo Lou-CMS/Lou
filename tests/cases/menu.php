@@ -88,9 +88,10 @@ test('menu: the admin sidebar shows sub-pages, opens the current section and mar
     $page = $admin->handle(admin_req('GET', 'custom-css', [], ['headers' => ['accept' => 'text/html']]))->body;
     contains($page, '?r=custom-css" aria-current="page"><span>Custom CSS</span>');
 
-    $page = $admin->handle(admin_req('GET', 'builds', [], ['headers' => ['accept' => 'text/html']]))->body;
-    contains($page, '<li class="has-sub open"><a href="/_lou/admin.php?r=history"><svg', 'Undo a publish (builds) lives under History');
-    contains($page, '?r=builds" aria-current="page"><span>Undo a publish</span>');
+    $r = $admin->handle(admin_req('GET', 'builds', [], ['headers' => ['accept' => 'text/html']]));
+    check($r->status === 303 && str_ends_with($r->headers['Location'], '?r=history#copies'), 'the old Undo a publish page leads to History');
+    $page = $admin->handle(admin_req('GET', 'history', [], ['headers' => ['accept' => 'text/html']]))->body;
+    contains($page, '<li><a href="/_lou/admin.php?r=history" aria-current="page"><svg', 'History is one page');
     check(!str_contains($page, 'Shared preview links'), 'share links have their own page now');
     $page = $admin->handle(admin_req('GET', 'share-links', [], ['headers' => ['accept' => 'text/html']]))->body;
     contains($page, '<h1>Shared preview links</h1>');
@@ -101,7 +102,7 @@ test('menu: the admin sidebar shows sub-pages, opens the current section and mar
     [$editor] = admin_setup('editor');
     check($editor->handle(admin_req('GET', 'share-links'))->status === 403, 'share links are admin-only');
     $page = $editor->handle(admin_req('GET', 'history', [], ['headers' => ['accept' => 'text/html']]))->body;
-    contains($page, '<li><a href="/_lou/admin.php?r=history" aria-current="page"><svg', 'editors only have Changes, so History is a plain item');
+    contains($page, '<li><a href="/_lou/admin.php?r=history" aria-current="page"><svg', 'for editors too');
 
     [$contributor] = admin_setup('contributor');
     $page = $contributor->handle(admin_req('GET', 'site-details', [], ['headers' => ['accept' => 'text/html']]))->body;

@@ -3,7 +3,7 @@ $kb = static fn (int $bytes): string => $bytes >= 1048576 ? number_format($bytes
 ?>
 <h1><?= $t('Create backup') ?></h1>
 <p class="lead muted"><?= $t('Choose what goes into the .zip. Passwords and API keys are never included.') ?></p>
-<form method="post" action="<?= $self ?>?r=backup" class="stack">
+<form method="post" action="<?= $self ?>?r=backup" class="card stack">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <input type="hidden" name="parts_chosen" value="1">
   <fieldset class="plain"><legend><?= $t('What to include') ?></legend>

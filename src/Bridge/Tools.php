@@ -706,7 +706,7 @@ final class Tools
             foreach ($c->collections() as $col) {
                 $collections[$col->id] = ['label' => $col->label, 'base' => $col->base, 'template' => $col->base !== null ? $col->template : null,
                     'sort' => $col->sort, 'taxonomies' => $col->taxonomies, 'fields' => $col->fields->defs]
-                    + ($col->feed > 0 ? ['feed' => $col->feed] : []) + ($col->schema !== null ? ['schema' => $col->schema] : []) + [
+                    + ($col->feed > 0 ? ['feed' => $col->feed] : []) + ($col->schema !== null ? ['schema' => $col->schema] : []) + ($col->summary !== null ? ['summary' => $col->summary] : []) + [
                     'entries' => array_map(fn ($l) => count($c->entries($col->id, $l)), array_combine($site->languages(), $site->languages()))];
             }
             foreach ($c->taxonomies() as $tax) {
@@ -832,6 +832,10 @@ final class Tools
         - code.json                  : admin code for the live site, {"head": html, "body": html, "csp": {"connect-src": ["https://…"]}};
                                        head/body go before </head> and </body> (analytics, tag managers). Read-only for you:
                                        only an administrator can change it, in the admin under Settings → Custom code.
+        - templates/theme.json       : optional choices the theme offers in Admin → Theme → Options: {"options": {"colours": {"label",
+                                       "choices": {"blue": {"label", "colours"?: ["#fff"], "font"?: "Charter, serif"}}}}}. The first
+                                       choice is the default; the layout reads the pick with $v->option('colours').
+        - theme-options.json         : what this site picked, e.g. {"colours": "green"}
         - custom.css                 : site-wide CSS (Admin → Theme → Custom CSS), linked on every page after the theme's own
                                        stylesheets, also in previews. Not part of the theme: theme switches keep it. Good for
                                        small design tweaks; plain CSS only, no HTML tags. Files from other sites are blocked by
@@ -843,7 +847,8 @@ final class Tools
           label / singular (text or {"en": …, "hu": …}), base (page id: entries are built at /<base page URL>/<entry slug>/ with
           the "template"; leave base out for entries that are only listed, e.g. testimonials), sort ("-date", "title", "order"
           or a field, - = descending), taxonomies (ids), search (false keeps entries out of the site search), feed (true or a
-          number: an Atom feed of the newest entries at /<base page URL>/feed.xml, linked from the list and entry pages), schema
+          number: an Atom feed of the newest entries at /<base page URL>/feed.xml, linked from the list and entry pages), summary
+          (a text or textarea field that is the entry's description when it has none of its own), schema
           ("Article", "NewsArticle" or "BlogPosting": Article structured data on entry pages, dated by the sort field or the first
           date field; an entry field "author" linking to another collection names the author), and
           fields: name => {"type", "label"?, "help"?, "required"?, "translate"?, …}. Types: text, textarea, rich, number (min, max,
@@ -890,7 +895,8 @@ final class Tools
         without arguments on a list or term page: the entries of the current page), each {id, collection, title, url, description,
         fields (raw), terms: {topic: [{id, name, url}]}}; $v->pagination() ({current, total, prev, next, pages: [{n, url, current}]});
         $v->terms('topic') (the entry's terms; true as 2nd argument: all terms with count), $v->term() (on a term page),
-        $v->entry('author') / $v->related('authors') (linked entries), $v->prev(), $v->next(), $v->date('date', 'long'|'short'|'iso').
+        $v->entry('author') / $v->related('authors') (linked entries), $v->prev(), $v->next(), $v->date('date', 'long'|'short'|'day'|'iso'),
+        $v->dateOf($e['fields']['date'], 'day') (a date from a list), $v->feed('news') (the feed's address for a visible link).
         In an entry's template the usual $v->text('lead'), $v->html('body'), $v->editable('lead') work on its fields.
         $v->lang(), $v->title() (page title, e.g. for an <h1>), $v->metaTitle(), $v->description(), $v->e($string)
         Plugins (enabled_plugins in describe_site) add their own helpers as $v-><plugin>->…: see their parts of this guide below.

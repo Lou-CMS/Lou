@@ -60,6 +60,7 @@ lou/                      ← repository / install root (NOT web-accessible)
 │   ├── menu.json         ← menu structure (page ids only)
 │   ├── redirects.json    ← old URL → page id / URL, maintained automatically
 │   ├── code.json         ← admin code for <head> / before </body> (analytics), optional
+│   ├── theme-options.json ← what was picked of the theme's options (Theme → Options), optional
 │   ├── custom.css        ← site-wide CSS after the theme's (Theme → Custom CSS), optional
 │   ├── content/
 │   │   ├── site/<lang>.json      ← global content per language: company info, footer
@@ -315,7 +316,8 @@ site/fields/<template>.json                         optional field schema for th
   in every language it exists in (`/en/news/<slug>/`, `/hirek/<slug>/`)
   with the collection's `template` (default: the collection id). Without a
   `base`, entries have no pages and are only listed by templates (team
-  members, testimonials, logos).
+  members, testimonials, logos). With `base: "home"` (a blog) entries sit
+  right under the language root: `/<slug>/`.
 - `sort`: `title` (default), `order`, `date` or any field; `-` in front sorts
   newest or highest first. Entries without the value go last, so a new
   entry without an `order` ends up at the end of a manual order.
@@ -332,6 +334,9 @@ site/fields/<template>.json                         optional field schema for th
   entries are left out. The list page and the entry pages link it with
   `<link rel="alternate" type="application/atom+xml">` in `$v->head()`.
   Needs `base` and `base_url`.
+- `summary: "<field>"` names a `text` or `textarea` field that is an entry's
+  description (lists, search engines, share cards, the feed) when the entry
+  has no `description` of its own, so writers fill in one text, not two.
 - `schema: "Article"` (or `NewsArticle`, `BlogPosting`) adds Article
   structured data to every entry page, next to the breadcrumbs (6.2):
   headline, description, address, language, `datePublished` (the sort field
@@ -499,9 +504,11 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
   entry's terms; `true` as second argument: every term with its count),
   `$v->term()` (on a term page), `$v->entry('author')` and
   `$v->related('authors')` (linked entries), `$v->prev()` / `$v->next()` and
-  `$v->date('date', 'long'|'short'|'iso')` (month names and formats for
+  `$v->date('date', 'long'|'short'|'day'|'iso')` (month names and formats for
   en/hu/de built in, overridable with the strings `date.long`, `date.short`,
-  `date.months`; no intl needed). In an entry's template the usual field
+  `date.day`, `date.months`; no intl needed). `$v->dateOf($e['fields']['date'], 'day')`
+  formats a date that isn't a field of the page, `$v->feed('news')` is the
+  address of a collection's feed for a visible link ('' without one). In an entry's template the usual field
   helpers work on its fields. Lists only hold live entries;
   `unlisted: true` adds unlisted ones, hidden ones never come (4).
 - **Media and embed fields:** `$v->video('intro', class: 'x')` prints the
@@ -618,7 +625,8 @@ Deploy options:
   `v*` tag) holds the code, starter sites and `public/install.php`, never
   `site/`, `var/` or `.env.php`. The installer checks requirements, asks for
   a setup key from `var/install-key.txt` (proof of file access), seeds
-  `site/` from a starter or an uploaded zip (Lou backup, or any zip with a
+  `site/` from a starter (`Setup\Starters`: the company site, which is this
+  repository's `site/`, or `starters/blog/`) or an uploaded zip (Lou backup, or any zip with a
   site folder such as a GitHub download of a client repo), saves the site
   address, output location and email, builds, and creates the first admin
   last; it is locked once a user exists. It refuses to run when the domain
@@ -629,8 +637,9 @@ Deploy options:
   `src/Setup/release-key.pub`), swap in the code with the Deployer, and ask
   for one rebuild (`var/live.json` records the Lou version of each build).
   Admins can also rebuild the live site by hand at any time (Dashboard →
-  At a glance, or Updates → Rebuild the live site; CLI `php lou build`): a
-  Rebuild job from what is published, staging not included.
+  Updates → Rebuild the live site; in Lou Desktop on the Dashboard itself;
+  CLI `php lou build`): a Rebuild job from what is published, staging not
+  included.
   Unsigned or wrongly signed uploads are refused unless `.env.php` sets
   `'allow_unsigned_updates' => true` (FTP/SSH only, so a stolen admin login
   can't), and even then only after a security warning and typing the
@@ -1198,10 +1207,11 @@ with the key's name.
     and one item per taxonomy it uses (the terms page)
   - Media (every uploaded file, see "Media" below)
   - Review (with the number of staged changes)
-  - History: Changes, Undo a publish
+  - History
   - Forms (the form submissions inbox, route `submissions`; Forms plugin), Subscribers (Newsletter plugin)
   - Users: All users, AI assistants
-  - Theme: Themes (design zip upload and the theme library, see 6), Custom CSS
+  - Theme: Themes (design zip upload and the theme library, see 6), Options
+    (when the theme has any), Custom CSS
   - Backups: All backups, Create backup, Restore a backup
   - Settings: General (site address, admin language, admin folder), Email,
     Search engines (6.2), Redirects (6.1), Custom code, Security
@@ -1297,11 +1307,17 @@ with the key's name.
   - *Entry form* (`?r=entry&collection=<id>&id=<id>&lang=<lang>`): built
     from the schema, one input per field type (rich text gets a small
     toolbar, lists get add/move/remove rows, images and galleries upload like
-    the editor's images). Fields that are the same in every language are
+    the editor's images). The main card has a tab per language, the title,
+    texts and pictures; the column beside it has the Status (live or hidden,
+    Hide / Show, who published it last) and the Details: short fields (date,
+    number, switch, choice, linked entry), terms and the list position. Duplicate and Delete
+    are in the "…" menu. Fields that are the same in every language are
     marked; they and the terms go to `shared.json`. A missing language opens
     as a copy of the default language to translate. Web address and search
-    engine settings and the list position sit in folds; only admins change
-    slugs. An emptied field is removed from the file.
+    engine settings sit in a fold; only admins change slugs. The save bar
+    stays at the bottom of the window (`data-unsaved` in `admin.js`): it says
+    when there are unsaved changes, offers Discard, and leaving the page asks
+    first. Fields with a length limit show the characters used. An emptied field is removed from the file.
   - *Order:* a page that lists a collection gets an "Order of the list"
     panel in the editor: newest or oldest first (the collection's date
     field), A to Z, Z to A, manual, or the collection's default. It sets
@@ -1444,15 +1460,30 @@ with the key's name.
   copies for the client.
 - **Inline editing:** the admin loads the editing preview (with
   `data-lou-field` markers) in an iframe. Clicking a marked element edits
-  it: plain text is edited in place (contenteditable, Enter or a click
-  outside saves, Esc cancels), rich text (`editable(..., 'html')`) opens in
-  the sidebar's **Edit text** box, and images open an upload/replace
-  dialog. Saving writes the JSON field into the person's **draft** (see
+  it: plain text on the page itself or in the sidebar (each shows what is
+  typed in the other; Enter or a click outside saves, Esc cancels), rich
+  text (`editable(..., 'html')`) in the sidebar, and images in an
+  upload/replace dialog. Outlines show under the pointer only (touch
+  screens keep a faint one), so the page looks as it will. Saving writes the JSON field into the person's **draft** (see
   8.1) and rebuilds their preview.
+- **Page editor layout** (`views/edit.php`): a top bar (back, page
+  switcher, languages, undo/redo, computer or phone width, whether
+  everything is saved, Share, Review with the number of changes), a sidebar
+  on the left, and the page as a sheet. The sidebar's **Selected** tab has
+  the picked text and a list of everything editable on the page
+  (`editor.js` sends it), so all of it can be reached with the keyboard;
+  **Page** has the page's settings, visibility, list order and search
+  engine fields. "Undo changes to this" puts a text back to what it was
+  before the draft (`?r=field-original`, `ContentStore::original()`); it
+  isn't offered in a list where anything else changed, because items may
+  have moved. A link in the bar saves the open text first, and following a
+  link on the page opens that page's own editor. On phones the bar is two
+  short rows, ☰ opens the sidebar over the page, and rich text slides up
+  from the bottom.
 - **Rich text editor** (`rich.js`, `window.LouRich`): one editor for the
   page editor's sidebar and the entry and page fields forms, so both have
   the same buttons, shortcuts and behaviour. Buttons: Bold, Italic, Link,
-  H2, H3 (clicking again turns the heading back into a paragraph), bulleted
+  a list with Paragraph, Heading (H2) and Subheading (H3), bulleted
   and numbered list, Clear formatting (bold, italic and links of the
   selection, or of the paragraph the cursor is in); they show whether the
   cursor's text has that format. Shortcuts: Ctrl/⌘+B, I, K (link), Z
@@ -1542,6 +1573,20 @@ with the key's name.
   it, because editors can connect assistants and publish their work.
   Previews leave the code out, and the editor, Review and the Custom code
   page say so whenever there is custom code.
+- **Theme options** (Theme → Options, `?r=theme-options`, admins only):
+  choices a theme offers for its look, such as a colour scheme, a typeface or
+  light/dark. The theme declares them in `templates/theme.json`
+  (`{"options": {"colours": {"label", "help"?, "choices": {"blue": {"label",
+  "colours"?: ["#fff", …], "font"?: "Charter, serif"}}}}}`; labels are a text
+  or per language; the first choice is the default; `colours` and `font` only
+  draw the sample on the card). The layout prints the choice with
+  `$v->option('colours')`, usually as a `data-` attribute on `<html>` that the
+  stylesheet looks at. What was picked is in `site/theme-options.json`
+  (`{"colours": "green"}`, only what differs from the defaults), saved to the
+  draft, then Review and History. It belongs to the site: switching themes
+  keeps it, and choices the theme doesn't know are ignored. Assistants may
+  write both files; `Lou\Content\ThemeOptions` checks them. The blog starter
+  uses this.
 - **Custom CSS** (Theme → Custom CSS, `?r=custom-css`, admins only in the
   admin): one code box for site-wide CSS, stored in `site/custom.css`. It is
   not part of the theme, so uploading or switching a theme leaves it alone.
@@ -1623,13 +1668,30 @@ with the key's name.
   one-click **Hide** / **Show on the site** per row and a badge for pages
   that aren't live ("Hidden", "Hidden with its parent", "Only with the link");
   the entry list adds All / Live / Only with the link / Hidden tabs and Hide or
-  Show for the ticked entries; the entry form has the same switch at the top;
+  Show for the ticked entries; the entry form has the same switch in its Status card;
   the editor has an "On the site" panel (open while the page isn't live) with
   the three choices and, in a fold, "Change only the {lang} version". Route
   `POST ?r=visibility` (`id` or `ids[]`, `visibility`, `lang_only` + `lang`,
   `back`). Review describes the change as "On the site: Live → Hidden".
   Duplicating an entry makes a hidden copy, so a half-changed copy can't go
   live with someone else's publish.
+- **The Dashboard** (`?r=dashboard`): how many changes visitors don't see
+  yet, with the way to Review and the three steps (your draft, waiting for
+  review, live); the widgets of plugins, such as the latest form messages;
+  **Needs a look** (only when there is something: the guessable login
+  address, new problems of Site health, a Lou update, form messages that
+  could not be sent on, or what another plugin adds as `attention`);
+  recently published; and the counts. Changes are counted as people see
+  them (`ChangeGroups`): a page or an entry is one, in however many files,
+  and pictures uploaded with it don't count again.
+- **The Pages list** (`?r=pages`): one line per page, as a tree, with its
+  address, a chip per language and its status (Live, Hidden, Not published
+  yet, Changed in your draft). `show=hidden` or `show=missing` and `q=`
+  filter it; with JavaScript the search box filters as you type. Edit and
+  View show on hover, the rest is in the "…" menu. A missing language shows
+  as "HU: add" (`POST ?r=page-language`, `page` + `lang`): it starts from
+  the default language's texts, hidden in that language only until
+  translated (`PageMaker::addLanguage()`).
 - **Adding, copying and deleting pages** (see 4, *Adding, copying and
   deleting pages*): **Add a page** on the Pages list (`GET/POST ?r=page-new`:
   `title[<lang>]`, `from` = a page type or `copy:` with `copy`, `parent`
@@ -1639,10 +1701,13 @@ with the key's name.
   `parent`, `page` + `to_page`, or `gone`). Templates listed in
   `config['admin']['repeatable']` (e.g. `['job']`) let contributors delete
   those pages too. All of it happens in the person's draft.
-- **Profile and admin languages.** Every user has a Profile page (the user
-  name in the top bar) with their own preferences, stored with the user in
+- **Profile and admin languages.** Every user has a Profile page (in the
+  menu under their name in the top bar) with their own preferences, stored with the user in
   `var/users.json` under `prefs`: admin language (English or Hungarian),
-  time zone (the browser's, or a fixed IANA zone), date and time format,
+  time zone (the browser's, or a fixed IANA zone), date and time format
+  (none picked: dates in words, such as "today at 17:05" or "18 December",
+  with the full date in the tooltip; `Prefs::words()` and `words()` in
+  `admin.js` say the same),
   the content language the editor opens in, the page shown after login, the
   appearance (the device's light or dark setting, or always Light or Dark),
   a colour theme (Blue, Teal, Purple or Graphite), and a password change. Dark mode is a second palette of the CSS custom
@@ -1763,15 +1828,22 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   publish or reject it** (decided 2026-11-25). Reject discards staging;
   drafts stay. Single changes can be taken off staging again ("Undo",
   `staging-revert`): the file returns to the live version.
-- **The Review screen** is written for clients first (2026-11-25): a
-  draft → staging → live strip, then each change in plain words
-  (`Content\ChangeList`: "About us (English)", "Stylesheet: site.css"),
-  grouped (pages, site-wide text, menu and settings, design, images). JSON
-  content shows the fields that changed, short values as old → new and long
-  texts as a word diff with a few words of context; templates and styles
-  show added/removed line counts. Each change has **Edit** (pages: opens
-  the editor, the edit lands in the draft on top of staging) and **Undo**.
-  File paths, build warnings and line diffs sit under "Technical details".
+- **The Review screen** is written for clients first: one block per page,
+  entry or other thing (`Content\ChangeList::blocks()`), however many files
+  it is in, with the fields that changed in each language ("Title,
+  English"): short values as old → new, long texts as a word diff with a few
+  words of context, pictures as thumbnails; templates and styles show
+  added/removed line counts. Each block has **Preview**, **Edit** and
+  **Undo** (all of its files). Paths, build warnings, line diffs and Undo
+  for a single file sit under "Files and code changes". A field that was
+  empty and still is isn't a change, and saving an untouched form changes
+  nothing (`EntryForm::withoutNewNo`).
+- **Publishing your own draft is one step** for editors and administrators:
+  the draft goes onto staging and is published at once, together with what
+  already waits there (Review shows both). The request names the draft and
+  staging revisions the person saw; if either moved on, nothing happens.
+  "Send to someone for review" only submits, and is all that contributors
+  have. "Copy a preview link" shares the draft for 7 days.
 - **Publish** checks the staging revision (no blind publishing of
   something that changed during review), validates, takes a safety backup,
   records history, copies the changed files into `site/`, builds live,
@@ -1815,10 +1887,16 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   included): each publish stores the old and new version of every file it
   changed in `var/history/<id>/{before,after}/` with who submitted which
   files (and their summaries), who published it, and the live build it
-  produced. The History page lists publishes, per-file history and
-  diffs. "Undo this publish", "Undo just this file" and "Restore this
-  version" put those versions into the person's draft, so they go live
-  through the normal submit and publish. Configurable:
+  produced. The History page lists publishes by day, named by their summary
+  or by what they changed (`HistoryEntry` describes a past publish the way
+  Review does), and each publish has its own page; file names, diffs and
+  per-file history sit under "Files and code changes". **Undo this
+  publish** on the newest one (editors and administrators) is one step:
+  the old versions are published right away, as a publish of its own, and
+  the person's draft isn't touched. While something waits for review, and
+  for older publishes ("Go back to before this", "Bring this version
+  back", "Undo just this"), the versions go into the person's draft.
+  Configurable:
   `'history' => ['keep' => 200, 'days' => 0]` (last N publishes / max age,
   0 = no limit), or `'history' => false`.
 - **Live viewer links** show the client changes as the editor makes them.
@@ -1828,16 +1906,17 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   reloads at the same scroll position when it changes. No PHP, websockets
   or extra service. Collaborative editing may come later.
 - The editor has a language switcher. Edits apply to the language being
-  viewed, and a "missing translations" list shows pages without a file for
-  some language.
+  viewed, and the Pages list shows which pages have no version in
+  some language, with a button to start it.
 - Renaming a page (changing its slug) is allowed for admins, and the redirect is
   created automatically (6.1).
 - Image upload checks the MIME type, re-encodes through GD (which strips
   EXIF and payloads), and generates responsive sizes and WebP.
-- **Undo a publish** (History → Undo a publish, admins only, the old Builds
-  page): every live build is kept in `var/builds/`, and rolling back swaps an
-  earlier build in at once. Content isn't changed, so the next publish builds
-  from it again. To bring old content back, use History → Changes instead.
+- **Earlier copies of the whole site** (at the end of History, admins
+  only): every live build is kept in `var/builds/`, and putting one back
+  swaps it in at once. Content isn't changed, so the next publish builds
+  from it again; until then History says that the live site is an earlier
+  copy.
 - **Shared links** (Pages → Shared links, admins only): every shareable
   preview and live viewer link that hasn't expired, who made it, and Revoke.
 - **Forms and subscribers** (editors and admins): the stored form
@@ -1854,7 +1933,8 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
 There's a **single-file backup and restore** of everything that makes up the site.
 
 - **Create:** `php lou backup` or Backups → Create backup in the admin
-  produces one `lou-backup-<site>-<date>.zip` containing:
+  produces one `lou-backup-<site>-<YYYYMMDD-HHMMSS>-<random>.zip` (UTC)
+  containing:
   - `site/` (content in all languages, templates, assets and uploaded
     images, menu, redirects, config)
   - `lou.sqlite`: a consistent snapshot taken with `VACUUM INTO`, so it's
@@ -1918,7 +1998,8 @@ There's a **single-file backup and restore** of everything that makes up the sit
   every row ticked; untick any to keep, then "Delete ticked backups" (with a
   confirm). Nothing is deleted until that list is sent. Every `.zip` in
   `var/backups/` counts, safety backups before a restore included; the time
-  comes from the file name's `-YYYYMMDD-HHMMSS` (UTC), else the file date.
+  comes from the file name's `-YYYYMMDD-HHMMSS` (UTC, with or without the
+  random part after it), else the file date.
   `php lou backup cleanup --before=DATE --keep=N` does the same and only lists
   what would go until `--yes` is added; with both options a backup goes only
   when it matches both. The cron's `--keep` (and the 30 kept after a publish)
@@ -1928,8 +2009,8 @@ There's a **single-file backup and restore** of everything that makes up the sit
 
 ### 8.3 Maintenance mode
 
-Admins can take the site down for visitors for a while (the switch in the
-top bar opens Admin → Maintenance mode; `php lou maintenance on|off` on the
+Admins can take the site down for visitors for a while (Settings →
+Maintenance mode; the top bar shows a red switch while it is on; `php lou maintenance on|off` on the
 command line). Options: how long (until turned off, or 30 minutes to a day;
 with a time set it ends by itself) and a message per language. State lives
 in `var/maintenance.json`, a server setting that site files and assistants
@@ -2129,9 +2210,10 @@ Features that not every site needs, and that add attack surface, are
 admin page, no command, no code that runs. Official plugins: **Forms**
 (section 7: the submit endpoint, `$v->forms->…`, `forms.js`, the Forms page,
 `php lou retry|submissions`), **Newsletter** (needs Forms: the `subscribe`
-action and the Subscribers page) and **Admin bar** (8.4: `bar.php` and
-`bar.css`). Lou itself keeps the mailer, the spam checks
-(`captcha.js`, proof of work, rate limits) and the database tables.
+action and the Subscribers page), **Form uploads** (needs Forms; below),
+**Lightbox** (below) and **Admin bar** (8.4: `bar.php` and `bar.css`). Lou
+itself keeps the mailer, the spam checks (`captcha.js`, proof of work, rate
+limits) and the database tables.
 
 **Forms extension points.** Other plugins extend Forms with
 `$r->extend('forms.action', ['name' => …, 'class' => …])` (a
@@ -2259,6 +2341,29 @@ file (`max_kb`), 10 files a field (`count`). `$v->forms->attrs()` adds
   folders nothing knows and temp files older than an hour. A file the host's
   malware scanner removed shows as missing.
 
+**Lightbox** (official plugin `lightbox`) opens pictures full screen in a
+`<dialog>`, previous, current and next side by side like a phone's gallery:
+swipe or drag (a quarter of the screen or a flick turns), buttons, arrow keys;
+Esc or a click beside the picture closes it, and focus returns to the picture.
+Templates: `$v->lightbox->image()` and `->img()` (the arguments of
+`$v->image()` and `$v->img()`, plus `group:`) print the picture inside a link
+to the full file, so without JavaScript the link opens the file;
+`<div<?= $v->lightbox->gallery() ?>>` opens every picture inside it (an HTML
+field's, for example) that isn't in a link or button. Pictures of one group on
+a page are one series. In the editor all three print plain pictures.
+
+- **Files:** `lightbox.js` and `lightbox.css` (public assets, no endpoint),
+  asked for with `?v=<plugin version>`. Only pages with such pictures load
+  them; the script adds the stylesheet first in `<head>`, so the site's own
+  rules win. The viewer uses the picture's `srcset`.
+- **Settings** (Lightbox page, admins; `plugins.lightbox.settings`):
+  `background` (`dark`, `light`, `auto` = the visitor's device), `counter`,
+  `captions` (the alt text under the picture), `loop`. They are written into
+  the pages (`data-lightbox-options`), so saving rebuilds the live site.
+- **Site files:** colours `--lightbox-bg` and `--lightbox-text` win over
+  `background`; words are the strings `lightbox.close|prev|next|label|open`
+  (English, Hungarian and German built in).
+
 ## 9. LLM bridge
 
 Goal: **any** assistant can restructure the site, and nothing goes live
@@ -2298,8 +2403,8 @@ without approval.
 - An admin turns it on for 1 hour, 4 hours, 1 day, 7 days or until turned
   off (Settings → MCP, the AI assistants page, or "turn on MCP" next to
   Create token / Create app credentials), and off in one click from the
-  top bar, which shows the status to admins (and to editors while it is
-  on). The time limit is checked on every request (`Lou\Bridge\McpSwitch`),
+  top bar, which always shows the switch to admins, on or off, phones
+  included (and to editors while it is on). The time limit is checked on every request (`Lou\Bridge\McpSwitch`),
   so no cron is needed. Every change is audit-logged.
 - Options, applied while it is on: tools that change the draft (off makes
   assistants read-only: `write_site_file`, `delete_site_file`,
@@ -2448,7 +2553,7 @@ without approval.
 ### Guardrails
 
 - The bridge can only write inside `site/`: `templates/`, `content/`, `collections/`, `taxonomies/`,
-  `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css`. Paths must be
+  `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css`, `theme-options.json`. Paths must be
   ASCII, with no dotfiles and no `..`. PHP is only allowed in `templates/`
   and `config.php`. Text files only (php, json, css, js, svg, txt, md,
   html), images via `upload_site_image`. Max 512 KB per file, valid UTF-8.

@@ -8,6 +8,7 @@ use Lou\Admin\Previews;
 use Lou\Build\CustomCode;
 use Lou\Build\CustomCss;
 use Lou\Content\Site;
+use Lou\Content\ThemeOptions;
 use Lou\Content\Workspace;
 use Lou\Http\Response;
 use Lou\LouException;
@@ -145,6 +146,54 @@ trait ThemeRoutes
             default       => $this->tr('Saved to your draft. Check it in the preview, then publish it on the Review page.'),
         });
         return Response::redirect($this->self() . '?r=custom-css');
+    }
+
+    /**
+     * Theme → Options: the choices the theme offers (templates/theme.json), such as a colour scheme. Saved to
+     * site/theme-options.json in the admin's draft, then Review and History like every other change.
+     */
+    private function rGetThemeOptions(): Response
+    {
+        $d = $this->draft();
+        $d->rebase();
+        $error = null;
+        try {
+            $o = ThemeOptions::load($d->app()->siteDir);
+        } catch (LouException $e) {
+            $o = null;
+            $error = $e->getMessage();
+        }
+        return $this->page($this->tr('Theme options'), 'theme-options', [
+            'options' => $o->options ?? [],
+            'chosen'  => $o?->chosen() ?? [],
+            'error'   => $error,
+            'drafted' => in_array(ThemeOptions::FILE, $d->changedFiles(), true),
+            'staged'  => in_array(ThemeOptions::FILE, Workspace::staging($this->app)->changedFiles(), true),
+        ]);
+    }
+
+    private function rPostThemeOptions(): Response
+    {
+        $d = $this->draft();
+        $d->open();
+        $o = ThemeOptions::load($d->siteDir());
+        $new = $o->choose((array) ($this->req->post['option'] ?? []));
+        $before = $o->saved;
+        ksort($before);
+        $changed = $new !== $before;
+        if ($changed) {
+            $file = $d->siteDir() . '/' . ThemeOptions::FILE;
+            $new === [] ? @unlink($file) : Fs::writeJson($file, $new);
+            $d->touch();
+        }
+        if (!$d->hasChanges()) {
+            $d->discard();
+        }
+        $this->db->audit('admin', 'theme-options', $changed ? (string) json_encode((object) $new) : 'unchanged', $this->user());
+        $this->session->set('flash', $changed
+            ? $this->tr('Saved to your draft. Check it in the preview, then publish it on the Review page.')
+            : $this->tr('Nothing changed.'));
+        return Response::redirect($this->self() . '?r=theme-options');
     }
 
     /**
