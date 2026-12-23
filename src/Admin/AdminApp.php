@@ -203,6 +203,7 @@ final class AdminApp
         'GET history'         => 'contributor',
         'GET history-entry'   => 'contributor',
         'POST history-restore' => 'contributor',
+        'POST history-undo'   => 'editor',
         'GET assistants'      => 'admin',
         'POST token-add'      => 'admin',
         'POST token-revoke'   => 'admin',

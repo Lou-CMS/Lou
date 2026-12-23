@@ -10,8 +10,6 @@ use Lou\Content\ChangeList;
 
 $changesN = static fn (int $n): string => $t->plain('{n} change|{n} changes', ['n' => $n]);
 $ico = static fn (string $d): string => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' . $d . '"/></svg>';
-/** A picture of the draft, or of the live site when the draft has none of that name. */
-$thumb = static fn (string $src): string => '<img class="thumb" src="' . $self . '?r=media-file&amp;src=' . $e(rawurlencode($src)) . '" alt="" loading="lazy">';
 $nMine = $mine ? ChangeGroups::count(array_column($mine['items'], 'path')) : 0;
 $nStaged = $open ? ChangeGroups::count(array_column($items, 'path')) : 0;
 
@@ -23,49 +21,18 @@ foreach ($open ? $meta['submissions'] : [] as $sub) {
     }
 }
 
-/** A unified diff as coloured lines (hunk headers, additions, removals). */
-$diffPre = static function (string $diff) use ($e): void { ?>
-  <pre class="diff-lines"><?php foreach (explode("\n", rtrim($diff, "\n")) as $line):
-    $c = match ($line[0] ?? ' ') { '+' => 'add', '-' => 'del', '@' => 'hunk', default => '' };
-    ?><span class="<?= $c ?>"><?= $e($line) ?></span><?php endforeach ?></pre>
-<?php };
-
-/** One changed field: old → new, or a word diff for long text. */
-$field = static function (array $f) use ($e, $t, $thumb): void { ?>
-  <li><span class="field-name"><?= $e($f['name']) ?></span>
-    <span class="field-value"><?php if (!empty($f['image'])): ?><span class="image-change"><?= $f['old'] !== null ? $thumb($f['old']) : '' ?><?php
-        if ($f['new'] !== null): ?><?= $f['old'] !== null ? ' <span aria-label="' . $t('replaced by') . '">→</span> ' : '' ?><?= $thumb($f['new']) ?> <small class="muted"><?= $e(basename($f['new'])) ?></small><?php
-        else: ?> <small class="muted"><?= $t('(removed)') ?></small><?php endif ?></span><?php
-      elseif ($f['diff']):
-        foreach ($f['diff'] as [$op, $text]): ?><?= match ($op) { '-' => '<del>' . $e($text) . '</del>', '+' => '<ins>' . $e($text) . '</ins>', default => $e($text) } ?><?php endforeach;
-      elseif ($f['old'] === null): ?><ins><?= $e($f['new']) ?></ins><?php
-      elseif ($f['new'] === null): ?><del><?= $e($f['old']) ?></del> <small class="muted"><?= $t('(removed)') ?></small><?php
-      else: ?><del><?= $e($f['old']) ?></del> → <ins><?= $e($f['new']) ?></ins><?php endif ?></span></li>
-<?php };
-
+$show = require __DIR__ . '/_changes.php';
+$diffPre = $show['diff'];
+$views ??= [];
 /**
- * The changes, one block per page, entry or other thing. $where: 'draft' (Undo = revert in my draft) or 'staging' (Undo = take it off staging).
+ * Preview, Edit and Undo of a change. $where: 'draft' (Undo = revert in my draft) or 'staging' (Undo = take it off staging).
  * @param array<string, string> $links file => the page's address in the preview (staging) or on the site (draft)
  */
-$views ??= [];
-$changes = static function (array $blocks, string $where, array $diffs, array $links) use ($e, $t, $self, $csrf, $by, $field, $diffPre, $canPublish, $ico, $thumb): void { ?>
-  <div class="card change-blocks">
-  <?php foreach ($blocks as $b):
-      $link = null;
-      foreach ($b['files'] as $file) {
-          $link ??= $links[$file] ?? null;
-      }
-      $from = [];
-      foreach ($where === 'staging' ? $b['files'] : [] as $file) {
-          $from += $by[$file] ?? [];
-      } ?>
-    <section class="change">
-      <div class="change-head">
-        <h3><?= $e($b['title']) ?></h3>
-        <span class="badge badge-muted"><?= $e($b['badge']) ?></span>
-        <?php if ($b['kind'] !== 'changed'): ?><span class="badge<?= $b['kind'] === 'deleted' ? ' badge-warn' : '' ?>"><?= $b['kind'] === 'added' ? $t('new') : $t('removed') ?></span><?php endif ?>
-        <?php if ($from): ?><small class="muted"><?= $t('by {name}', ['name' => implode(', ', array_keys($from))]) ?></small><?php endif ?>
-        <span class="change-actions">
+$actions = static fn (string $where, array $links): \Closure => static function (array $b) use ($where, $links, $e, $t, $self, $csrf, $canPublish, $ico): void {
+    $link = null;
+    foreach ($b['files'] as $file) {
+      $link ??= $links[$file] ?? null;
+    } ?>
           <?php if ($link !== null && $where === 'staging'): ?>
             <a class="btn btn-quiet" href="<?= $e($link) ?>" target="_blank" rel="noopener"><?= $ico('M14 5h5v5M19 5l-8 8M17 14v5H5V7h5') ?> <?= $t('Preview') ?></a>
           <?php elseif ($link !== null): ?>
@@ -86,42 +53,6 @@ $changes = static function (array $blocks, string $where, array $diffs, array $l
             <button class="btn btn-quiet" type="submit"><?= $ico('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') ?> <?= $t('Undo') ?></button>
           </form>
           <?php endif ?>
-        </span>
-      </div>
-      <?php foreach ($b['notes'] as $note): ?><p class="change-note muted"><?= $e($note) ?></p><?php endforeach ?>
-      <?php if ($b['images']): ?>
-        <p class="image-change"><?php foreach (array_slice($b['images'], 0, 8) as $src): ?><?= $thumb('/' . $src) ?> <?php endforeach ?><?php if (count($b['images']) > 8): ?><small class="muted"><?= $t('and {n} more', ['n' => count($b['images']) - 8]) ?></small><?php endif ?></p>
-      <?php endif ?>
-      <?php if ($b['fields']): ?>
-        <ul class="fields"><?php foreach ($b['fields'] as $f) $field($f) ?></ul>
-        <?php if ($b['rest']): ?>
-          <details class="fold fold-small change-more">
-            <summary><?= $t('Show {n} more', ['n' => count($b['rest'])]) ?></summary>
-            <ul class="fields"><?php foreach ($b['rest'] as $f) $field($f) ?></ul>
-          </details>
-        <?php endif ?>
-      <?php elseif ($b['kind'] === 'changed' && !$b['notes'] && !$b['images'] && !array_filter(array_column($b['items'], 'lines')) && $b['page'] !== null): ?>
-        <p class="change-note muted"><?= $t('Saved again, but nothing visitors see has changed.') ?></p>
-      <?php endif ?>
-      <?php foreach ($b['items'] as $it): if (!$it['lines']) continue;
-        [$added, $removed] = $it['lines'];
-        $note = match (true) {
-            $it['kind'] === 'added' || !$removed => $t('{lines} added', ['lines' => $t->plain('{n} line|{n} lines', ['n' => $added])]),
-            $it['kind'] === 'deleted' || !$added => $t('{lines} removed', ['lines' => $t->plain('{n} line|{n} lines', ['n' => $removed])]),
-            default => $t('{added} added, {removed} removed', ['added' => $t->plain('{n} line|{n} lines', ['n' => $added]), 'removed' => (int) $removed]),
-        }; ?>
-        <?php if (isset($diffs[$it['path']])): ?>
-          <details class="fold fold-small change-diff">
-            <summary title="<?= $t('Show the changed lines') ?>"><?= $note ?></summary>
-            <?php $diffPre($diffs[$it['path']]) ?>
-          </details>
-        <?php else: ?>
-          <p class="change-note muted"><?= $note ?></p>
-        <?php endif ?>
-      <?php endforeach ?>
-    </section>
-  <?php endforeach ?>
-  </div>
 <?php };
 
 /** Code diffs of the given files, folded. */
@@ -173,7 +104,7 @@ $oneStep = $canPublish && (!$open || (!$problems && !$conflicts));
         </form>
       </div>
       <?php if ($mine['conflicts']): ?><p class="alert alert-error"><?= $t('Meanwhile, someone else submitted changes to some of the same things. You\'ll be asked what to do when you submit.') ?></p><?php endif ?>
-      <?php $changes($mine['blocks'], 'draft', $mine['diffs'], $mine['paths']) ?>
+      <?php $show['blocks']($mine['blocks'], $mine['diffs'], $actions('draft', $mine['paths'])) ?>
       <details class="fold fold-small tech">
         <summary><?= $t('Files and code changes') ?> <small class="muted"><?= $t('for developers') ?></small></summary>
         <?php $diffList($mine['items'], $mine['diffs'], 'draft') ?>
@@ -210,7 +141,7 @@ $oneStep = $canPublish && (!$open || (!$problems && !$conflicts));
         <?= $t('Publishing with “Overwrite” replaces the live version with the one here.') ?></div>
     <?php endif ?>
 
-      <?php $changes($blocks, 'staging', $diffs, $views) ?>
+      <?php $show['blocks']($blocks, $diffs, $actions('staging', $views), $by) ?>
     <?php if ($preview && ($preview['redirects']['moved'] || $preview['redirects']['gone'])): ?>
       <div class="alert"><strong><?= $t('Web addresses that change') ?></strong> <?= $t('(visitors and search engines using the old address are sent on automatically):') ?>
         <ul>

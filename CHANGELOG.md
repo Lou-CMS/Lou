@@ -27,6 +27,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   "Files and code changes". Editors and administrators publish their own draft in one step; "Send to someone for review"
   is there when a second look is wanted. A preview link of the draft can be copied from the same page.
 - Saving an entry or page fields without changing anything no longer shows up as a change ("Featured: no").
+- History lists publishes by day, in words instead of file names. "Undo this publish" on the newest one takes one step,
+  live site included, and can itself be undone; older versions come back through your draft. The separate "Undo a publish"
+  page is now "Earlier copies of the whole site" at the end of History.
 - A new Dashboard: what visitors don't see yet, the latest form messages with their first line, and "Needs a look" when
   something needs attention. Rebuild the live site is under Dashboard → Updates only.
 - Changes are counted as pages and entries, not files, in the top bar, the Dashboard and the Review badge.

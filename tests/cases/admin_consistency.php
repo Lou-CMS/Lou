@@ -30,7 +30,7 @@ test('file pickers: one drop box that takes a dropped file and still works as a 
 test('empty lists show the same empty card, and a page header keeps one main action', function () {
     [$admin] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
-    foreach (['backups' => 'No backups yet.', 'history' => 'No history yet.', 'redirects' => 'No redirects yet.', 'share-links' => 'No shared links.', 'builds' => 'Nothing to go back to yet.'] as $route => $text) {
+    foreach (['backups' => 'No backups yet.', 'history' => 'No history yet.', 'redirects' => 'No redirects yet.', 'share-links' => 'No shared links.'] as $route => $text) {
         $page = $admin->handle(admin_req('GET', $route, [], $html))->body;
         contains($page, '<div class="empty"><p><strong>' . $text . '</strong></p><p class="muted">', "$route: what is missing, then what the page is for");
     }

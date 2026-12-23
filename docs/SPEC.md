@@ -1199,7 +1199,7 @@ with the key's name.
     and one item per taxonomy it uses (the terms page)
   - Media (every uploaded file, see "Media" below)
   - Review (with the number of staged changes)
-  - History: Changes, Undo a publish
+  - History
   - Forms (the form submissions inbox, route `submissions`; Forms plugin), Subscribers (Newsletter plugin)
   - Users: All users, AI assistants
   - Theme: Themes (design zip upload and the theme library, see 6), Custom CSS
@@ -1849,10 +1849,16 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   included): each publish stores the old and new version of every file it
   changed in `var/history/<id>/{before,after}/` with who submitted which
   files (and their summaries), who published it, and the live build it
-  produced. The History page lists publishes, per-file history and
-  diffs. "Undo this publish", "Undo just this file" and "Restore this
-  version" put those versions into the person's draft, so they go live
-  through the normal submit and publish. Configurable:
+  produced. The History page lists publishes by day, named by their summary
+  or by what they changed (`HistoryEntry` describes a past publish the way
+  Review does), and each publish has its own page; file names, diffs and
+  per-file history sit under "Files and code changes". **Undo this
+  publish** on the newest one (editors and administrators) is one step:
+  the old versions are published right away, as a publish of its own, and
+  the person's draft isn't touched. While something waits for review, and
+  for older publishes ("Go back to before this", "Bring this version
+  back", "Undo just this"), the versions go into the person's draft.
+  Configurable:
   `'history' => ['keep' => 200, 'days' => 0]` (last N publishes / max age,
   0 = no limit), or `'history' => false`.
 - **Live viewer links** show the client changes as the editor makes them.
@@ -1868,10 +1874,11 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   created automatically (6.1).
 - Image upload checks the MIME type, re-encodes through GD (which strips
   EXIF and payloads), and generates responsive sizes and WebP.
-- **Undo a publish** (History → Undo a publish, admins only, the old Builds
-  page): every live build is kept in `var/builds/`, and rolling back swaps an
-  earlier build in at once. Content isn't changed, so the next publish builds
-  from it again. To bring old content back, use History → Changes instead.
+- **Earlier copies of the whole site** (at the end of History, admins
+  only): every live build is kept in `var/builds/`, and putting one back
+  swaps it in at once. Content isn't changed, so the next publish builds
+  from it again; until then History says that the live site is an earlier
+  copy.
 - **Shared links** (Pages → Shared links, admins only): every shareable
   preview and live viewer link that hasn't expired, who made it, and Revoke.
 - **Forms and subscribers** (editors and admins): the stored form

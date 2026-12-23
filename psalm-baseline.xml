@@ -581,6 +581,16 @@
       <code><![CDATA[md5_file($file)]]></code>
     </TaintedUrlComponent>
   </file>
+  <file src="src/Content/HistoryEntry.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($file)]]></code>
+    </TaintedSSRF>
+  </file>
   <file src="src/Content/PageMaker.php">
     <TaintedFile>
       <code><![CDATA["$dir/*"]]></code>

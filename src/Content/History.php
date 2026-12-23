@@ -136,6 +136,12 @@ final class History
         return null;
     }
 
+    /** What a publish changed, as Review would describe it. */
+    public function changes(array $entry): HistoryEntry
+    {
+        return new HistoryEntry($this->app, $this, $entry);
+    }
+
     public function get(string $id): array
     {
         if (!preg_match('/^[0-9]{8}-[0-9]{6}-[a-f0-9]{6}$/', $id) || !is_file($this->dir() . "/$id/entry.json")) {

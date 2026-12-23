@@ -45,7 +45,7 @@ final class ChangeGroups
      * @param array<string, string> $names collection id => what the admin calls it (ChangeList::of())
      * @return list<string>
      */
-    public static function titles(Workspace $w, ?\Closure $tr = null, array $names = []): array
+    public static function titles(ChangeSource $w, ?\Closure $tr = null, array $names = []): array
     {
         $content = $rest = [];
         $groups = self::of($w->changedFiles());
@@ -67,7 +67,7 @@ final class ChangeGroups
      * @param list<string> $files
      * @param array<string, string> $names
      */
-    public static function title(Workspace $w, string $key, array $files, ?\Closure $tr = null, array $names = []): string
+    public static function title(ChangeSource $w, string $key, array $files, ?\Closure $tr = null, array $names = []): string
     {
         if (preg_match('#^(pages|entries)/#', $key)) {
             if ($key === 'pages/' . Page::HOME) {
