@@ -116,6 +116,7 @@ test('jobs: Publish in the admin finishes a small site in the first request; the
 
 test('jobs: a build longer than a second shows its progress bar right away, not when it is nearly done', function () {
     [$app, , $bence] = job_with_change();
+    Job::$first = Job::FIRST;
     check(Job::budget(Job::FIRST) <= 1.0 && Job::budget(Job::STEP) <= 2.0, 'short parts while someone watches');
     foreach (glob($app->siteDir . '/templates/*.php') ?: [] as $f) {
         file_put_contents($f, "<?php usleep(250000); ?>\n" . file_get_contents($f));
@@ -335,6 +336,7 @@ test('jobs: a publish that changes site/config.php builds with the new config in
 /** An install whose every page takes a quarter second to render, so a rebuild outlasts its first request. */
 function slow_site(App $app): void
 {
+    Job::$first = Job::FIRST;
     foreach (glob($app->siteDir . '/templates/*.php') ?: [] as $f) {
         file_put_contents($f, "<?php usleep(250000); ?>\n" . file_get_contents($f));
     }
