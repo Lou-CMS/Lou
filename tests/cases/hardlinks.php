@@ -121,3 +121,28 @@ test('hard links: Fs::create writes a new file in one go and never writes into a
     check(file_get_contents("$dir/deep/new.html") === 'two', 'an existing file is replaced');
     check(!is_file("$dir/other.html") || file_get_contents("$dir/other.html") === 'one', 'a hard link of it keeps its contents');
 });
+
+test('files: a copy or write that fails says why and leaves no half file', function () {
+    foreach (['copy(): Write of 8192 bytes failed with errno=28 No space left on device', 'copy(): Write of 8192 bytes failed with errno=122 Disk quota exceeded',
+        'file_put_contents(): Only 1048576 of 3000000 bytes written, possibly out of free disk space'] as $w) {
+        check(str_contains(Fs::reason($w), 'disk is full'), "a full disk in plain words: $w");
+    }
+    check(Fs::reason('copy(/srv/x/a.webp): Failed to open stream: Permission denied') === ' (Permission denied)', 'another reason as it is, without the path');
+    check(Fs::reason('') === '', 'nothing when PHP does not say');
+
+    if (PHP_OS_FAMILY === 'Windows') {
+        return;
+    }
+    // a file size limit stops the copy halfway, as a full disk does
+    $root = install();
+    Fs::write("$root/a/big.bin", str_repeat('x', 300000));
+    Fs::write("$root/b/old.bin", 'old');
+    $php = 'require ' . var_export(dirname(__DIR__, 2) . '/src/autoload.php', true) . '; use Lou\Support\Fs; [, $r] = $argv;'
+        . 'foreach ([fn () => Fs::copyFile("$r/a/big.bin", "$r/b/new.bin"), fn () => Fs::copyFile("$r/a/big.bin", "$r/b/old.bin"),'
+        . ' fn () => Fs::write("$r/b/old.bin", str_repeat("y", 300000))] as $f) { try { $f(); echo "done\n"; } catch (Lou\LouException $e) { echo $e->getMessage(), "\n"; } }';
+    $out = (string) shell_exec("trap '' XFSZ; ulimit -f 16; " . escapeshellarg(PHP_BINARY) . ' -d display_errors=0 -r ' . escapeshellarg($php) . ' ' . escapeshellarg($root) . ' 2>/dev/null');
+    check(substr_count($out, 'Cannot copy') === 2 && substr_count($out, 'Cannot write file') === 1, "all three fail: $out");
+    check(str_contains($out, '(File too large)'), "with the reason: $out");
+    check(array_values(array_diff((array) scandir("$root/b"), ['.', '..'])) === ['old.bin'], 'no half file and no temp file left');
+    check(file_get_contents("$root/b/old.bin") === 'old', 'the old file is as it was');
+});

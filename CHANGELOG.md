@@ -3,6 +3,16 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- When a file can't be copied or written, the error says why, for example that the server's disk is full.
+- A copy that fails halfway on a full disk no longer leaves the first part of the file behind, where it could be taken
+  for the whole picture.
+- When Lou can't write its own problem log, the problem goes to PHP's error log, so there is still something to go by
+  while the admin is down.
+
 ## 0.15.0
 
 ### New

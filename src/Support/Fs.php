@@ -25,17 +25,20 @@ final class Fs
         $dir = dirname($file);
         self::ensureDir($dir);
         $tmp = $dir . '/.' . basename($file) . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        error_clear_last();
         if (@file_put_contents($tmp, $contents) !== strlen($contents)) {
+            $why = self::why();
             @unlink($tmp);
-            throw new LouException("Cannot write file: $file");
+            throw new LouException("Cannot write file: $file$why");
         }
         $mode = is_file($file) ? @fileperms($file) : false;
         if ($mode !== false) {
             @chmod($tmp, $mode & 0777);
         }
         if (!self::replace($tmp, $file)) {
+            $why = self::why();
             @unlink($tmp);
-            throw new LouException("Cannot write file: $file");
+            throw new LouException("Cannot write file: $file$why");
         }
     }
 
@@ -51,10 +54,27 @@ final class Fs
             return;
         }
         self::ensureDir(dirname($file));
+        error_clear_last();
         if (@file_put_contents($file, $contents) !== strlen($contents)) {
+            $why = self::why();
             @unlink($file);
-            throw new LouException("Cannot write file: $file");
+            throw new LouException("Cannot write file: $file$why");
         }
+    }
+
+    /** Why the last file call (silenced with @) failed, to put after an error message: " (Permission denied)", or "" when PHP doesn't say. */
+    private static function why(): string
+    {
+        return self::reason((string) (error_get_last()['message'] ?? ''));
+    }
+
+    /** The reason at the end of a PHP file warning, without its paths; a full disk or a used-up quota in plain words. */
+    public static function reason(string $warning): string
+    {
+        if (preg_match('/errno=(28|122)\b|No space left|quota exceeded|out of free disk space/i', $warning)) {
+            return ' (the server’s disk is full, or the hosting account has used up its space)';
+        }
+        return preg_match('/(?:errno=\d+ |: )([A-Z][A-Za-z ]+)$/', $warning, $m) ? " ($m[1])" : '';
     }
 
     /** rename() over an existing file; on Windows a reader holding the file open can make it fail for a moment. */
@@ -110,19 +130,23 @@ final class Fs
     {
         $dir = dirname($to);
         self::ensureDir($dir);
+        error_clear_last();
         if (!file_exists($to)) {
             if (($link && self::link($from, $to)) || @copy($from, $to)) {
                 return;
             }
-            throw new LouException("Cannot copy $from");
+            $why = self::why();
+            @unlink($to);   // a full disk leaves the first part of the file, which would pass for the whole one
+            throw new LouException("Cannot copy $from$why");
         }
         if ($link && self::sameFile($from, $to)) {
             return; // already a link to it (and rename() would do nothing)
         }
         $tmp = $dir . '/.' . basename($to) . '.' . bin2hex(random_bytes(4)) . '.tmp';
         if (!(($link && self::link($from, $tmp)) || @copy($from, $tmp)) || !self::replace($tmp, $to)) {
+            $why = self::why();
             @unlink($tmp);
-            throw new LouException("Cannot copy $from");
+            throw new LouException("Cannot copy $from$why");
         }
     }
 
