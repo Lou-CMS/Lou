@@ -3,7 +3,7 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## 0.14.1
+## 0.15.0
 
 ### New
 
