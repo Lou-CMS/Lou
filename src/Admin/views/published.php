@@ -2,7 +2,7 @@
 <div class="page-head"><h1><?= $t('Published') ?></h1></div>
 <section class="card wide">
   <div class="alert alert-ok"><strong><?= $t('The live site is updated.') ?></strong>
-    <?php if (!empty($applied)): ?><?= $t('{n} change is now live.|{n} changes are now live.', ['n' => count($applied)]) ?><?php endif ?></div>
+    <?php if (!empty($applied)): ?><?= $t('{n} change is now live.|{n} changes are now live.', ['n' => Lou\Content\ChangeGroups::count($applied)]) ?><?php endif ?></div>
   <p><a class="btn btn-primary" href="<?= $e($siteUrl) ?>" target="_blank" rel="noopener"><?= $t('View the live site') ?></a> <a class="btn" href="<?= $self ?>?r=review"><?= $t('Back to Review') ?></a></p>
   <?php if ($result['redirects']['moved']): ?>
     <h3><?= $t('Web addresses that changed') ?></h3>

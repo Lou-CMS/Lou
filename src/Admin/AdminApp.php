@@ -196,6 +196,7 @@ final class AdminApp
         'POST submit'         => 'contributor',
         'POST revert'         => 'contributor',
         'GET review'          => 'contributor',
+        'POST draft-preview'  => 'contributor',
         'POST review-preview' => 'contributor',
         'POST reject'         => 'editor',
         'POST staging-revert' => 'editor',

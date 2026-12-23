@@ -34,6 +34,9 @@ final class ChangeList
         'other'  => 'Other files',
     ];
 
+    /** A picture's address or path that Review can show. */
+    private const IMAGE_RE = '#^/assets/[^?\#]+\.(png|jpe?g|gif|webp|avif)$#i';
+
     private const FIELDS_SHOWN = 8;
     private const VALUE_LENGTH = 140;
 
@@ -86,6 +89,77 @@ final class ChangeList
         usort($items, fn ($a, $b) => [array_search($a['group'], array_keys(self::GROUPS), true), $a['label']]
             <=> [array_search($b['group'], array_keys(self::GROUPS), true), $b['label']]);
         return $items;
+    }
+
+    /**
+     * The same changes as people see them: one block per page or entry with its fields in every language, one per
+     * other thing (ChangeGroups). Pages first, uploaded pictures last.
+     * @param list<array> $items of()
+     * @param array<string, string> $names
+     * @return list<array{key: string, title: string, badge: string, kind: string, fields: list<array>, rest: list<array>, notes: list<string>,
+     *                    items: list<array>, files: list<string>, page: ?array{id: string, lang: string}, images: list<string>}>
+     *         `kind` is added or deleted for a wholly new or removed page, else changed; `notes` name the languages that were
+     *         added or removed; `images` are the changed pictures' paths under site/, for thumbnails
+     */
+    public static function blocks(Workspace $w, array $items, ?\Closure $tr = null, array $names = []): array
+    {
+        $byPath = array_column($items, null, 'path');
+        $config = $w->app()->config;
+        $langs = array_values(array_unique([$config['default_language'], ...$config['languages']]));
+        $out = [];
+        foreach (ChangeGroups::of(array_values(array_filter($w->changedFiles(), static fn (string $p): bool => isset($byPath[$p])))) as $key => $files) {
+            $key = (string) $key;
+            $in = array_map(static fn (string $p): array => $byPath[$p], $files);
+            // the site's languages in their order, then what every language shares
+            $rank = static fn (array $it): int => ($i = array_search(basename($it['path'], '.json'), $langs, true)) === false ? count($langs) : $i;
+            usort($in, static fn (array $a, array $b): int => $rank($a) <=> $rank($b));
+            $content = (bool) preg_match('#^(pages|entries)/([^/]+)#', $key, $m);
+            $kinds = array_unique(array_column($in, 'kind'));
+            $kind = count($kinds) === 1 ? $kinds[0] : 'changed';
+            if ($content && $kind !== 'changed') {
+                // a language added to a page (or taken away) is a change of that page, not a new page
+                foreach ($langs as $l) {
+                    [$old, $new] = $w->versions("content/$key/$l.json");
+                    if (($kind === 'added' ? $old : $new) !== null) {
+                        $kind = 'changed';
+                    }
+                }
+            }
+            $fields = $notes = $images = [];
+            foreach ($in as $it) {
+                $lang = preg_match('#^content/.+/([a-z]{2})\.json$#', $it['path'], $l) ? $l[1] : null;
+                if ($content && $lang !== null && $kind === 'changed' && $it['kind'] !== 'changed') {
+                    $notes[] = $it['kind'] === 'added' ? self::say($tr, 'Added in {language}', ['language' => self::language($lang, $tr)])
+                        : self::say($tr, 'Removed in {language}', ['language' => self::language($lang, $tr)]);
+                }
+                foreach ([...$it['fields'], ...$it['rest']] as $f) {
+                    if ($lang !== null && count($langs) > 1) {
+                        $f['name'] = self::say($tr, '{field}, {language}', ['field' => $f['name'], 'language' => self::language($lang, $tr)]);
+                    }
+                    $fields[] = $f;
+                }
+                if (preg_match(self::IMAGE_RE, '/' . $it['path'])) {
+                    $images[] = $it['path'];
+                }
+            }
+            $page = null;
+            foreach ($in as $it) {
+                $page ??= $it['kind'] !== 'deleted' ? $it['page'] : null;
+            }
+            if ($page === null && $content && $kind !== 'deleted') {   // only shared fields changed
+                foreach ($langs as $l) {
+                    $page ??= $w->versions("content/$key/$l.json")[1] !== null ? ['id' => (string) preg_replace('#^(pages|entries)/#', '', $key), 'lang' => $l] : null;
+                }
+            }
+            $out[] = ['key' => $key, 'title' => ChangeGroups::title($w, $key, $files, $tr, $names), 'kind' => $kind,
+                'badge' => $content ? ($m[1] === 'pages' ? self::say($tr, 'Page') : ($names[$m[2]] ?? $m[2])) : self::say($tr, self::GROUPS[$in[0]['group']]),
+                'fields' => array_slice($fields, 0, self::FIELDS_SHOWN), 'rest' => array_slice($fields, self::FIELDS_SHOWN),
+                'notes' => $notes, 'items' => $in, 'files' => $files, 'page' => $page, 'images' => $images];
+        }
+        $order = array_keys(self::GROUPS);
+        usort($out, static fn (array $a, array $b): int => [$a['key'] === ChangeGroups::UPLOADS, array_search($a['items'][0]['group'], $order, true), $a['title']]
+            <=> [$b['key'] === ChangeGroups::UPLOADS, array_search($b['items'][0]['group'], $order, true), $b['title']]);
+        return $out;
     }
 
     /** @return array<string, list<array>> items by group, in GROUPS order */
@@ -214,7 +288,7 @@ final class ChangeList
     }
 
     /** A text through the translator, or in English with its {placeholders} filled in. */
-    private static function say(?\Closure $tr, string $text, array $vars = []): string
+    public static function say(?\Closure $tr, string $text, array $vars = []): string
     {
         if ($tr !== null) {
             return (string) $tr($text, $vars);
@@ -222,7 +296,7 @@ final class ChangeList
         return strtr($text, array_combine(array_map(fn ($k) => '{' . $k . '}', array_keys($vars)), array_map('strval', $vars)) ?: []);
     }
 
-    /** @return list<array{name: string, old: ?string, new: ?string}> */
+    /** `image` is set when old and new are pictures. @return list<array{name: string, old: ?string, new: ?string, diff: ?list<array>, image?: true}> */
     private static function fieldChanges(array $a, array $b, bool $page, ?\Closure $tr = null): array
     {
         $fa = self::flatten($a);
@@ -231,13 +305,20 @@ final class ChangeList
         foreach (array_unique(array_merge(array_keys($fa), array_keys($fb))) as $key) {
             $old = $fa[$key] ?? null;
             $new = $fb[$key] ?? null;
-            if ($old === $new) {
-                continue;
+            if ($old === $new || (in_array($old, [null, '', []], true) && in_array($new, [null, '', []], true))) {
+                continue;   // nothing before, nothing now
+            }
+            if (preg_match('/^(.*)\.(width|height)$/', (string) $key, $m) && ($fa["$m[1].src"] ?? null) !== ($fb["$m[1].src"] ?? null)) {
+                continue;   // comes with another picture
             }
             if ($key === 'visibility') {
                 $out[] = ['name' => self::say($tr, self::PAGE_KEYS['visibility']), 'diff' => null,
                     'old' => self::say($tr, self::VISIBILITY[is_string($old) ? $old : 'live'] ?? (string) $old),
                     'new' => self::say($tr, self::VISIBILITY[is_string($new) ? $new : 'live'] ?? (string) $new)];
+                continue;
+            }
+            if (preg_match('/^(.+)\.src$/', (string) $key, $m) && preg_match(self::IMAGE_RE, (string) ($new ?? $old)) && preg_match(self::IMAGE_RE, (string) ($old ?? $new))) {
+                $out[] = ['name' => self::fieldName($m[1], $page, $tr), 'old' => $old, 'new' => $new, 'diff' => null, 'image' => true];
                 continue;
             }
             $a = self::text($old, $tr);
