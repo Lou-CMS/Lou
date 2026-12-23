@@ -323,6 +323,7 @@
     <TaintedFile>
       <code><![CDATA[file_get_contents($file)]]></code>
       <code><![CDATA[unlink($file)]]></code>
+      <code><![CDATA[unlink($file)]]></code>
     </TaintedFile>
     <TaintedSSRF>
       <code><![CDATA[file_get_contents($file)]]></code>
