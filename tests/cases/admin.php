@@ -13,6 +13,7 @@ use Lou\Build\Builder;
 use Lou\Db\Database;
 use Lou\Http\Request;
 use Lou\LouException;
+use Lou\Content\ContentStore;
 use Lou\Support\Fs;
 
 /** @return array{0: AdminApp, 1: ArraySession, 2: App, 3: Database} */
@@ -662,23 +663,49 @@ test('admin: long or rarely used sections are native <details> accordions', func
     contains($a, 'data-fold-all="#clients"');
     contains($get('theme'), '<summary>How it works</summary>');
     $edit = $get('edit');
-    contains($edit, '<details class="fold fold-panel"><summary><h2>Page settings</h2>', 'page settings start collapsed');
-    check(!str_contains($edit, 'fold-panel" open'), 'no editor panel section starts open');
-    contains($edit, '<summary><h2>Share</h2>');
+    contains($edit, '<details class="fold fold-panel" open><summary><h2>Page settings</h2>', 'the Page tab starts with its settings');
+    check(substr_count($edit, 'fold-panel" open') === 1, 'the other sections start collapsed');
 });
 
-test('admin: undo, redo and Review sit in a bar at the top of the editor panel', function () {
-    [$admin] = admin_setup();
-    $edit = $admin->handle(admin_req('GET', 'edit', [], ['query' => ['page' => 'about', 'lang' => 'en'], 'headers' => ['accept' => 'text/html']]))->body;
-    $bar = strpos($edit, '<div class="draft-bar">');
-    check($bar !== false && $bar < strpos($edit, 'Page settings'), 'draft bar comes before page settings');
-    foreach (['id="undo"', 'id="redo"', '?r=review"', 'id="status"'] as $needle) {
-        $at = strpos($edit, $needle);
-        check($at > $bar && $at < strpos($edit, 'Page settings'), "$needle is in the draft bar");
+test('admin: the page editor has a top bar over the page and a sidebar with two tabs', function () {
+    [$admin, , $app] = admin_setup();
+    $get = fn () => $admin->handle(admin_req('GET', 'edit', [], ['query' => ['page' => 'about', 'lang' => 'en'], 'headers' => ['accept' => 'text/html']]))->body;
+    $edit = $get();
+    $bar = substr($edit, (int) strpos($edit, '<header class="ed-bar">'), (int) strpos($edit, '</header>') - (int) strpos($edit, '<header class="ed-bar">'));
+    foreach (['aria-label="Pages"', 'id="page-switch"', 'aria-label="Undo"', 'aria-label="Redo"', 'data-width="phone"', 'id="share"', 'id="share-live"', 'data-state="none">No changes yet<', '?r=review"', '>Magyar</a>'] as $needle) {
+        contains($bar, $needle);
     }
-    contains($edit, 'aria-label="Undo" title="Undo">↶</button>', 'undo is an icon button with an accessible name');
-    contains($edit, 'aria-label="Redo" title="Redo">↷</button>');
-    contains($edit, 'title="Review and submit">Review</a>', 'short Review label, full text on hover');
+    contains($edit, 'role="tab" id="tab-selected" aria-controls="panel-selected" aria-selected="true"');
+    contains($edit, 'role="tab" id="tab-page" aria-controls="panel-page" aria-selected="false"');
+    check(strpos($edit, 'id="text-box"') < strpos($edit, 'id="panel-page"') && strpos($edit, 'id="meta-form"') > strpos($edit, 'id="panel-page"'), 'texts under Selected, settings under Page');
+
+    $r = body($admin->handle(admin_req('POST', 'save', ['page' => 'about', 'lang' => 'en', 'field' => 'hero.title', 'type' => 'text', 'value' => 'New title'])));
+    check($r['changes'] === 1, 'a save says how many changes wait in the draft');
+    $edit = $get();
+    contains($edit, 'data-state="saved">Saved in your draft<');
+    contains($edit, 'title="Review and submit">Review 1 change</a>');
+});
+
+test('admin: "Undo changes to this" knows what a text was before the draft', function () {
+    [$admin, , $app] = admin_setup();
+    $ask = fn (string $page, string $field) => body($admin->handle(admin_req('GET', 'field-original', [], ['query' => ['page' => $page, 'lang' => 'en', 'field' => $field]])));
+    $save = fn (string $page, string $field, string $value) => check(body($admin->handle(admin_req('POST', 'save', ['page' => $page, 'lang' => 'en', 'field' => $field, 'type' => 'text', 'value' => $value])))['ok'], $field);
+    $home = Fs::readJson($app->siteDir . '/content/pages/home/en.json')['fields'];
+    $title = Fs::readJson($app->siteDir . '/content/pages/about/en.json')['fields']['hero']['title'];
+    check($ask('about', 'hero.title') === ['ok' => true, 'original' => null], 'no draft, nothing to undo');
+    $save('about', 'hero.title', 'New title');
+    check($ask('about', 'hero.title')['original'] === $title, 'the text before the draft');
+    check($ask('about', 'hero.text')['original'] === null, 'unchanged');
+    check($ask('about', 'hero')['original'] === null && $ask('nope', 'hero.title')['original'] === null && $ask('about', '../x')['original'] === null, 'no such text');
+
+    $save('home', 'features.0.title', 'Quick');
+    check($ask('home', 'features.0.title')['original'] === $home['features'][0]['title'], 'inside a list');
+    $admin->handle(admin_req('POST', 'item', ['page' => 'home', 'lang' => 'en', 'item' => 'features.0', 'action' => 'down']));
+    check($ask('home', 'features.1.title')['original'] === null && $ask('home', 'features.0.title')['original'] === null, 'not guessed after items moved');
+
+    $company = (new ContentStore($app))->shared('site', 'en')['company'];
+    $save('home', 'site:company', 'Acme');
+    check($ask('home', 'site:company')['original'] === $company, 'a text on every page');
 });
 
 test('admin: backups can be deleted (admins only, only real backup files)', function () {

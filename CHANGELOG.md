@@ -7,6 +7,7 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### New
 
+<<<<<<< HEAD
 - A second starter site, **Blog**: text only, with a home page that lists the latest posts by year, an about page and a
   feed. Pick it under "Start from" in the installer. It loads one small stylesheet, no fonts and no scripts.
 - **Theme → Options**: a theme can offer choices for its look in `templates/theme.json`, and its layout reads them with
@@ -16,6 +17,12 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - A collection's `"summary": "<field>"` is an entry's description in lists, search engines and the feed when it has none.
 - In templates, `$v->dateOf()` formats a date from a list, `'day'` is a date without the year, and `$v->feed()` is the
   address of a collection's feed.
+=======
+- Lightbox plugin (Settings → Plugins): pictures open full screen, side by side like a phone's gallery. Visitors swipe,
+  drag, or use the buttons and arrow keys. Templates say which pictures open: `$v->lightbox->image()` in place of
+  `$v->image()`, or `$v->lightbox->gallery()` on an element for every picture in it. The Lightbox page sets the
+  background, the counter, descriptions under the pictures, and whether the last one leads back to the first.
+>>>>>>> origin/main
 - `$v->img($e['fields']['cover'], sizes: '…')` prints a picture that isn't a field of the page, such as an entry's
   in a list, with the same srcset of smaller copies as `$v->image()`.
 
@@ -36,6 +43,10 @@ text of its GitHub release (`php lou release-notes --version=X`).
   "Files and code changes". Editors and administrators publish their own draft in one step; "Send to someone for review"
   is there when a second look is wanted. A preview link of the draft can be copied from the same page.
 - Saving an entry or page fields without changing anything no longer shows up as a change ("Featured: no").
+- A new page editor: a top bar with a page switcher, languages, undo, phone width, Share and "Review N changes"; the page
+  without outlines until you point at something; a sidebar with the selected text, a list of everything you can edit on
+  the page and, on its own tab, the page's settings. "Undo changes to this" puts back a single text. Following a link on
+  the page now opens that page's settings too, not only its texts.
 - History lists publishes by day, in words instead of file names. "Undo this publish" on the newest one takes one step,
   live site included, and can itself be undone; older versions come back through your draft. The separate "Undo a publish"
   page is now "Earlier copies of the whole site" at the end of History.

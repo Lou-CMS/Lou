@@ -20,18 +20,73 @@
     }).then(function (r) { return r.json().catch(function () { return { ok: false, message: t('Server error ({status})', { status: r.status }) }; }); });
   }
 
+  // The top bar says in a few words where things stand; anything longer, and every error, goes in the notice over the page.
+  var notice = document.getElementById('notice'), noticeText = document.getElementById('notice-text');
+  var changes = parseInt(editor.dataset.changes, 10) || 0;
+  function setStatus(kind, text) { status.dataset.state = kind; status.textContent = text; status.title = text; }
+  function settled() { setStatus(changes > 0 ? 'saved' : 'none', changes > 0 ? t('Saved in your draft') : t('No changes yet')); }
+  function note(text, error) {
+    noticeText.textContent = text;
+    notice.classList.toggle('is-error', !!error);
+    notice.hidden = !text;
+  }
+  document.getElementById('notice-close').addEventListener('click', function () { notice.hidden = true; });
   function say(text, error) {
-    status.textContent = text;
-    status.className = error ? 'alert alert-error' : 'muted';
+    if (error) { setStatus('error', t('Not saved')); note(text, true); return; }
+    note('');
+    setStatus('busy', text);
+  }
+  function setChanges(n) {
+    if (typeof n !== 'number') return;
+    changes = n;
+    var review = document.getElementById('review');
+    review.textContent = !n ? t('Review') : n === 1 ? t('Review {n} change', { n: n }) : t('Review {n} changes', { n: n });
+    review.classList.toggle('btn-primary', n > 0);
   }
 
-  // Phones: ☰ in the slim top bar opens the other panels as a sheet (admin.css), and closes it again.
+  // the sidebar's two tabs; the one in use is kept while this browser tab is open
+  var tabs = [document.getElementById('tab-selected'), document.getElementById('tab-page')];
+  function showTab(tab, remember) {
+    tabs.forEach(function (b) {
+      var on = b === tab;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (remember) keep('tab', tab.id);
+  }
+  function keep(key, value) { try { sessionStorage.setItem('lou.editor.' + key, value); } catch (e) { /* storage blocked */ } }
+  function kept(key) { try { return sessionStorage.getItem('lou.editor.' + key) || ''; } catch (e) { return ''; } }
+  tabs.forEach(function (b, i) {
+    b.addEventListener('click', function () { showTab(b, true); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      showTab(tabs[1 - i], true);
+      tabs[1 - i].focus();
+    });
+  });
+  if (kept('tab') === 'tab-page') showTab(tabs[1]);
+
+  // how wide the page is shown: a computer (all the room there is) or a phone
+  var canvas = document.getElementById('canvas'), widths = editor.querySelectorAll('[data-width]');
+  function setWidth(w) {
+    canvas.classList.toggle('is-phone', w === 'phone');
+    widths.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.width === w ? 'true' : 'false'); });
+  }
+  widths.forEach(function (b) { b.addEventListener('click', function () { setWidth(b.dataset.width); keep('width', b.dataset.width); }); });
+  if (kept('width') === 'phone') setWidth('phone');
+
+  // Phones: ☰ in the top bar opens the sidebar over the page (admin.css), and closes it again.
   var panel = editor.querySelector('.panel'), panelToggle = document.getElementById('panel-toggle');
   if (panelToggle) panelToggle.addEventListener('click', function () {
-    var open = panel.classList.toggle('sheet-open');
+    sheet(!panel.classList.contains('sheet-open'));
+  });
+  function sheet(open) {
+    panel.classList.toggle('sheet-open', open);
     panelToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) panel.scrollTop = 0;
-  });
+  }
 
   // undo / redo (server side, per page; see EditHistory.php)
   var undoBtn = document.getElementById('undo');
@@ -53,7 +108,7 @@
       if (res.ok) {
         done(res);
         var label = res.done.label + (res.done.lang !== state.lang ? ' (' + res.done.lang.toUpperCase() + ')' : '');
-        say(which === 'undo' ? t('Undone: {label}.', { label: label }) : t('Redone: {label}.', { label: label }));
+        setStatus('saved', which === 'undo' ? t('Undone: {label}.', { label: label }) : t('Redone: {label}.', { label: label }));
       } else {
         say(res.message || t('Failed'), true);
         refreshHistory();
@@ -101,10 +156,13 @@
 
   function done(res, path, flash) {
     if (res.ok) {
-      say(res.draft ? t('Saved to your draft.') : t('Saved.'));
+      setChanges(res.changes);
+      settled();
       setHistory(res.history);
+      if (leaving) { location.href = leaving; return; }
       reloadPreview(path, flash);
     } else {
+      leaving = '';
       say(res.message || t('Saving failed'), true);
       reloadPreview();
     }
@@ -145,14 +203,10 @@
         renderSeo();
       }
       setHistory(m.history);
+      setChanges(m.changes);
+      document.getElementById('page-name').textContent = m.menu_label || m.title || state.page;
       if (L.presence) L.presence.show(m.presence);
       document.title = t('Edit: {title}', { title: m.title }) + ' · Lou';
-      document.querySelectorAll('.langs a').forEach(function (a) {
-        var u = new URL(a.href);
-        u.searchParams.set('page', state.page);
-        a.href = u.toString();
-      });
-      history.replaceState(null, '', self + '?r=edit&page=' + encodeURIComponent(state.page) + '&lang=' + encodeURIComponent(state.lang));
     });
   }
 
@@ -206,8 +260,9 @@
     post('image', fd).then(function (res) { done(res); imageForm.reset(); imageForm.elements.media.value = ''; });
   });
 
-  // Rich text from the page opens here, in the same editor as the entry forms (rich.js). Each change is shown on the page
-  // right away (text-live); the preview saves it (and keeps the unsaved-text backup) when Done or a click outside closes it.
+  // A text picked on the page opens here: rich text in the same editor as the entry forms (rich.js), plain text in a box.
+  // Each change is shown on the page right away (text-live), and plain text typed on the page shows up here (text-typed).
+  // The preview saves it (and keeps the unsaved-text backup) when Done or a click outside closes it.
   var textBox = document.getElementById('text-box'), textHost = document.getElementById('text-box-editor');
   var text = null, linkPagesPromise = null;
   function linkPages() {
@@ -222,13 +277,91 @@
   function toFrame(msg) { if (frame.contentWindow) frame.contentWindow.postMessage(msg, location.origin); }
   function closeText() {
     if (!text) return;
-    text.rich.destroy();
+    if (text.rich) text.rich.destroy();
     text = null;
     textHost.textContent = '';
     textBox.hidden = true;
+    textBox.classList.remove('is-rich');
+    panel.classList.remove('text-open');
+    document.getElementById('nothing-selected').hidden = false;
+    markField(null);
+    if (status.dataset.state === 'dirty') settled();
   }
+  function dirty() { if (status.dataset.state !== 'dirty') { note(''); setStatus('dirty', t('Not saved yet')); } }
   function openText(m) {
     closeText();
+    if (m.type === 'text') openPlain(m); else openRich(m);
+    showTab(tabs[0]);
+    sheet(false);
+    textBox.hidden = false;
+    document.getElementById('nothing-selected').hidden = true;
+    setText('text-box-title', m.type !== 'text' ? t('Text with formatting') : m.heading ? t('Heading') : t('Text'));
+    setText('text-box-hint', (m.site ? t('This text is on every page.') + ' ' : '')
+      + (m.type === 'text' ? t('Type on the page or here. Enter saves, Esc cancels.') : t('The page shows your changes as you type. Esc cancels.')));
+    markField(m.field);
+    offerOriginal(m);
+    if (panel.scrollTop) panel.scrollTop = 0;
+    if (m.type === 'text') { if (m.focus) { text.box.focus(); text.box.select(); } }
+    else text.focus();
+  }
+
+  // "Undo changes to this": back to what this text was before the draft
+  var originalBtn = document.getElementById('text-original');
+  function offerOriginal(m) {
+    originalBtn.hidden = true;
+    var mine = text;
+    fetch(self + '?r=field-original&page=' + encodeURIComponent(state.page) + '&lang=' + encodeURIComponent(state.lang) + '&field=' + encodeURIComponent(m.field), {
+      headers: { Accept: 'application/json' }, credentials: 'same-origin'
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (text !== mine || !d.ok || typeof d.original !== 'string') return;
+      text.original = d.original;
+      originalBtn.hidden = false;
+    }).catch(function () { /* the button just isn't offered */ });
+  }
+  originalBtn.addEventListener('click', function () {
+    if (!text) return;
+    var field = text.field, value = text.original, type = text.rich ? 'html' : 'text';
+    toFrame({ lou: 'text-cancel', field: field });
+    saveField(field, type, value);
+  });
+  function saveField(field, type, value) {
+    say(t('Saving…'));
+    post('save', { field: field, type: type, value: value }).then(function (res) {
+      if (res.ok) forget(field);
+      done(res);
+    });
+  }
+
+  function openPlain(m) {
+    var box = document.createElement('textarea'), count = document.getElementById('text-box-count');
+    box.className = 'text-plain';
+    box.rows = 3;
+    box.value = m.value || '';
+    box.setAttribute('aria-labelledby', 'text-box-title');
+    box.setAttribute('aria-describedby', 'text-box-hint');
+    function counted() {
+      var n = { n: box.value.trim().length };
+      count.textContent = m.heading ? t('{n} characters. Headings read best under 60.', n) : t('{n} characters', n);
+    }
+    count.hidden = false;
+    counted();
+    box.addEventListener('input', function () {
+      dirty();
+      counted();
+      toFrame({ lou: 'text-live', field: m.field, value: box.value.replace(/\s+/g, ' ') });
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); toFrame({ lou: 'text-cancel', field: m.field }); }
+      else if (e.key === 'Enter') { e.preventDefault(); toFrame({ lou: 'text-done', field: m.field }); }
+    });
+    textHost.appendChild(box);
+    text = { field: m.field, box: box, counted: counted };
+  }
+
+  function openRich(m) {
+    document.getElementById('text-box-count').hidden = true;
+    textBox.classList.add('is-rich');
+    panel.classList.add('text-open');
     var wrap = document.createElement('div');
     wrap.className = 'rich-box';
     var box = document.createElement('div');
@@ -239,7 +372,7 @@
     box.setAttribute('aria-labelledby', 'text-box-title');
     box.innerHTML = m.html || '';
     var field = m.field;
-    var live = function () { if (text) toFrame({ lou: 'text-live', field: field, html: text.rich.value() }); };
+    var live = function () { if (text) { dirty(); toFrame({ lou: 'text-live', field: field, html: text.rich.value() }); } };
     var rich = window.LouRich.attach(box, { t: t, block: !!m.block, pages: linkPages, buttonClass: 'btn btn-small', onChange: live });
     rich.toolbar.classList.add('rich-bar');
     box.addEventListener('input', live);
@@ -250,25 +383,138 @@
     wrap.appendChild(rich.toolbar);
     wrap.appendChild(box);
     textHost.appendChild(wrap);
-    text = { field: field, rich: rich };
-    textBox.hidden = false;
-    textBox.scrollIntoView({ block: 'nearest' });
-    box.focus();
-    var range = document.createRange(); // the cursor at the end of the text
-    range.selectNodeContents(box);
-    range.collapse(false);
-    var sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
+    text = { field: field, rich: rich, focus: function () {
+      box.focus();
+      var range = document.createRange(); // the cursor at the end of the text
+      range.selectNodeContents(box);
+      range.collapse(false);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } };
   }
   document.getElementById('text-done').addEventListener('click', function () {
-    if (text) { toFrame({ lou: 'text-live', field: text.field, html: text.rich.value() }); toFrame({ lou: 'text-done', field: text.field }); }
+    finishText();
   });
   document.getElementById('text-cancel').addEventListener('click', function () {
     if (text) toFrame({ lou: 'text-cancel', field: text.field });
   });
 
+  function finishText() {
+    if (!text) return;
+    if (text.rich) toFrame({ lou: 'text-live', field: text.field, html: text.rich.value() });
+    toFrame({ lou: 'text-done', field: text.field });
+  }
+
+  // Leaving by a link of this page while a text is open: it is saved first.
+  var leaving = '', saving = false;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.editor a[href]');
+    if (!a || !text || a.closest('.rich-edit') || a.target === '_blank' || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    leaving = a.href;
+    saving = false;
+    finishText();
+  });
+
+  // everything that can be edited on the page, to pick from the sidebar (the preview sends the list: page fields, then shared ones)
+  var fieldBox = document.getElementById('field-list');
+  var fieldIcons = { image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', text: 'M5 6h14M12 6v13M9 19h6' };
+  function icon(d) {
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+    svg.setAttribute('class', 'ico');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+    return svg;
+  }
+  function listFields(fields) {
+    fieldBox.textContent = '';
+    [[t('On this page'), false], [t('On every page'), true]].forEach(function (g) {
+      var own = fields.filter(function (f) { return !!f.site === g[1]; });
+      if (!own.length) return;
+      var h = document.createElement('h2'), ul = document.createElement('ul');
+      h.textContent = g[0];
+      own.forEach(function (f) {
+        var li = document.createElement('li'), b = document.createElement('button'), label = document.createElement('span');
+        b.type = 'button';
+        b.dataset.field = f.field;
+        label.textContent = f.text || (f.type === 'image' ? t('Picture') : t('Empty text'));
+        b.appendChild(icon(f.type === 'image' ? fieldIcons.image : fieldIcons.text));
+        b.appendChild(label);
+        b.addEventListener('click', function () { sheet(false); toFrame({ lou: 'select', field: f.field }); });
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+      fieldBox.appendChild(h);
+      fieldBox.appendChild(ul);
+    });
+    if (!fields.length) {
+      var p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = t('Nothing on this page can be edited here.');
+      fieldBox.appendChild(p);
+    }
+  }
+  function markField(field) {
+    fieldBox.querySelectorAll('button').forEach(function (b) {
+      if (b.dataset.field === field) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+  }
+
+  // the page switcher: every page and entry with a page, loaded when it is first opened
+  var switcher = document.getElementById('page-switch'), pageList = document.getElementById('page-list'), pageFilter = document.getElementById('page-filter');
+  switcher.addEventListener('toggle', function () {
+    if (!switcher.open || pageList.dataset.loaded) return;
+    pageList.textContent = t('Loading…');
+    linkPages().then(function (pages) {
+      pageList.dataset.loaded = '1';
+      pageList.textContent = '';
+      var group = null;
+      pages.forEach(function (p) {
+        if (p.group && p.group !== group) {
+          var h = document.createElement('p');
+          h.className = 'ed-group-name';
+          h.textContent = p.group;
+          pageList.appendChild(h);
+        }
+        group = p.group;
+        var a = document.createElement('a'), path = document.createElement('small');
+        a.href = self + '?r=edit&page=' + encodeURIComponent(p.id) + '&lang=' + encodeURIComponent(state.lang);
+        a.textContent = p.title;
+        path.textContent = p.path;
+        a.appendChild(path);
+        if (p.id === state.page) a.setAttribute('aria-current', 'page');
+        pageList.appendChild(a);
+      });
+      var none = document.createElement('p');
+      none.className = 'muted';
+      none.id = 'page-none';
+      none.hidden = true;
+      none.textContent = t('No page matches.');
+      pageList.appendChild(none);
+      pageFilter.hidden = pages.length < 8;
+      if (!pageFilter.hidden) pageFilter.focus();
+    }).catch(function () { pageList.textContent = t('Failed'); });
+  });
+  pageFilter.addEventListener('input', function () {
+    var q = pageFilter.value.trim().toLowerCase(), any = false;
+    pageList.querySelectorAll('a').forEach(function (a) {
+      a.hidden = q !== '' && a.textContent.toLowerCase().indexOf(q) < 0;
+      any = any || !a.hidden;
+    });
+    pageList.querySelectorAll('.ed-group-name').forEach(function (h) { h.hidden = q !== ''; });
+    document.getElementById('page-none').hidden = any;
+  });
+
+  // a click on the page closes an open menu of the top bar, as a click elsewhere in the admin does
+  window.addEventListener('blur', function () {
+    if (document.activeElement === frame) editor.querySelectorAll('details[data-popup][open]').forEach(function (d) { d.open = false; });
+  });
+
   // messages from the preview (editor.js)
+  var seen = false;
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data || !e.data.lou) return;
     var m = e.data;
@@ -276,25 +522,30 @@
       openText(m);
     } else if (m.lou === 'text-close') {
       closeText();
+      // nothing to save after all: go where the link leads
+      if (leaving) setTimeout(function () { if (leaving && !saving) location.href = leaving; }, 200);
+    } else if (m.lou === 'text-typed') {
+      if (text && text.box && text.field === m.field) { text.box.value = m.value; text.counted(); dirty(); }
     } else if (m.lou === 'page') {
       closeText(); // a new page load: nothing is open in it
-      if (m.page !== state.page || m.lang !== state.lang) {
-        state.page = m.page; state.lang = m.lang;
-        loadMeta();
+      if (seen && (m.page !== state.page || m.lang !== state.lang)) {
+        // a link on the page led to another one: open that page's own editor, with its settings and history
+        location.href = self + '?r=edit&page=' + encodeURIComponent(m.page) + '&lang=' + encodeURIComponent(m.lang);
+        return;
       }
+      seen = true;
+      listFields(m.fields || []);
     } else if (m.lou === 'save') {
-      say(t('Saving…'));
-      post('save', { field: m.field, type: m.type, value: m.value }).then(function (res) {
-        if (res.ok) forget(m.field);
-        done(res);
-      });
+      saving = true;
+      saveField(m.field, m.type, m.value);
     } else if (m.lou === 'item') {
       say(m.action === 'delete' ? t('Deleting…') : m.action === 'duplicate' ? t('Duplicating…') : t('Moving…'));
       post('item', { item: m.item, action: m.action }).then(function (res) {
         done(res, null, res.ok && res.action !== 'delete' ? res.item : null);
         if (res.ok) {
           var what = { duplicate: t('Duplicated.'), delete: t('Deleted.'), up: t('Moved.'), down: t('Moved.') }[res.action];
-          say(what + ' ' + (res.skipped.length ? t('Not changed in {langs}, because that list is different there.', { langs: res.skipped.join(', ').toUpperCase() }) : t('Saved to your draft.')));
+          setStatus('saved', what);
+          if (res.skipped.length) note(what + ' ' + t('Not changed in {langs}, because that list is different there.', { langs: res.skipped.join(', ').toUpperCase() }));
         }
       });
     } else if (m.lou === 'key') {
