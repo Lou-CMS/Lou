@@ -39,6 +39,8 @@ final class Registry
     private array $usage = [];
     /** @var array<string, callable> plugin id => fn(Context): array<string, list<string>> (CSP directive => sources) */
     private array $csp = [];
+    /** @var array<string, callable> */
+    private array $publishedAt = [];
     /** @var array<string, string> extension point => the plugin that offers it */
     private array $points = [];
     /** @var array<string, list<array{plugin: string, value: mixed}>> */
@@ -174,6 +176,15 @@ final class Registry
         $this->csp[$this->id()] = $fn;
     }
 
+    /**
+     * Lou Desktop only: where the published site is, for the admin's top bar: fn(AdminContext): ?string, a full
+     * address. Null (or no plugin that says it) means the site address in Settings.
+     */
+    public function publishedAt(callable $fn): void
+    {
+        $this->publishedAt[$this->id()] = $fn;
+    }
+
     /** A command for `php lou <name>`: fn(Context, list<string> $args): int (the exit code). */
     public function cli(string $name, string $help, callable $run): void
     {
@@ -279,6 +290,12 @@ final class Registry
     public function cspSources(): array
     {
         return $this->csp;
+    }
+
+    /** @return array<string, callable> plugin id => fn(AdminContext): ?string */
+    public function publishedAddresses(): array
+    {
+        return $this->publishedAt;
     }
 
     /** @return array<string, array{plugin: string, help: string, run: callable}> */

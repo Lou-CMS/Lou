@@ -50,7 +50,14 @@ $shell = !empty($user) && empty($flow);
 <header class="topbar">
   <button class="topbar-toggle" type="button" id="menu-toggle" aria-controls="sidebar" aria-expanded="false"><?= $svg('menu') ?><span class="sr"><?= $t('Menu') ?></span></button>
   <a class="topbar-brand" href="<?= $self ?>?r=dashboard" title="<?= $t('Dashboard') ?>"><img class="brand-icon" src="<?= $e($endpoint) ?>/icon.svg" alt="" width="20" height="20"><?= \Lou\Admin\Brand::wordmark() ?></a>
+  <?php if (!empty($desktop)): // Lou Desktop: the copy on this computer, and the site visitors see ?>
+  <a class="topbar-site" href="<?= $e($siteLink) ?>" target="_blank" rel="noopener" title="<?= $t('Opens the site as it is on this computer') ?>"><?= $t('Local copy') ?> <?= $svg('ext') ?></a>
+  <?php if (!empty($publishedLink)): ?>
+  <a class="topbar-site" href="<?= $e($publishedLink) ?>" target="_blank" rel="noopener" title="<?= $t('Opens the published site: {url}', ['url' => $publishedLink]) ?>"><span class="topbar-url"><?= $e((string) preg_replace('#^https?://|/$#i', '', $publishedLink)) ?></span> <?= $svg('ext') ?></a>
+  <?php endif ?>
+  <?php else: ?>
   <a class="topbar-site" href="<?= $e($siteLink) ?>" target="_blank" rel="noopener"><?= $e($siteName) ?> <?= $svg('ext') ?><span class="sr"><?= $t('(opens the live site)') ?></span></a>
+  <?php endif ?>
   <?php if ($staged || $drafted): ?>
     <?php if ($staged): $waiting = $t('{n} waiting for review', ['n' => $staged]); /* phones: only the count, like the menu's badge */ ?>
     <a class="topbar-status" href="<?= $self ?>?r=review" title="<?= $waiting ?>" aria-label="<?= $waiting ?>"><span class="hide-sm"><?= $waiting ?></span><span class="count" aria-hidden="true"><?= (int) $staged ?></span></a>
