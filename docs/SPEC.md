@@ -467,7 +467,10 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
   picture is shown with `sizes`:
   `$v->image('hero.image', sizes: '(min-width: 760px) 50vw, 100vw')`.
   Without it, lazy pictures get `auto, 100vw` (the browser measures them)
-  and the others `100vw`. The editor shows the picture alone. Uploads are
+  and the others `100vw`. A picture that isn't a field of the page, such
+  as an entry's in a list, gets the same markup from
+  `$v->img($e['fields']['cover'], sizes: '50vw')` (not editable there).
+  The editor shows the picture alone. Uploads are
   at most 1920 px wide; a site that wants bigger ones sets
   `'admin' => ['image_max_width' => 2400]` in `site/config.php`. The SEO
   check doesn't flag a big picture that has smaller copies, since only big

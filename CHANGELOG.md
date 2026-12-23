@@ -5,6 +5,11 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### New
+
+- `$v->img($e['fields']['cover'], sizes: '…')` prints a picture that isn't a field of the page, such as an entry's
+  in a list, with the same srcset of smaller copies as `$v->image()`.
+
 ### Changed
 
 - Lou Desktop: the top bar links both to the copy on this computer and to the published site.

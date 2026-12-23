@@ -227,6 +227,19 @@ final class View
         return $this->imgTag($img, $class, $lazy, $sizes) . $this->editable($path, 'image', $ratio) . $this->editSrc($img) . '>';
     }
 
+    /**
+     * <img> from an image value that isn't a field of this page, such as an entry's picture in a list:
+     * $v->img($e['fields']['cover'], sizes: '(min-width: 48rem) 33vw, 50vw'). The same markup as image(), with the
+     * srcset of smaller copies, but not editable on this page. Prints nothing for an empty or malformed value.
+     */
+    public function img(mixed $img, string $class = '', bool $lazy = true, string $sizes = ''): string
+    {
+        if (!is_array($img) || !is_string($img['src'] ?? null) || $img['src'] === '') {
+            return '';
+        }
+        return $this->imgTag($img, $class, $lazy, $sizes) . '>';
+    }
+
     /** In the editor: the image's address as content holds it, so the image dialog can crop the current picture. */
     private function editSrc(array $img): string
     {
