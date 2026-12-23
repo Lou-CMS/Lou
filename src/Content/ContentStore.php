@@ -74,6 +74,34 @@ final class ContentStore
     }
 
     /**
+     * The text of a field as $before has it (the content this draft started from), when it is different there; null when
+     * it is the same, or when it can't be told that both are the same field. A field inside a list is only matched while
+     * nothing else in the list changed: after items moved, "item 2" may be another item.
+     * $path "site:<key>" is a shared text (Site details).
+     */
+    public function original(self $before, string $id, string $lang, string $path): ?string
+    {
+        if (str_starts_with($path, 'site:')) {
+            $key = substr($path, 5);
+            [$now, $old] = [$this->shared('site', $lang)[$key] ?? null, $before->shared('site', $lang)[$key] ?? null];
+            return $now !== null && $old !== null && $now !== $old ? $old : null;
+        }
+        $mine = $this->read($id, $lang)['fields'] ?? [];
+        $theirs = $before->read($id, $lang)['fields'] ?? [];
+        if (!is_array($mine) || !is_array($theirs)) {
+            return null;
+        }
+        [$now, $old] = [self::get($mine, $path), self::get($theirs, $path)];
+        if (!is_string($now) || !is_string($old) || $now === $old) {
+            return null;
+        }
+        if (preg_match('/^(.+?)\.\d+(?:\.|$)/', $path, $m) && self::get(self::put($mine, $path, $old, false), $m[1]) !== self::get($theirs, $m[1])) {
+            return null;
+        }
+        return $old;
+    }
+
+    /**
      * Sets several top-level fields of a page from the page fields form (fields/<template>.json): values are cleaned
      * by the schema, null removes a field, fields not sent stay. The site must still load (the schema is checked).
      * @param array<string, mixed> $values

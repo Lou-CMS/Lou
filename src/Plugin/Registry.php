@@ -149,7 +149,10 @@ final class Registry
             'children' => array_values(array_filter($children, static fn ($c): bool => is_array($c) && is_string($c['route'] ?? null) && is_string($c['label'] ?? null)))];
     }
 
-    /** Lines for the Dashboard: fn(AdminContext): array{glance?: list<string html>, widgets?: list<string html>}. */
+    /**
+     * Lines for the Dashboard: fn(AdminContext): array{glance?: list<string html>, widgets?: list<string html>, attention?: list<string html>}.
+     * `attention` (since Lou 0.15) are lines for "Needs a look": what went wrong, with a link to where it is fixed.
+     */
     public function dashboard(callable $fn): void
     {
         $this->dashboard[$this->id()] = $fn;

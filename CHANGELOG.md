@@ -19,12 +19,37 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - The top bar shows how many changes are in your draft, always has the MCP switch for administrators (also on phones),
   and puts Profile and Log out in a menu under your name. The maintenance switch shows only while maintenance is on;
   turn it on under Settings → Maintenance mode.
+- A new entry form: a tab per language, texts and pictures in the main card, and the status, date and other short facts
+  beside it. Save stays in view, says when something isn't saved yet and can discard it, and leaving the page asks first.
+  A picture shows beside its Replace and Remove buttons, new files can be dropped on the form, and Duplicate and Delete
+  are in a "…" menu. The page fields form looks the same.
+- Review shows one block per page or entry with what changed in each language, pictures as thumbnails, and code under
+  "Files and code changes". Editors and administrators publish their own draft in one step; "Send to someone for review"
+  is there when a second look is wanted. A preview link of the draft can be copied from the same page.
+- Saving an entry or page fields without changing anything no longer shows up as a change ("Featured: no").
+- A new page editor: a top bar with a page switcher, languages, undo, phone width, Share and "Review N changes"; the page
+  without outlines until you point at something; a sidebar with the selected text, a list of everything you can edit on
+  the page and, on its own tab, the page's settings. "Undo changes to this" puts back a single text. Following a link on
+  the page now opens that page's settings too, not only its texts.
+- History lists publishes by day, in words instead of file names. "Undo this publish" on the newest one takes one step,
+  live site included, and can itself be undone; older versions come back through your draft. The separate "Undo a publish"
+  page is now "Earlier copies of the whole site" at the end of History.
+- A new Dashboard: what visitors don't see yet, the latest form messages with their first line, and "Needs a look" when
+  something needs attention. Rebuild the live site is under Dashboard → Updates only.
+- Changes are counted as pages and entries, not files, in the top bar, the Dashboard and the Review badge.
+- Plugins can add `attention` lines to the Dashboard (`Registry::dashboard()`).
+- The Pages list has one line per page with its address, languages and status, tabs for hidden and untranslated pages,
+  a search box, and a "…" menu for the rest. "HU: add" starts a page's missing language version from the texts there are.
+- The text editor's toolbar has icons, and a list to choose Paragraph, Heading or Subheading.
 - Forms and collections go by their names instead of their ids, and a submission says "Email not sent" instead of "failed".
 - Backup file names end in a random part, so they can't be guessed from the time the backup was made. Older backups
   keep their names and work as before.
 
 ### Fixed
 
+- "Choose from Media", picture hints and cropping work in a row just added to a list, without saving first.
+- A page with a missing translation can be duplicated.
+- Clicking the name of a rich text field no longer presses its Bold button.
 - Two backups made in the same second no longer share a file name, where the second replaced the first.
 
 ## 0.14.0

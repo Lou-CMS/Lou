@@ -30,7 +30,7 @@ test('file pickers: one drop box that takes a dropped file and still works as a 
 test('empty lists show the same empty card, and a page header keeps one main action', function () {
     [$admin] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
-    foreach (['backups' => 'No backups yet.', 'history' => 'No history yet.', 'redirects' => 'No redirects yet.', 'share-links' => 'No shared links.', 'builds' => 'Nothing to go back to yet.'] as $route => $text) {
+    foreach (['backups' => 'No backups yet.', 'history' => 'No history yet.', 'redirects' => 'No redirects yet.', 'share-links' => 'No shared links.'] as $route => $text) {
         $page = $admin->handle(admin_req('GET', $route, [], $html))->body;
         contains($page, '<div class="empty"><p><strong>' . $text . '</strong></p><p class="muted">', "$route: what is missing, then what the page is for");
     }
@@ -61,19 +61,17 @@ test('admin styles: one intro style, one form width, full-width cards, small fol
     contains($security, '<fieldset class="stack plain perm-feature">');
 });
 
-test('phones: the editor panel is a slim bar with a ☰ sheet; the top bar shows only the L icon', function () {
+test('phones: the page editor has a short bar with a ☰ sheet; the top bar shows only the L icon', function () {
     [$admin] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
     $edit = $admin->handle(admin_req('GET', 'edit', [], ['query' => ['page' => 'home', 'lang' => 'hu']] + $html))->body;
-    contains($edit, '<a class="bar-only bar-back" href="/_lou/admin.php?r=pages" aria-label="Pages"');
-    contains($edit, '<span class="bar-only langs">');
-    contains($edit, 'id="panel-toggle" aria-expanded="false" aria-label="Page options"');
+    contains($edit, 'id="panel-toggle" aria-expanded="false" aria-controls="ed-panel" aria-label="Page options"');
     $css = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.css');
-    contains($css, '.editor>.panel>:not(.draft-bar):not(.text-box){display:none}', 'only the bar shows until ☰ is pressed');
-    contains($css, '.editor>.panel>.text-box:not([hidden]){display:block;position:fixed;left:0;right:0;bottom:0', 'the text box slides up from the bottom');
+    contains($css, '.editor>.panel{display:none;', 'the page has the screen until ☰ is pressed');
+    contains($css, '.editor>.panel.text-open:not(.sheet-open){display:block;inset:auto 0 0', 'rich text slides up from the bottom');
     contains($css, '.topbar-brand .brand-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}', 'the word stays for screen readers');
     $js = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin-editor.js');
-    contains($js, "panel.classList.toggle('sheet-open')");
+    contains($js, "panel.classList.toggle('sheet-open', open)");
 });
 
 test('Users and AI assistants are two pages of one menu section, without a second navigation; hints sit under their fields', function () {

@@ -71,7 +71,7 @@ test('review: changes are described in plain words, with field changes and a sho
     check(ChangeList::group('assets/img/logo.svg') === 'images' && ChangeList::group('config.php') === 'menu', 'groups');
 });
 
-test('review: submitting builds the staging preview; Review shows plain changes, Edit and Undo, diffs under Technical details', function () {
+test('review: submitting builds the staging preview; Review shows plain changes, Edit and Undo, diffs under Files and code changes', function () {
     [$admin, , $app] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
     draft_edit($app, 'user:bence', [
@@ -79,16 +79,18 @@ test('review: submitting builds the staging preview; Review shows plain changes,
         'assets/css/site.css'         => fn ($s) => $s . "body{background:#fdf6e3}\n",
     ]);
     $page = $admin->handle(admin_req('GET', 'review', [], $html))->body;
-    contains($page, '2 changes only you can see');
-    contains($page, 'Who we are (English)');
+    contains($page, '2 changes in your draft');
+    contains($page, '<h3>Rólunk</h3>', 'called by its title in the main language');
+    contains($page, '<span class="field-name">Title, English</span>');
     contains($page, '<del>About us</del> → <ins>Who we are</ins>', 'old → new for a short value');
     contains($page, '?r=edit&amp;page=about&amp;lang=en', 'Edit opens the page in the editor');
     check(substr_count($page, '?r=edit&amp;') === 1, 'no Edit link for the stylesheet');
-    contains($page, '<summary>Technical details</summary>');
+    contains($page, '<summary>Files and code changes ');
     contains($page, '<details class="fold fold-small change-diff">', 'the stylesheet change unfolds to its line diff');
     contains($page, '1 line added</summary>');
     contains($page, '<span class="add">+body{background:#fdf6e3}</span>', 'the diff shows the added line');
-    contains($page, 'data-fold-all="#draft-changes"', 'Expand all');
+    contains($page, 'Publish 2 changes', 'in one step');
+    contains($page, 'formaction="/_lou/admin.php?r=submit"');
 
     $r = $admin->handle(admin_req('POST', 'submit', ['summary' => 'Warmer'], $html));
     check($r->status === 303, 'submit redirects');
@@ -99,7 +101,7 @@ test('review: submitting builds the staging preview; Review shows plain changes,
     $page = $admin->handle(admin_req('GET', 'review', [], $html))->body;
     contains($page, 'Submitted 2 changes for review. The preview is ready.');
     contains($page, 'Open preview');
-    contains($page, '2. Waiting for review</strong>');
+    contains($page, '2 changes waiting for review</h2>');
     contains($page, 'Publish 2 changes');
     contains($page, 'by bence');
     contains($page, 'r=staging-revert');
@@ -373,15 +375,14 @@ test('review: each changed page links straight to itself in the preview', functi
     $url = Workspace::staging($app)->lastPreview()['url'];
     $page = $admin->handle(admin_req('GET', 'review', [], $html))->body;
     $link = rtrim($url, '/') . '/en/who-we-are/';
-    check(substr_count($page, 'href="' . $link . '"') === 2, 'View link on the change and in "Changed pages": ' . $link);
-    contains($page, 'Changed pages:');
+    check(substr_count($page, 'href="' . $link . '"') === 1, 'Preview on the change: ' . $link);
     check(is_file($app->outputDir() . parse_url($link, PHP_URL_PATH) . 'index.html'), 'the link points at a built page');
 
     // a stale preview gives no page links (they could show something else)
     draft_edit($app, 'user:bence', ['content/pages/contact/en.json' => json_edit(function ($d) { $d['title'] = 'Talk'; return $d; })]);
     Workspace::draft($app, 'user:bence')->apply();
     Workspace::staging($app)->touch();
-    check(!str_contains($admin->handle(admin_req('GET', 'review', [], $html))->body, 'Changed pages:'), 'no links while stale');
+    check(!str_contains($admin->handle(admin_req('GET', 'review', [], $html))->body, 'href="' . $link . '"'), 'no links while stale');
 });
 
 test('theme library: a theme preview waits for a running build before it puts its site folder together', function () {
@@ -408,4 +409,85 @@ test('theme library: a theme preview waits for a running build before it puts it
     proc_close($proc);
     check($seen === 'kept', 'the folder stayed in place during the other build, but was ' . $seen);
     check(!is_file("$folder/in-use.txt") && is_file("$folder/templates/layout.php"), 'and was put together again afterwards');
+});
+
+test('review: a page or entry is one block with its fields in every language, pictures and new languages; empty is not a change', function () {
+    [, , $app] = admin_setup();
+    $w = draft_edit($app, 'user:bence', [
+        'content/pages/about/hu.json' => json_edit(function ($d) { $d['title'] = 'Cégünkről'; $d['fields']['note'] = ''; return $d; }),
+        'content/pages/about/en.json' => json_edit(function ($d) { $d['title'] = 'Who we are'; $d['fields']['photo'] = ['src' => '/assets/uploads/new.jpg', 'width' => 10, 'height' => 5]; return $d; }),
+        'content/pages/extra/en.json' => fn () => '{"slug": "extra", "title": "Extra", "template": "page"}',
+        'assets/uploads/new.jpg'      => fn () => 'x',
+    ]);
+    $blocks = ChangeList::blocks($w, ChangeList::of($w));
+    check(array_column($blocks, 'title') === ['Cégünkről', 'Extra', 'Images and files'], json_encode(array_column($blocks, 'title'), JSON_UNESCAPED_UNICODE));
+    $names = array_column($blocks[0]['fields'], 'name');
+    check($names === ['Title, Hungarian', 'Title, English', 'Photo, English'], json_encode($names) . ': the empty note and the picture\'s size are left out');
+    check(!empty($blocks[0]['fields'][2]['image']) && $blocks[0]['fields'][2]['new'] === '/assets/uploads/new.jpg', 'a picture is shown, not its address');
+    check($blocks[0]['kind'] === 'changed' && $blocks[1]['kind'] === 'added' && $blocks[0]['badge'] === 'Page', 'kinds');
+    check($blocks[2]['images'] === ['assets/uploads/new.jpg'], 'uploads last');
+
+    $w->apply();
+    Workspace::staging($app)->apply();
+    $w = draft_edit($app, 'user:bence', ['content/pages/extra/hu.json' => fn () => '{"slug": "extra", "title": "Extra HU", "template": "page"}']);
+    $block = ChangeList::blocks($w, ChangeList::of($w))[0];
+    check($block['kind'] === 'changed' && $block['notes'] === ['Added in Hungarian'], 'a new language is not a new page: ' . json_encode($block['notes']));
+});
+
+test('review: those who may publish put their draft live in one step, with what already waits; contributors send it for review', function () {
+    [$admin, , $app] = admin_setup();
+    $html = ['headers' => ['accept' => 'text/html']];
+    $title = fn (string $page, string $to) => draft_edit($app, 'user:bence', ["content/pages/$page/en.json" => json_edit(function ($d) use ($to) { $d['title'] = $to; return $d; })]);
+    $live = fn (string $page) => Fs::readJson($app->siteDir . "/content/pages/$page/en.json")['title'];
+
+    $rev = (string) $title('about', 'Who we are')->meta()['rev'];
+    $page = $admin->handle(admin_req('GET', 'review', [], $html))->body;
+    contains($page, 'name="draft_rev" value="' . $rev . '"');
+    contains($page, 'Publish 1 change<');
+
+    // the draft moved on since the page was shown (an assistant, another tab): nothing happens
+    $rev2 = (string) $title('about', 'Who we are now')->meta()['rev'];
+    contains($admin->handle(admin_req('POST', 'publish', ['draft' => '1', 'draft_rev' => $rev], $html))->body, 'Your draft changed while you were looking at it.');
+    check($live('about') !== 'Who we are now' && !Workspace::staging($app)->exists(), 'neither live nor waiting');
+
+    $r = $admin->handle(admin_req('POST', 'publish', ['draft' => '1', 'draft_rev' => $rev2, 'summary' => 'New name'], $html));
+    check($r->status === 200 || $r->status === 303, strip_tags($r->body));
+    check($live('about') === 'Who we are now', 'live');
+    check(!Workspace::staging($app)->exists() && !Workspace::draft($app, 'user:bence')->exists(), 'nothing left waiting');
+    $entry = (new Lou\Content\History($app))->all()[0];
+    check($entry['submissions'][0]['summary'] === 'New name' && $entry['submissions'][0]['by'] === 'user:bence', json_encode($entry['submissions']));
+
+    // someone's change is waiting: it is named, goes live too, and must still be what was shown
+    $other = draft_edit($app, 'user:anna', ['assets/css/site.css' => fn ($s) => $s . "b{}\n"]);
+    $files = $other->apply();
+    Workspace::staging($app)->addSubmission('user:anna', 'bold', $files);
+    $mine = $title('contact', 'Talk to us');
+    $page = $admin->handle(admin_req('GET', 'review', [], $html))->body;
+    contains($page, 'Publish 2 changes');
+    contains($page, 'That includes what is waiting for review.');
+    $rev = (string) Workspace::draft($app, 'user:bence')->meta()['rev'];
+    contains($admin->handle(admin_req('POST', 'publish', ['draft' => '1', 'draft_rev' => $rev], $html))->body, 'The changes waiting for review changed while you were looking at them.');
+    check($live('contact') !== 'Talk to us', 'a stale page publishes nothing');
+    $admin->handle(admin_req('POST', 'publish', ['draft' => '1', 'draft_rev' => $rev, 'rev' => (string) Workspace::staging($app)->meta()['rev']], $html));
+    check($live('contact') === 'Talk to us' && str_contains((string) file_get_contents($app->siteDir . '/assets/css/site.css'), "b{}\n"), 'both are live');
+
+    // contributors can't
+    [, , $app] = admin_setup();
+    (new Lou\Admin\Users($app->varDir . '/users.json'))->add('anna', 'anna jelszava 12', 'contributor');
+    [$kliens] = users_admin($app, 'anna');
+    draft_edit($app, 'user:anna', ['content/pages/about/en.json' => json_edit(function ($d) { $d['title'] = 'X'; return $d; })]);
+    $page = $kliens->handle(admin_req('GET', 'review', [], $html))->body;
+    contains($page, 'Send for review');
+    check(!str_contains($page, 'r=publish'), 'no publish button');
+    check($kliens->handle(admin_req('POST', 'publish', ['draft' => '1', 'draft_rev' => '1']))->status === 403, 'refused');
+});
+
+test('review: Preview opens a page of the draft as visitors would see it', function () {
+    [$admin, , $app] = admin_setup();
+    draft_edit($app, 'user:bence', ['content/pages/about/en.json' => json_edit(function ($d) { $d['title'] = 'Who we are'; return $d; })]);
+    $r = $admin->handle(admin_req('POST', 'draft-preview', ['path' => '/en/about-us/'], ['headers' => ['accept' => 'text/html']]));
+    check($r->status === 303 && str_ends_with($r->headers['Location'], '/en/about-us/'), $r->status . ' ' . ($r->headers['Location'] ?? ''));
+    contains((string) file_get_contents($app->outputDir() . $r->headers['Location'] . 'index.html'), 'Who we are');
+    $r = $admin->handle(admin_req('POST', 'draft-preview', ['path' => '//evil.example.com/'], ['headers' => ['accept' => 'text/html']]));
+    check(str_starts_with($r->headers['Location'], '/_lou/p/') && !str_contains($r->headers['Location'], 'evil'), $r->headers['Location']);
 });

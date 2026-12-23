@@ -22,7 +22,7 @@ use Lou\Support\JsonMerge;
  * only a value both sides changed differently is a conflict; other files changed on both sides are conflicts as a whole.
  * redirects.json is merged by 'from'.
  */
-final class Workspace
+final class Workspace implements ChangeSource
 {
     private function __construct(
         private readonly App $app,

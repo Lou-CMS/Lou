@@ -58,7 +58,9 @@ final class Plugin implements \Lou\Plugin\Plugin
                 'recentCount' => (int) $a->db->run('SELECT COUNT(*) FROM submissions WHERE created_at >= ?', [$since])->fetchColumn(),
                 'latest'      => $a->db->run('SELECT id, form, lang, status, results, created_at, data, read_at FROM submissions ORDER BY id DESC LIMIT 5')->fetchAll(),
             ];
-            return ['glance' => [$a->render('_glance-submissions', $vars)], 'widgets' => [$a->render('_latest', $vars)]];
+            $failed = (int) $a->db->run("SELECT COUNT(*) FROM submissions WHERE status != 'ok' AND created_at >= ?", [$since])->fetchColumn();
+            return ['glance' => [$a->render('_glance-submissions', $vars)], 'widgets' => [$a->render('_latest', $vars)],
+                'attention' => $failed ? [$a->render('_attention', ['failed' => $failed])] : []];
         });
 
         // forms that post to an outside service (Destination) need its address in form-action, and in connect-src

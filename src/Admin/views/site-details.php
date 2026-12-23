@@ -80,7 +80,7 @@ $links = array_diff_key($details, $main);
       <input type="hidden" name="media" id="site-media-<?= $e($k) ?>" data-slot-media>
       <input type="hidden" name="crop" data-slot-crop>
       <p class="row"><button class="btn" type="button" data-media-pick="image" data-media-target="site-media-<?= $e($k) ?>" data-media-preview="site-thumb-<?= $e($k) ?>" data-media-label="site-picked-<?= $e($k) ?>" hidden><?= $t('Choose from Media') ?></button> <span class="muted" id="site-picked-<?= $e($k) ?>"></span></p>
-      <label><?= $t('Description (alt text)') ?> <input name="alt" maxlength="300" value="<?= $e((string) ($img['alt'] ?? '')) ?>"></label>
+      <label><?= $t('Description for screen readers') ?> <input name="alt" maxlength="300" value="<?= $e((string) ($img['alt'] ?? '')) ?>"></label>
       <p><button class="btn" type="submit"><?= $t('Save image') ?></button></p>
     </div>
   </form>

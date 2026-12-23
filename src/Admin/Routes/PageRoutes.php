@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Lou\Admin\Routes;
 
+use Lou\App;
 use Lou\Admin\EditHistory;
 use Lou\Admin\Previews;
 use Lou\Admin\Users;
+use Lou\Content\ChangeGroups;
 use Lou\Content\Collection;
 use Lou\Content\Collections;
 use Lou\Content\ContentStore;
@@ -22,6 +24,7 @@ use Lou\Env;
 use Lou\Http\Response;
 use Lou\LouException;
 use Lou\Support\Fs;
+use Lou\Support\Languages;
 
 /**
  * Dashboard, Pages and the inline editor (saves, images, items, undo/redo, page settings).
@@ -52,6 +55,7 @@ trait PageRoutes
             'stagingSubs' => $staging->exists() ? count($staging->meta()['submissions']) : 0,
             'history'     => array_slice((new History($this->app))->all(), 0, 5),
             'live'        => $live,
+            'draftTitles' => ChangeGroups::titles($this->draft(), fn (string $s, array $v): string => $this->tr($s, $v), $this->collectionNames()),
             // installs from before 0.4 keep the old admin address until an admin gives it a secret one
             'adminUrlHint' => $this->role() === 'admin' && !$this->app->isDesktop() && $this->app->adminSlug() === null && !$this->app->adminSlugFromEnv(),
             'envProblem'   => $this->role() === 'admin' && Env::fileProblem($this->app) !== null,
@@ -69,12 +73,28 @@ trait PageRoutes
             $rows[] = ['id' => $id, 'depth' => $depth, 'translations' => $t, 'missing' => array_values(array_diff($site->languages(), array_keys($t)))];
         }
         $store = new ContentStore($this->draft()->app());
+        $changed = [];
+        foreach ($this->draft()->changedFiles() as $file) {
+            if (preg_match('#^content/pages/([^/]+)/#', $file, $m)) {
+                $changed[$m[1]] = true;
+            }
+        }
         foreach ($rows as &$row) {
             $row['deletable'] = $this->canDeletePage($store, $row['id']);
             $main = reset($row['translations']);
+            $row['published'] = is_dir($this->app->siteDir . "/content/pages/{$row['id']}");
+            $row['changed'] = isset($changed[$row['id']]);
+            $row['hidden'] = array_filter($row['translations'], fn (Page $p) => $p->visibility !== Visibility::LIVE) !== [];
             $row['schema'] = $main !== false && $site->collections()->pageFields($main->template) !== null;
         }
         unset($row);
+        $counts = ['' => count($rows), 'hidden' => count(array_filter($rows, fn ($r) => $r['hidden'])),
+            'missing' => count(array_filter($rows, fn ($r) => $r['missing'] !== []))];
+        $show = (string) ($this->req->query['show'] ?? '');
+        $show = isset($counts[$show]) ? $show : '';
+        $q = trim((string) ($this->req->query['q'] ?? ''));
+        $rows = array_values(array_filter($rows, fn ($r) => ($show === '' || ($show === 'hidden' ? $r['hidden'] : $r['missing'] !== []))
+            && ($q === '' || array_filter($r['translations'], fn (Page $p) => mb_stripos($p->title . ' ' . $site->path($p->id, $p->lang), $q) !== false) !== [])));
         // entries of collections with pages, grouped by collection (each opens in the editor like a page)
         $collections = [];
         foreach ($site->collections()->collections() as $col) {
@@ -89,7 +109,9 @@ trait PageRoutes
             }
             $collections[] = ['label' => Collection::in($col->label, $this->i18n()->lang), 'id' => $col->id, 'entries' => $entries];
         }
-        return $this->page($this->tr('Pages'), 'pages', ['rows' => $rows, 'site' => $site, 'warnings' => $site->warnings(), 'collections' => $collections,
+        return $this->page($this->tr('Pages'), 'pages', ['rows' => $rows, 'counts' => $counts, 'show' => $show, 'q' => $q, 'site' => $site,
+            // missing translations show in the list itself
+            'warnings' => array_values(array_filter($site->warnings(), fn ($w) => !preg_match("/^Page '.*' has no translation for: /", $w))), 'collections' => $collections,
             'presence' => $this->presenceMarkers()]);
     }
 
@@ -212,6 +234,7 @@ trait PageRoutes
             'menuable' => $page->kind === Page::KIND_PAGE && $page->baseId() !== Page::NOT_FOUND,
             'seo' => $this->seoInfo($site, $page),
             'history' => $this->historyState($page->id),
+            'changes' => ChangeGroups::count($this->draft()->changedFiles()),
             'presence' => $this->presence($page->id, $page->lang, preg_match('/^[a-f0-9]{16}$/', (string) ($this->req->query['tab'] ?? '')) ? (string) $this->req->query['tab'] : null)]);
     }
 
@@ -285,6 +308,22 @@ trait PageRoutes
             }
         }
         return false;
+    }
+
+    /** "Undo changes to this" in the page editor: the text the field had before this person's draft, or null (ContentStore::original()). */
+    private function rGetFieldOriginal(): Response
+    {
+        [$id, $lang, $field] = array_map(fn (string $k): string => (string) ($this->req->query[$k] ?? ''), ['page', 'lang', 'field']);
+        $draft = $this->draft();
+        $text = null;
+        if ($draft->exists()) {
+            try {
+                $text = (new ContentStore($draft->app()))->original(new ContentStore(new App($this->app->root, $draft->upstreamDir())), $id, $lang, $field);
+            } catch (LouException) {
+                // a page made in this draft has no earlier text
+            }
+        }
+        return Response::json(200, ['ok' => true, 'original' => $text]);
     }
 
     private function rPostSave(): Response
@@ -473,6 +512,21 @@ trait PageRoutes
     }
 
     /** Asks where visitors of a deleted page should go, and says what else changes. */
+    /** Starts a page's missing language version ("HU: add" on the Pages list) and opens it in the editor. */
+    private function rPostPageLanguage(): Response
+    {
+        $id = $this->req->input('page');
+        $lang = $this->req->input('lang');
+        $this->inDraft(function (ContentStore $c) use ($id, $lang): void {
+            $c->pages()->addLanguage($id, $lang);
+        });
+        $this->db->audit('editor', 'page-language', "$id/$lang", $this->user());
+        $this->rebuildDraftPreviews();
+        return $this->doneAt('r=edit&page=' . rawurlencode($id) . '&lang=' . rawurlencode($lang),
+            $this->tr('The {lang} version starts with the texts of the other language, and stays hidden: translate it, then choose “Show on the site” and publish it on the Review page.',
+                ['lang' => Languages::native($lang)]));
+    }
+
     private function rGetPageDelete(): Response
     {
         $this->draft()->rebase();
@@ -621,7 +675,8 @@ trait PageRoutes
         if ($page !== null) {
             $extra['history'] = $this->historyState($page);
         }
-        return Response::json(200, ['ok' => true, 'draft' => $this->draft()->hasChanges()] + $extra);
+        $files = $this->draft()->changedFiles();
+        return Response::json(200, ['ok' => true, 'draft' => $files !== [], 'changes' => ChangeGroups::count($files)] + $extra);
     }
 
     /** What the editor's "Order of the list" panel needs for a page that lists a collection, or null. */

@@ -230,7 +230,7 @@ test('plugins: Settings → Plugins is for admins; plugin pages vanish with the 
     $r = $admin->handle(admin_req('POST', 'plugin-disable', ['id' => 'forms'], ['headers' => ['accept' => 'text/html']]));
     contains($r->body, 'be disabled yet', $r->body);
     check($admin->handle(admin_req('GET', 'submissions', [], ['headers' => ['accept' => 'text/html']]))->status === 200, 'Forms page while on');
-    contains($admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body, 'Latest submissions');
+    contains($admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body, 'Messages from your forms');
 
     Settings::update($app, static function (array $s): array {
         $s['plugins']['forms']['enabled'] = false;
@@ -241,7 +241,7 @@ test('plugins: Settings → Plugins is for admins; plugin pages vanish with the 
         'sv' => (new Lou\Admin\Users($app->varDir . '/users.json'))->sessionVersion('bence'), 'started' => time(), 'seen' => time(), 'csrf' => 'tok']))];
     check($admin2->handle(admin_req('GET', 'submissions', [], ['headers' => ['accept' => 'text/html']]))->status === 404, 'no Forms page while off');
     $dash = $admin2->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body;
-    check(!str_contains($dash, 'Latest submissions') && !str_contains($dash, '?r=submissions'), 'no Forms in the dashboard or menu');
+    check(!str_contains($dash, 'Messages from your forms') && !str_contains($dash, '?r=submissions'), 'no Forms in the dashboard or menu');
 
     [$editor] = admin_setup('editor');
     check($editor->handle(admin_req('GET', 'plugins', [], ['headers' => ['accept' => 'text/html']]))->status === 403, 'editors may not');

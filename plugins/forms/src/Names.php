@@ -32,4 +32,20 @@ final class Names
             default       => 'Not everything was sent',
         };
     }
+
+    /** One line of a submission, shown under the sender: the message if the form has one, else the first other field. */
+    public static function preview(array $data): string
+    {
+        $text = is_scalar($data['message'] ?? null) ? (string) $data['message'] : '';
+        if ($text === '') {
+            foreach ($data as $k => $v) {
+                if (!in_array($k, ['name', 'email'], true) && is_scalar($v) && trim((string) $v) !== '') {
+                    $text = (string) $v;
+                    break;
+                }
+            }
+        }
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        return mb_strlen($text) > 140 ? rtrim(mb_substr($text, 0, 139)) . '…' : $text;
+    }
 }
