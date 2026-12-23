@@ -442,8 +442,12 @@ final class PageMaker
         if (!preg_match(self::ID_RE, $id) || $from === null || $from->kind !== Page::KIND_PAGE) {
             throw new LouException("Page '$id' does not exist");
         }
+        // the names on disk come from the site itself, not from the request
+        $id = $from->id;
+        $known = array_search($lang, $this->app->config['languages'], true);
+        $lang = $known === false ? '' : (string) $this->app->config['languages'][$known];
         $file = $this->app->siteDir . "/content/pages/$id/$lang.json";
-        if (!in_array($lang, $this->app->config['languages'], true) || is_file($file)) {
+        if ($lang === '' || is_file($file)) {
             throw new LouException('This page is already there in that language');
         }
         $data = Fs::readJson($this->app->siteDir . "/content/pages/$id/{$from->lang}.json");
