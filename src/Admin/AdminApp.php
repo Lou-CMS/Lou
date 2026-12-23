@@ -18,6 +18,7 @@ use Lou\Build\CustomCode;
 use Lou\Build\ErrorPages;
 use Lou\Build\Maintenance;
 use Lou\Build\SiteIcon;
+use Lou\Content\ChangeGroups;
 use Lou\Content\Collection;
 use Lou\Content\Collections;
 use Lou\Content\ContentStore;
@@ -875,15 +876,16 @@ final class AdminApp
         return $out;
     }
 
-    /** The Dashboard's lines and widgets from the enabled plugins. @return array{glance: list<string>, widgets: list<string>} */
+    /** The Dashboard's lines and widgets from the enabled plugins. @return array{glance: list<string>, widgets: list<string>, attention: list<string>} */
     private function pluginDashboard(): array
     {
-        $out = ['glance' => [], 'widgets' => []];
+        $out = ['glance' => [], 'widgets' => [], 'attention' => []];
         foreach ($this->plugins()->registry()->dashboards() as $plugin => $fn) {
             try {
                 $r = $fn($this->adminContext($plugin));
                 array_push($out['glance'], ...array_map('strval', (array) ($r['glance'] ?? [])));
                 array_push($out['widgets'], ...array_map('strval', (array) ($r['widgets'] ?? [])));
+                array_push($out['attention'], ...array_map('strval', (array) ($r['attention'] ?? [])));
             } catch (\Throwable $e) {
                 ProblemLog::for($this->app)->exception("plugin:$plugin", $e);
             }
@@ -1170,8 +1172,8 @@ final class AdminApp
             'baseUrl'     => $this->app->siteUrl($this->req),
             'baseUrlMissing' => !$this->app->baseUrlConfigured(),
             'unpublished' => $this->session->get('user') ? $this->unpublished() : false,
-            'staged'      => $this->session->get('user') ? count(Workspace::staging($this->app)->changedFiles()) : 0,
-            'drafted'     => $this->session->get('user') ? count($this->draft()->changedFiles()) : 0,
+            'staged'      => $this->session->get('user') ? ChangeGroups::count(Workspace::staging($this->app)->changedFiles()) : 0,
+            'drafted'     => $this->session->get('user') ? ChangeGroups::count($this->draft()->changedFiles()) : 0,
             'needsRebuild' => $this->session->get('user') ? Updater::needsRebuild($this->app) : false,
             // an unfinished publish or rebuild (Lou\Build\Job): the notice to continue or cancel it, for those who publish
             'activeJob'   => $this->session->get('user') && Users::atLeast($this->role(), 'editor') ? \Lou\Build\Job::active($this->app) : null,

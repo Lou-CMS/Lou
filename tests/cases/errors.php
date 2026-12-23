@@ -183,11 +183,11 @@ test('admin url: .env.php wins over the Security page (and can turn it off), so 
 
 test('admin url: the dashboard suggests a secret address on installs without one', function () {
     [$admin] = admin_setup();
-    contains($admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body, 'Hide the admin login.');
+    contains($admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body, 'The login address is easy to guess');
     [$editor] = admin_setup('editor');
-    check(!str_contains($editor->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body, 'Hide the admin login.'), 'admins only');
+    check(!str_contains($editor->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body, 'The login address is easy to guess'), 'admins only');
     [$secret] = secret_admin();
-    check(!str_contains($secret->handle(path_req('GET', '/_lou/k3jx9q2mzt7v4pw8ra1c', ['r' => 'dashboard']))->body, 'Hide the admin login.'), 'not once it has one');
+    check(!str_contains($secret->handle(path_req('GET', '/_lou/k3jx9q2mzt7v4pw8ra1c', ['r' => 'dashboard']))->body, 'The login address is easy to guess'), 'not once it has one');
 });
 
 test('admin url: assistants sign in at oauth.php and never see the secret address', function () {

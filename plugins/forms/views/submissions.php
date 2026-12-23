@@ -7,20 +7,6 @@ $hidden = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '"><input ty
 $q = static fn (string $f, bool $u): string => $e(($f !== '' ? '&form=' . rawurlencode($f) : '') . ($u ? '&unread=1' : ''));
 $total = array_sum(array_map(static fn (array $f): int => (int) $f['n'], $forms));
 $totalUnread = array_sum(array_map(static fn (array $f): int => (int) $f['unread'], $forms));
-// the line shown under the sender: the message if the form has one, else the first other field
-$preview = static function (array $d): string {
-    $text = (string) ($d['message'] ?? '');
-    if ($text === '') {
-        foreach ($d as $k => $v) {
-            if (!in_array($k, ['name', 'email'], true) && is_scalar($v) && trim((string) $v) !== '') {
-                $text = (string) $v;
-                break;
-            }
-        }
-    }
-    $text = trim((string) preg_replace('/\s+/u', ' ', $text));
-    return mb_strlen($text) > 140 ? rtrim(mb_substr($text, 0, 139)) . '…' : $text;
-};
 ?>
 <div class="page-head">
   <h1><?= $t('Forms') ?></h1>
@@ -69,7 +55,7 @@ $preview = static function (array $d): string {
       $isRead = $r['read_at'] !== null;
       $name = trim((string) ($d['name'] ?? ''));
       $email = trim((string) ($d['email'] ?? ''));
-      $line = $preview($d);
+      $line = Lou\Plugin\Forms\Names::preview($d);
       $href = $self . '?r=submission&amp;id=' . (int) $r['id']; ?>
     <tr<?= $isRead ? '' : ' class="unread"' ?>>
       <td class="inbox-dot"><?php if (!$isRead): ?><span class="dot" title="<?= $t('Unread') ?>"></span><span class="visually-hidden"><?= $t('Unread') ?></span><?php endif ?></td>
