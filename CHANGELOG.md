@@ -3,7 +3,7 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.15.0
 
 ### New
 
@@ -93,7 +93,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
   (Lou Desktop) and on slow disks. Forms 1.4.4.
 - The site search's index keeps its address, so an edit changes only the pages it touches. Before, every page with a
   search box changed with every edit, and publishing to a web host sent them all again.
-- Restoring a backup refuses a zip that unpacks to far more than its size (a zip bomb) or holds over 100,000 files.
+- Restoring a backup refuses a zip that would unpack to more than 512 MB and more than 20 times its own size (a zip
+  bomb), or that holds over 100,000 files.
 
 ## 0.13.2
 
