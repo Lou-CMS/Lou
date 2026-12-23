@@ -691,7 +691,7 @@ fieldset.form-protection p{margin:0}
 .save-bar{position:sticky;bottom:0;z-index:15;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;margin:1.4rem -1.8rem -3rem;padding:.7rem 1.8rem;background:var(--card);border-top:1px solid var(--line)}
 .save-state{flex:1 1 14rem;margin:0}
 .save-state strong{margin-right:.6rem;font-weight:600}
-.state-dot{display:inline-block;width:.55rem;height:.55rem;margin-right:.25rem;border-radius:50%}.state-dot-warn{background:#f79009}
+.state-dot{display:inline-block;width:.55rem;height:.55rem;margin-right:.25rem;border-radius:50%;background:var(--muted)}.state-dot-warn{background:#f79009}
 html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides under the bar */
 /* a picture that is there now: beside its description, with Replace and Remove (views/_field.php) */
 .image-now{display:grid;grid-template-columns:12.5rem minmax(0,1fr);gap:1rem;align-items:start}
@@ -716,6 +716,37 @@ html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides u
 .more-menu :is(a,button){display:block;width:100%;padding:.5rem .9rem;font:inherit;text-align:left;text-decoration:none;color:var(--ink);background:none;border:0;cursor:pointer}
 .more-menu :is(a,button):hover{background:var(--row-hover)}
 .more-menu .is-danger{color:var(--err)}
+/* the Pages list: one line per page */
+.list-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1.5rem;margin:0 0 .8rem}
+.list-bar .tabs{margin:0}.list-search{flex:0 1 16rem;margin-left:auto}.list-search input{width:100%}
+.table.page-list{overflow:visible}.page-list[hidden]{display:none}
+.table.page-list :is(th,td){vertical-align:middle}
+.page-list thead th:first-child{border-top-left-radius:var(--radius)}.page-list tbody tr:last-child td:first-child{border-bottom-left-radius:var(--radius)}.page-list tbody tr:last-child td:last-child{border-bottom-right-radius:var(--radius)}
+.page-note{margin-left:.5rem}
+.page-address{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.page-status{white-space:nowrap}.page-status>a{color:inherit}
+.page-status .state-dot{margin-right:.35rem}.state-dot-ok{background:#12b76a}
+.page-langs .chip{text-decoration:none;font-size:11.5px;font-weight:600}.page-langs a.chip:hover{background:var(--btn-hover)}
+.chip-add{font:inherit;padding:0 .5rem;border:1px dashed var(--warn);background:none;color:var(--warn);cursor:pointer}.chip-add:hover{background:var(--warn-bg)}
+.chip-off{background:none;border:1px solid var(--field-line)}
+.page-list:not(.is-filtered) .page-name[class*=depth-]::before{content:"";display:inline-block;width:.9rem;height:.55rem;margin:0 .5rem .3rem .3rem;border:solid var(--field-line);border-width:0 0 1px 1px;vertical-align:bottom}
+.page-list:not(.is-filtered) .depth-2::before{margin-left:1.7rem!important}.page-list:not(.is-filtered) .depth-3::before{margin-left:3.1rem!important}.page-list:not(.is-filtered) .depth-4::before{margin-left:4.5rem!important}
+.table td.page-acts{width:1%;padding-block:.35rem}
+.page-acts-row{display:flex;justify-content:flex-end;align-items:center;gap:.4rem}
+.hover-act{visibility:hidden}tr:is(:hover,:focus-within) .hover-act{visibility:visible}
+@media(hover:none){.hover-act{display:none}}
+.btn-quiet{border-color:transparent;background:none}.btn-quiet:hover,.more[open]>.btn-quiet{background:var(--btn-hover)}
+.more-menu p{margin:.35rem 0 0;padding:.45rem .9rem .2rem;border-top:1px solid var(--line-soft)}
+@media(max-width:50rem){
+  .list-bar .tabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}.list-search{flex:1 1 100%;margin:0}
+  .table.page-list,.page-list tbody{display:block}.page-list thead,.table.page-list tbody tr>.page-address,.page-note,.page-acts .hover-act{display:none}
+  .page-list tr:not([hidden]){display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.15rem .6rem;padding:.6rem .5rem .6rem .9rem}
+  .page-list tbody tr+tr{border-top:1px solid var(--line-soft)}
+  .table.page-list tbody tr>td{display:block;padding:0;border:0;width:auto}
+  .page-list .page-name{grid-column:1/3}.page-list .page-status{grid-area:2/1;font-size:13px;color:var(--muted)}.page-list .page-langs{grid-area:2/2}
+  .page-list .page-langs .chip:not(.chip-add,.chip-off){display:none}
+  .page-list .page-acts{grid-area:1/3/span 2}.page-acts summary{min-width:2.75rem;min-height:2.75rem;justify-content:center}
+}
 @media(max-width:50rem){
   .save-bar{margin:1.2rem -1rem -1rem;padding:.6rem 1rem;flex-wrap:nowrap}
   .save-bar .save-state{flex:1 1 auto;min-width:0}.save-bar.save-bar .btn{min-height:2.75rem}

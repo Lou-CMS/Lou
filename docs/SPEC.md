@@ -1636,6 +1636,14 @@ with the key's name.
   `back`). Review describes the change as "On the site: Live → Hidden".
   Duplicating an entry makes a hidden copy, so a half-changed copy can't go
   live with someone else's publish.
+- **The Pages list** (`?r=pages`): one line per page, as a tree, with its
+  address, a chip per language and its status (Live, Hidden, Not published
+  yet, Changed in your draft). `show=hidden` or `show=missing` and `q=`
+  filter it; with JavaScript the search box filters as you type. Edit and
+  View show on hover, the rest is in the "…" menu. A missing language shows
+  as "HU: add" (`POST ?r=page-language`, `page` + `lang`): it starts from
+  the default language's texts, hidden in that language only until
+  translated (`PageMaker::addLanguage()`).
 - **Adding, copying and deleting pages** (see 4, *Adding, copying and
   deleting pages*): **Add a page** on the Pages list (`GET/POST ?r=page-new`:
   `title[<lang>]`, `from` = a page type or `copy:` with `copy`, `parent`
@@ -1837,8 +1845,8 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   reloads at the same scroll position when it changes. No PHP, websockets
   or extra service. Collaborative editing may come later.
 - The editor has a language switcher. Edits apply to the language being
-  viewed, and a "missing translations" list shows pages without a file for
-  some language.
+  viewed, and the Pages list shows which pages have no version in
+  some language, with a button to start it.
 - Renaming a page (changing its slug) is allowed for admins, and the redirect is
   created automatically (6.1).
 - Image upload checks the MIME type, re-encodes through GD (which strips

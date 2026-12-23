@@ -23,6 +23,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
   beside it. Save stays in view, says when something isn't saved yet and can discard it, and leaving the page asks first.
   A picture shows beside its Replace and Remove buttons, new files can be dropped on the form, and Duplicate and Delete
   are in a "…" menu. The page fields form looks the same.
+- The Pages list has one line per page with its address, languages and status, tabs for hidden and untranslated pages,
+  a search box, and a "…" menu for the rest. "HU: add" starts a page's missing language version from the texts there are.
 - The text editor's toolbar has icons, and a list to choose Paragraph, Heading or Subheading.
 - Forms and collections go by their names instead of their ids, and a submission says "Email not sent" instead of "failed".
 - Backup file names end in a random part, so they can't be guessed from the time the backup was made. Older backups
@@ -31,6 +33,7 @@ text of its GitHub release (`php lou release-notes --version=X`).
 ### Fixed
 
 - "Choose from Media", picture hints and cropping work in a row just added to a list, without saving first.
+- A page with a missing translation can be duplicated.
 - Clicking the name of a rich text field no longer presses its Bold button.
 - Two backups made in the same second no longer share a file name, where the second replaced the first.
 

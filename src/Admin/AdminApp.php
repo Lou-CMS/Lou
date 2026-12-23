@@ -132,6 +132,7 @@ final class AdminApp
         'GET page-new'        => 'contributor',
         'POST page-new'       => 'contributor',
         'POST page-duplicate' => 'contributor',
+        'POST page-language' => 'contributor',
         'GET page-delete'     => 'contributor',
         'POST page-delete'    => 'contributor',
         'POST visibility'     => 'contributor',
