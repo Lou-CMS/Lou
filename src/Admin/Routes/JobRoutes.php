@@ -32,7 +32,7 @@ trait JobRoutes
     private function rebuildLive(array $before = [], array $after = []): void
     {
         $job = Job::start(new App($this->app->root), Job::REBUILD, (string) $this->user(), ['settings' => Settings::diff($before, $after)]);
-        $job->run(Job::budget(Job::FIRST), $this->db);
+        $job->run(Job::budget(Job::$first), $this->db);
         if ($job->step() === 'failed') {
             throw $job->error() ?? new LouException('The site could not be rebuilt.');
         }
@@ -47,7 +47,7 @@ trait JobRoutes
             throw new LouException($this->tr('The changes waiting for review changed while you were looking at them. Review them again.'));
         }
         $job = Job::start($this->app, Job::PUBLISH, (string) $this->user(), ['rev' => $this->req->input('rev'), 'force' => $this->req->input('force') === '1']);
-        $job->run(Job::budget(Job::FIRST), $this->db);
+        $job->run(Job::budget(Job::$first), $this->db);
         return $this->jobPage($job);
     }
 
@@ -55,7 +55,7 @@ trait JobRoutes
     private function rPostRebuild(): Response
     {
         $job = Job::start(new App($this->app->root), Job::REBUILD, (string) $this->user());
-        $job->run(Job::budget(Job::FIRST), $this->db);
+        $job->run(Job::budget(Job::$first), $this->db);
         return $this->jobPage($job);
     }
 
