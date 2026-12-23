@@ -129,7 +129,7 @@ final class Plugins
     }
 
     /** Ids of official plugins (published or planned): local plugins can't use them. */
-    public const RESERVED = ['forms', 'newsletter', 'form-uploads', 'admin-bar'];
+    public const RESERVED = ['forms', 'newsletter', 'form-uploads', 'admin-bar', 'lightbox'];
 
     public function get(string $id): ?Manifest
     {

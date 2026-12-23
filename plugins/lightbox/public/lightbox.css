@@ -1,0 +1,50 @@
+/* The picture viewer (lightbox.js). It loads before the site's own styles, so the site can restyle any of it.
+   The usual way is two colours: :root { --lightbox-bg: #fff; --lightbox-text: #111 } */
+.lightbox-link, .lightbox-zoom { cursor: zoom-in; }
+html.lightbox-open { overflow: hidden; }
+
+.lightbox { --lb-bg: #111; --lb-text: #fff; }
+.lightbox--light { --lb-bg: #fff; --lb-text: #111; }
+@media (prefers-color-scheme: light) { .lightbox--auto { --lb-bg: #fff; --lb-text: #111; } }
+
+.lightbox {
+  position: fixed; inset: 0; box-sizing: border-box; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; overflow: hidden; direction: ltr;
+  background: var(--lightbox-bg, var(--lb-bg)); color: var(--lightbox-text, var(--lb-text));
+  touch-action: pinch-zoom; user-select: none; -webkit-user-select: none;
+}
+.lightbox.is-zoomed { touch-action: auto; } /* pinched in: one finger moves around the picture */
+.lightbox::backdrop { background: transparent; }
+.lightbox [hidden] { display: none; }
+
+/* previous, current and next picture side by side */
+.lightbox__track { position: absolute; inset: 0; display: flex; gap: 1.5rem; will-change: transform; cursor: grab; }
+.lightbox--captions .lightbox__track { bottom: 4.5rem; }
+.lightbox__track.is-single { cursor: default; }
+.lightbox__track.is-moving { transition: transform .3s cubic-bezier(.2, .7, .3, 1); }
+.lightbox__track.is-dragging { cursor: grabbing; }
+.lightbox__img { display: block; flex: 0 0 100%; min-width: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; object-fit: contain; }
+
+/* the buttons lie on the picture, so each brings its own background */
+.lightbox__btn {
+  position: absolute; z-index: 1; display: grid; place-items: center; box-sizing: border-box; width: 2.75rem; height: 2.75rem;
+  margin: 0; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: color-mix(in srgb, var(--lightbox-bg, var(--lb-bg)) 65%, transparent); color: inherit;
+}
+.lightbox__btn:hover { background: var(--lightbox-bg, var(--lb-bg)); }
+.lightbox__btn:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.lightbox__btn:disabled { opacity: .35; cursor: default; }
+.lightbox__btn svg { display: block; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.lightbox__close { top: max(.75rem, env(safe-area-inset-top)); right: .75rem; }
+.lightbox__prev, .lightbox__next { top: calc(50% - 1.375rem); }
+.lightbox__prev { left: .75rem; }
+.lightbox__next { right: .75rem; }
+.lightbox__count {
+  position: absolute; z-index: 1; top: max(1.1rem, env(safe-area-inset-top)); left: .75rem; margin: 0; padding: .3rem .7rem; border-radius: 1rem;
+  background: color-mix(in srgb, var(--lightbox-bg, var(--lb-bg)) 65%, transparent); font-size: .875rem; line-height: 1.2; pointer-events: none;
+}
+.lightbox__caption {
+  position: absolute; inset: auto 0 0; display: grid; align-content: center; justify-content: center; box-sizing: border-box; height: 4.5rem;
+  margin: 0; padding: .5rem 1rem; overflow: auto; font-size: .9375rem; line-height: 1.35; text-align: center;
+}
+@media (prefers-reduced-motion: reduce) { .lightbox__track.is-moving { transition: none; } }

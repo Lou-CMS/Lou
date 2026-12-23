@@ -2157,9 +2157,10 @@ Features that not every site needs, and that add attack surface, are
 admin page, no command, no code that runs. Official plugins: **Forms**
 (section 7: the submit endpoint, `$v->forms->…`, `forms.js`, the Forms page,
 `php lou retry|submissions`), **Newsletter** (needs Forms: the `subscribe`
-action and the Subscribers page) and **Admin bar** (8.4: `bar.php` and
-`bar.css`). Lou itself keeps the mailer, the spam checks
-(`captcha.js`, proof of work, rate limits) and the database tables.
+action and the Subscribers page), **Form uploads** (needs Forms; below),
+**Lightbox** (below) and **Admin bar** (8.4: `bar.php` and `bar.css`). Lou
+itself keeps the mailer, the spam checks (`captcha.js`, proof of work, rate
+limits) and the database tables.
 
 **Forms extension points.** Other plugins extend Forms with
 `$r->extend('forms.action', ['name' => …, 'class' => …])` (a
@@ -2286,6 +2287,29 @@ file (`max_kb`), 10 files a field (`count`). `$v->forms->attrs()` adds
   their keep time (the row stays, marked), files of deleted submissions,
   folders nothing knows and temp files older than an hour. A file the host's
   malware scanner removed shows as missing.
+
+**Lightbox** (official plugin `lightbox`) opens pictures full screen in a
+`<dialog>`, previous, current and next side by side like a phone's gallery:
+swipe or drag (a quarter of the screen or a flick turns), buttons, arrow keys;
+Esc or a click beside the picture closes it, and focus returns to the picture.
+Templates: `$v->lightbox->image()` and `->img()` (the arguments of
+`$v->image()` and `$v->img()`, plus `group:`) print the picture inside a link
+to the full file, so without JavaScript the link opens the file;
+`<div<?= $v->lightbox->gallery() ?>>` opens every picture inside it (an HTML
+field's, for example) that isn't in a link or button. Pictures of one group on
+a page are one series. In the editor all three print plain pictures.
+
+- **Files:** `lightbox.js` and `lightbox.css` (public assets, no endpoint),
+  asked for with `?v=<plugin version>`. Only pages with such pictures load
+  them; the script adds the stylesheet first in `<head>`, so the site's own
+  rules win. The viewer uses the picture's `srcset`.
+- **Settings** (Lightbox page, admins; `plugins.lightbox.settings`):
+  `background` (`dark`, `light`, `auto` = the visitor's device), `counter`,
+  `captions` (the alt text under the picture), `loop`. They are written into
+  the pages (`data-lightbox-options`), so saving rebuilds the live site.
+- **Site files:** colours `--lightbox-bg` and `--lightbox-text` win over
+  `background`; words are the strings `lightbox.close|prev|next|label|open`
+  (English, Hungarian and German built in).
 
 ## 9. LLM bridge
 
