@@ -19,8 +19,8 @@ $target = static function (array $r) use ($e, $statusName): string {
     return $out . ($s !== '' ? ' <span class="badge badge-muted">' . $e($s) . '</span>' : '');
 };
 ?>
+<p class="back-link"><a href="<?= $self ?>?r=redirects">← <?= $t('Redirects') ?></a></p>
 <div class="page-head"><h1><?= $t('Import redirects') ?></h1></div>
-<p><a href="<?= $self ?>?r=redirects">← <?= $t('Redirects') ?></a></p>
 
 <?php if ($import === null): ?>
 <section class="widget settings-section">

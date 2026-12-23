@@ -14,9 +14,9 @@ $parentSelect = static function (string $name, ?string $current, string $self) u
     return $out . '</select>';
 };
 ?>
+<?php if ($back !== '' && isset($usedBy[$back])): ?><p class="back-link"><a href="<?= $self ?>?r=entries&amp;collection=<?= $e($back) ?>">← <?= $e($usedBy[$back]) ?></a></p><?php endif ?>
 <div class="page-head">
   <h1><?= $e($label) ?></h1>
-  <?php if ($back !== '' && isset($usedBy[$back])): ?><a href="<?= $self ?>?r=entries&amp;collection=<?= $e($back) ?>">← <?= $e($usedBy[$back]) ?></a><?php endif ?>
   <span class="muted"><?= $t('{n} term|{n} terms', ['n' => count($rows)]) ?></span>
 </div>
 <p class="lead muted"><?= $t('Terms group entries, like categories or tags. Each name is shown on the site in its language.') ?><?php if ($usedBy): ?> <?= $t('Used by: {names}.', ['names' => implode(', ', $usedBy)]) ?><?php endif ?></p>

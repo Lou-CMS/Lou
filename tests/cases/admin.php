@@ -654,7 +654,8 @@ test('admin: long or rarely used sections are native <details> accordions', func
     [$admin] = admin_setup();
     $get = fn (string $r) => $admin->handle(admin_req('GET', $r, [], ['headers' => ['accept' => 'text/html']]))->body;
     $a = $get('assistants');
-    check(substr_count($a, '<details class="fold"') === 8 && substr_count($a, '<details class="fold" open>') === 1, 'one accordion per client (chat apps open), then tokens, app credentials and technical details');
+    check(substr_count($a, '<details class="fold"') === 5 && substr_count($a, '<details class="fold" open>') === 1, 'one accordion per client (chat apps open)');
+    check(substr_count($a, '<details class="fold fold-section"') === 3, 'then a card each for tokens, app credentials and technical details');
     contains($a, 'data-fold-all="#clients"');
     contains($get('theme'), '<summary>How it works</summary>');
     $edit = $get('edit');

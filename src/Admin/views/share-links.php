@@ -3,7 +3,7 @@
 $base = rtrim((string) ($baseUrl ?? ''), '/');
 ?>
 <h1><?= $t('Shared preview links') ?></h1>
-<?php if (!$previews): ?><div class="empty"><p class="muted"><?= $t('None. Create one from the page editor to show your draft to someone.') ?></p></div><?php else: ?>
+<?php if (!$previews): ?><div class="empty"><p><strong><?= $t('No shared links.') ?></strong></p><p class="muted"><?= $t('A shared link shows your draft to someone without an account, for example a colleague or a client. Open a page in the editor and choose Share.') ?></p><p><a class="btn" href="<?= $self ?>?r=edit"><?= $t('Open the page editor') ?></a></p></div><?php else: ?>
 <table class="table list">
   <thead><tr><th><?= $t('Link') ?></th><th><?= $t('Kind') ?></th><th><?= $t('Expires') ?></th><th><span class="sr"><?= $t('Actions') ?></span></th></tr></thead>
   <tbody>

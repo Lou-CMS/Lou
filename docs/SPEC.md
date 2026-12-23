@@ -1639,10 +1639,13 @@ with the key's name.
   `parent`, `page` + `to_page`, or `gone`). Templates listed in
   `config['admin']['repeatable']` (e.g. `['job']`) let contributors delete
   those pages too. All of it happens in the person's draft.
-- **Profile and admin languages.** Every user has a Profile page (the user
-  name in the top bar) with their own preferences, stored with the user in
+- **Profile and admin languages.** Every user has a Profile page (in the
+  menu under their name in the top bar) with their own preferences, stored with the user in
   `var/users.json` under `prefs`: admin language (English or Hungarian),
-  time zone (the browser's, or a fixed IANA zone), date and time format,
+  time zone (the browser's, or a fixed IANA zone), date and time format
+  (none picked: dates in words, such as "today at 17:05" or "18 December",
+  with the full date in the tooltip; `Prefs::words()` and `words()` in
+  `admin.js` say the same),
   the content language the editor opens in, the page shown after login, the
   appearance (the device's light or dark setting, or always Light or Dark),
   a colour theme (Blue, Teal, Purple or Graphite), and a password change. Dark mode is a second palette of the CSS custom
@@ -1929,8 +1932,8 @@ There's a **single-file backup and restore** of everything that makes up the sit
 
 ### 8.3 Maintenance mode
 
-Admins can take the site down for visitors for a while (the switch in the
-top bar opens Admin → Maintenance mode; `php lou maintenance on|off` on the
+Admins can take the site down for visitors for a while (Settings →
+Maintenance mode; the top bar shows a red switch while it is on; `php lou maintenance on|off` on the
 command line). Options: how long (until turned off, or 30 minutes to a day;
 with a time set it ends by itself) and a message per language. State lives
 in `var/maintenance.json`, a server setting that site files and assistants
@@ -2299,8 +2302,8 @@ without approval.
 - An admin turns it on for 1 hour, 4 hours, 1 day, 7 days or until turned
   off (Settings → MCP, the AI assistants page, or "turn on MCP" next to
   Create token / Create app credentials), and off in one click from the
-  top bar, which shows the status to admins (and to editors while it is
-  on). The time limit is checked on every request (`Lou\Bridge\McpSwitch`),
+  top bar, which always shows the switch to admins, on or off, phones
+  included (and to editors while it is on). The time limit is checked on every request (`Lou\Bridge\McpSwitch`),
   so no cron is needed. Every change is audit-logged.
 - Options, applied while it is on: tools that change the draft (off makes
   assistants read-only: `write_site_file`, `delete_site_file`,
