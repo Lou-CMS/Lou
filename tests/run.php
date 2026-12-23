@@ -13,6 +13,7 @@ declare(strict_types=1);
 use Lou\App;
 use Lou\Backup\Backup;
 use Lou\Build\Builder;
+use Lou\Build\Job;
 use Lou\LouException;
 use Lou\Support\Fs;
 use Lou\Support\Html;
@@ -508,9 +509,10 @@ if ($opts['only'] !== '') {
     $tests = array_filter($tests, fn ($name) => str_contains($name, $opts['only']), ARRAY_FILTER_USE_KEY);
 }
 
-/** One test: null when it passed, else what went wrong. */
+/** One test: null when it passed, else what went wrong. The click that starts a job finishes it, unless the test sets Job::$first. */
 function run_test(callable $fn): ?string
 {
+    Job::$first = 60.0;
     try {
         $fn();
         return null;

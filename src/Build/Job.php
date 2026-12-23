@@ -50,6 +50,8 @@ final class Job
 
     /** The click that starts a job: a small site is done in it, a bigger one gets its progress page this soon. */
     public const FIRST = 0.5;
+    /** What that click really gets. Only the tests change it, so a slow machine doesn't decide what they see. */
+    public static float $first = self::FIRST;
     /** One part driven by the progress page: how often the bar moves. */
     public const STEP = 2.0;
 
