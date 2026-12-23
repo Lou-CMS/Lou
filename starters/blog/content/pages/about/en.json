@@ -1,0 +1,13 @@
+{
+    "slug": "about",
+    "title": "About",
+    "menu_label": "About",
+    "description": "Who writes this blog, what it is about and how to get in touch or follow along.",
+    "template": "page",
+    "fields": {
+        "hero": {
+            "title": "About"
+        },
+        "body": "<p>Hi, I am Alex. Replace this text with a few lines about yourself and what you write about.</p><p>There is no contact form here, only an address: <a href=\"mailto:alex@example.com\">alex@example.com</a>. To follow along, add the feed to your reader.</p>"
+    }
+}

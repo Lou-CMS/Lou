@@ -1,0 +1,8 @@
+{
+    "slug": "welcome",
+    "title": "Welcome to your new blog",
+    "fields": {
+        "summary": "Three short posts to show how this looks. Read them, then change or delete them.",
+        "body": "<p>This is a post. Its title, date and summary are on the home page, and the text is here. That is all there is to it: no pictures to look for, no forms to set up, just writing.</p><p>Start by making the blog yours:</p><ul><li>Change its name and the line under it in <strong>Pages → Site details</strong>.</li><li>Tell people who you are on the <a href=\"page:about\">About page</a>.</li><li>Write your first post. The <a href=\"page:posts/writing-a-post\">next one down</a> shows how.</li></ul><p>When you no longer need these three posts, delete them under <strong>Posts</strong>.</p>"
+    }
+}

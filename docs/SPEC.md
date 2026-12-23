@@ -60,6 +60,7 @@ lou/                      ← repository / install root (NOT web-accessible)
 │   ├── menu.json         ← menu structure (page ids only)
 │   ├── redirects.json    ← old URL → page id / URL, maintained automatically
 │   ├── code.json         ← admin code for <head> / before </body> (analytics), optional
+│   ├── theme-options.json ← what was picked of the theme's options (Theme → Options), optional
 │   ├── custom.css        ← site-wide CSS after the theme's (Theme → Custom CSS), optional
 │   ├── content/
 │   │   ├── site/<lang>.json      ← global content per language: company info, footer
@@ -315,7 +316,8 @@ site/fields/<template>.json                         optional field schema for th
   in every language it exists in (`/en/news/<slug>/`, `/hirek/<slug>/`)
   with the collection's `template` (default: the collection id). Without a
   `base`, entries have no pages and are only listed by templates (team
-  members, testimonials, logos).
+  members, testimonials, logos). With `base: "home"` (a blog) entries sit
+  right under the language root: `/<slug>/`.
 - `sort`: `title` (default), `order`, `date` or any field; `-` in front sorts
   newest or highest first. Entries without the value go last, so a new
   entry without an `order` ends up at the end of a manual order.
@@ -332,6 +334,9 @@ site/fields/<template>.json                         optional field schema for th
   entries are left out. The list page and the entry pages link it with
   `<link rel="alternate" type="application/atom+xml">` in `$v->head()`.
   Needs `base` and `base_url`.
+- `summary: "<field>"` names a `text` or `textarea` field that is an entry's
+  description (lists, search engines, share cards, the feed) when the entry
+  has no `description` of its own, so writers fill in one text, not two.
 - `schema: "Article"` (or `NewsArticle`, `BlogPosting`) adds Article
   structured data to every entry page, next to the breadcrumbs (6.2):
   headline, description, address, language, `datePublished` (the sort field
@@ -499,9 +504,11 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
   entry's terms; `true` as second argument: every term with its count),
   `$v->term()` (on a term page), `$v->entry('author')` and
   `$v->related('authors')` (linked entries), `$v->prev()` / `$v->next()` and
-  `$v->date('date', 'long'|'short'|'iso')` (month names and formats for
+  `$v->date('date', 'long'|'short'|'day'|'iso')` (month names and formats for
   en/hu/de built in, overridable with the strings `date.long`, `date.short`,
-  `date.months`; no intl needed). In an entry's template the usual field
+  `date.day`, `date.months`; no intl needed). `$v->dateOf($e['fields']['date'], 'day')`
+  formats a date that isn't a field of the page, `$v->feed('news')` is the
+  address of a collection's feed for a visible link ('' without one). In an entry's template the usual field
   helpers work on its fields. Lists only hold live entries;
   `unlisted: true` adds unlisted ones, hidden ones never come (4).
 - **Media and embed fields:** `$v->video('intro', class: 'x')` prints the
@@ -618,7 +625,8 @@ Deploy options:
   `v*` tag) holds the code, starter sites and `public/install.php`, never
   `site/`, `var/` or `.env.php`. The installer checks requirements, asks for
   a setup key from `var/install-key.txt` (proof of file access), seeds
-  `site/` from a starter or an uploaded zip (Lou backup, or any zip with a
+  `site/` from a starter (`Setup\Starters`: the company site, which is this
+  repository's `site/`, or `starters/blog/`) or an uploaded zip (Lou backup, or any zip with a
   site folder such as a GitHub download of a client repo), saves the site
   address, output location and email, builds, and creates the first admin
   last; it is locked once a user exists. It refuses to run when the domain
@@ -1202,7 +1210,8 @@ with the key's name.
   - History
   - Forms (the form submissions inbox, route `submissions`; Forms plugin), Subscribers (Newsletter plugin)
   - Users: All users, AI assistants
-  - Theme: Themes (design zip upload and the theme library, see 6), Custom CSS
+  - Theme: Themes (design zip upload and the theme library, see 6), Options
+    (when the theme has any), Custom CSS
   - Backups: All backups, Create backup, Restore a backup
   - Settings: General (site address, admin language, admin folder), Email,
     Search engines (6.2), Redirects (6.1), Custom code, Security
@@ -1549,6 +1558,20 @@ with the key's name.
   it, because editors can connect assistants and publish their work.
   Previews leave the code out, and the editor, Review and the Custom code
   page say so whenever there is custom code.
+- **Theme options** (Theme → Options, `?r=theme-options`, admins only):
+  choices a theme offers for its look, such as a colour scheme, a typeface or
+  light/dark. The theme declares them in `templates/theme.json`
+  (`{"options": {"colours": {"label", "help"?, "choices": {"blue": {"label",
+  "colours"?: ["#fff", …], "font"?: "Charter, serif"}}}}}`; labels are a text
+  or per language; the first choice is the default; `colours` and `font` only
+  draw the sample on the card). The layout prints the choice with
+  `$v->option('colours')`, usually as a `data-` attribute on `<html>` that the
+  stylesheet looks at. What was picked is in `site/theme-options.json`
+  (`{"colours": "green"}`, only what differs from the defaults), saved to the
+  draft, then Review and History. It belongs to the site: switching themes
+  keeps it, and choices the theme doesn't know are ignored. Assistants may
+  write both files; `Lou\Content\ThemeOptions` checks them. The blog starter
+  uses this.
 - **Custom CSS** (Theme → Custom CSS, `?r=custom-css`, admins only in the
   admin): one code box for site-wide CSS, stored in `site/custom.css`. It is
   not part of the theme, so uploading or switching a theme leaves it alone.
@@ -2490,7 +2513,7 @@ without approval.
 ### Guardrails
 
 - The bridge can only write inside `site/`: `templates/`, `content/`, `collections/`, `taxonomies/`,
-  `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css`. Paths must be
+  `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css`, `theme-options.json`. Paths must be
   ASCII, with no dotfiles and no `..`. PHP is only allowed in `templates/`
   and `config.php`. Text files only (php, json, css, js, svg, txt, md,
   html), images via `upload_site_image`. Max 512 KB per file, valid UTF-8.

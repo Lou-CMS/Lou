@@ -1,0 +1,8 @@
+{
+    "slug": "writing-a-post",
+    "title": "How to write a post",
+    "fields": {
+        "summary": "Where the button is, what the summary is for, and what the text can hold.",
+        "body": "<p>Go to <strong>Posts → Add new</strong>, type a title and a date, and write. The newest date comes first on the home page.</p><h2>The summary</h2><p>One or two sentences that make someone want to read on. They show under the title on the home page, in search results and in the feed. You can leave the summary empty.</p><h2>The text</h2><p>It can have headings, lists, <strong>bold</strong> and <em>italic</em> words, links and quotes.</p><blockquote>A quote looks like this.</blockquote><p>Saving a post doesn’t put it online yet. It waits in your draft until you publish it on the <strong>Review</strong> page.</p>"
+    }
+}

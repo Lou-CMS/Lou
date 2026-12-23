@@ -7,6 +7,15 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### New
 
+- A second starter site, **Blog**: text only, with a home page that lists the latest posts by year, an about page and a
+  feed. Pick it under "Start from" in the installer. It loads one small stylesheet, no fonts and no scripts.
+- **Theme → Options**: a theme can offer choices for its look in `templates/theme.json`, and its layout reads them with
+  `$v->option()`. The blog has five colour schemes, five typefaces, two text sizes, and light, dark or automatic.
+- A collection can have the home page as its base: its entries are then at `/<slug>/` instead of `/home/<slug>/`. On a
+  site that already did this, the old addresses redirect.
+- A collection's `"summary": "<field>"` is an entry's description in lists, search engines and the feed when it has none.
+- In templates, `$v->dateOf()` formats a date from a list, `'day'` is a date without the year, and `$v->feed()` is the
+  address of a collection's feed.
 - `$v->img($e['fields']['cover'], sizes: '…')` prints a picture that isn't a field of the page, such as an entry's
   in a list, with the same srcset of smaller copies as `$v->image()`.
 
