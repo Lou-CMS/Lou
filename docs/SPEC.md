@@ -716,7 +716,9 @@ Deploy options:
   loopback address; the app's own gate (a per-launch key) sits in front.
   The app's own local plugins are named in `.env.php` as `'app_plugins'`
   (desktop profile only): Settings → Plugins marks them "Part of Lou Desktop"
-  and won't disable or remove them.
+  and won't disable or remove them. The top bar has two site links there: the
+  local copy, and the published site. The second is the site address in
+  Settings, unless a plugin knows a better one (`Registry::publishedAt()`).
 
 ### 6.1 Renames and redirects
 
