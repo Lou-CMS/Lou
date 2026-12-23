@@ -58,8 +58,10 @@ final class Endpoint
         $t = I18n::load((string) ($app->config['admin_language'] ?? '') ?: (I18n::negotiate($req->header('accept-language')) ?? 'en'));
         $title = $t->plain('The server’s disk is full');
         $text = $t->plain('The admin can’t open until there is some free space. Free up space on the server, or ask your hosting company for more, then reload this page. Visitors can still see the site.');
+        $langs = array_keys(I18n::LANGUAGES);
+        $lang = $langs[(int) array_search($t->lang, $langs, true)];   // from Lou's own list, which taint analysis can follow
         return $req->wantsJson() ? Response::json(500, ['ok' => false, 'message' => $title])
-            : Response::html(500, ErrorPages::plain($t->lang, 500, ['title' => $title, 'text' => $text, 'home' => ErrorPages::DEFAULTS[$t->lang]['home']],
+            : Response::html(500, ErrorPages::plain($lang, 500, ['title' => $title, 'text' => $text, 'home' => ErrorPages::DEFAULTS[$lang]['home']],
                 '/', (string) $app->config['name'], ErrorPages::css($app)));
     }
 

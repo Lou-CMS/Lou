@@ -118,7 +118,7 @@ final class Fs
     }
 
     /**
-     * Copy one file. An existing $to is replaced by a new file (temp file + rename), never overwritten in place,
+     * Copy one file. A copy is a temp file first, then renamed, so an existing $to is never overwritten in place,
      * so when $to was a hard link the other names of that file keep their contents.
      *
      * $link: make $to a hard link to $from instead of a copy, when the file system allows it (same disk, link()
@@ -131,17 +131,13 @@ final class Fs
         $dir = dirname($to);
         self::ensureDir($dir);
         error_clear_last();
-        if (!file_exists($to)) {
-            if (($link && self::link($from, $to)) || @copy($from, $to)) {
-                return;
-            }
-            $why = self::why();
-            @unlink($to);   // a full disk leaves the first part of the file, which would pass for the whole one
-            throw new LouException("Cannot copy $from$why");
+        if ($link && !file_exists($to) && self::link($from, $to)) {
+            return;
         }
         if ($link && self::sameFile($from, $to)) {
             return; // already a link to it (and rename() would do nothing)
         }
+        // also for a new file: a copy that stops halfway (a full disk) must not pass for the whole file
         $tmp = $dir . '/.' . basename($to) . '.' . bin2hex(random_bytes(4)) . '.tmp';
         if (!(($link && self::link($from, $tmp)) || @copy($from, $tmp)) || !self::replace($tmp, $to)) {
             $why = self::why();
