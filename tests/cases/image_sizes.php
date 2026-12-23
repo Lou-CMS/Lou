@@ -96,3 +96,19 @@ test('image sizes: previews carry the prefix, and a big picture with copies is n
     check(is_file("$root/var/pv/assets/sizes/480/img/photo.webp"), 'copy in the preview');
     check(!str_contains(implode("\n", $r['seo']), 'photo.jpg'), 'no size issue: ' . implode(' | ', $r['seo']));
 });
+
+test('image sizes: $v->img() prints a picture from any value, such as an entry\'s, with the srcset', function () {
+    $root = sizes_site();
+    $tpl = "$root/site/templates/home.php";
+    file_put_contents($tpl, (string) file_get_contents($tpl)
+        . "<?= \$v->img(['src' => '/assets/img/photo.jpg', 'alt' => 'Listed'], class: 'tile', sizes: '50vw') ?>"
+        . "<?= \$v->img(null) ?><?= \$v->img(['alt' => 'no src']) ?>");
+    (new Builder(new App($root)))->build();
+    $html = (string) file_get_contents("$root/public/index.html");
+    check((bool) preg_match('#<img [^>]*alt="Listed"[^>]*>#', $html, $m), 'the picture: ' . $html);
+    contains($m[0], '/assets/sizes/960/img/photo.webp');
+    contains($m[0], 'sizes="50vw"');
+    contains($m[0], 'class="tile"');
+    contains($m[0], 'loading="lazy"');
+    check(!str_contains($html, 'no src'), 'nothing for a value without a picture');
+});

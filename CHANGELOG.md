@@ -3,6 +3,13 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### New
+
+- `$v->img($e['fields']['cover'], sizes: '…')` prints a picture that isn't a field of the page, such as an entry's
+  in a list, with the same srcset of smaller copies as `$v->image()`.
+
 ## 0.14.0
 
 ### New
