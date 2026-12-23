@@ -45,36 +45,49 @@ final class ChangeGroups
      * @param array<string, string> $names collection id => what the admin calls it (ChangeList::of())
      * @return list<string>
      */
-    public static function titles(Workspace $w, ?\Closure $tr = null, array $names = []): array
+    public static function titles(ChangeSource $w, ?\Closure $tr = null, array $names = []): array
     {
-        $langs = $w->app()->config['languages'];
-        $langs = array_unique([$w->app()->config['default_language'], ...$langs]);
         $content = $rest = [];
         $groups = self::of($w->changedFiles());
         foreach ($groups as $key => $files) {
-            $key = (string) $key;
-            if ($key === 'pages/' . Page::HOME) {
-                $content[] = $tr !== null ? (string) $tr('Home page', []) : 'Home page';
-                continue;
-            }
-            if (preg_match('#^(pages|entries)/#', $key)) {
-                $title = basename($key);
-                foreach ($langs as $l) {
-                    [$old, $new] = $w->versions("content/$key/$l.json");
-                    $data = json_decode((string) ($new ?? $old), true);
-                    if (is_array($data) && is_string($data['title'] ?? null) && trim($data['title']) !== '') {
-                        $title = trim($data['title']);
-                        break;
-                    }
-                }
-                $content[] = $title;
+            if (preg_match('#^(pages|entries)/#', (string) $key)) {
+                $content[] = self::title($w, (string) $key, $files, $tr, $names);
             } elseif ($key !== self::UPLOADS) {
-                $rest[] = ChangeList::label($files[0], null, $tr, $names);
+                $rest[] = self::title($w, (string) $key, $files, $tr, $names);
             }
         }
         if ($content === [] && isset($groups[self::UPLOADS])) {
-            $rest[] = $tr !== null ? (string) $tr('Images and files', []) : 'Images and files';
+            $rest[] = self::title($w, self::UPLOADS, [], $tr);
         }
         return [...$content, ...$rest];
+    }
+
+    /**
+     * What one group is called: the title of its page or entry (in the default language if it has one), else what the file is.
+     * @param list<string> $files
+     * @param array<string, string> $names
+     */
+    public static function title(ChangeSource $w, string $key, array $files, ?\Closure $tr = null, array $names = []): string
+    {
+        if (preg_match('#^(pages|entries)/#', $key)) {
+            if ($key === 'pages/' . Page::HOME) {
+                return ChangeList::say($tr, 'Home page');
+            }
+            $config = $w->app()->config;
+            foreach (array_unique([$config['default_language'], ...$config['languages']]) as $l) {
+                [$old, $new] = $w->versions("content/$key/$l.json");
+                $data = json_decode((string) ($new ?? $old), true);
+                if (is_array($data) && is_string($data['title'] ?? null) && trim($data['title']) !== '') {
+                    return trim($data['title']);
+                }
+            }
+            return basename($key);
+        }
+        return match ($key) {
+            self::UPLOADS => ChangeList::say($tr, 'Images and files'),
+            'site'        => ChangeList::say($tr, 'Company details and footer'),
+            'strings'     => ChangeList::say($tr, 'Buttons, labels and messages'),
+            default       => ChangeList::label($files[0] ?? $key, null, $tr, $names),
+        };
     }
 }

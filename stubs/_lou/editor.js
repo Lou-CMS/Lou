@@ -7,7 +7,6 @@
   var origin = location.origin;
   var send = function (msg) { msg.lou = msg.lou || 'save'; window.parent.postMessage(msg, origin); };
 
-  send({ lou: 'page', page: page, lang: lang });
 
   // The admin's translations (I18n::JS): the preview is same-origin with the admin page, whose <body data-i18n>
   // holds them. English is the key and the fallback, as in admin.js.
@@ -53,10 +52,28 @@
   bar.hidden = true;
   document.body.appendChild(bar);
 
+  // On wide screens the admin's sidebar and top bar say what is going on; phones show it here.
   function hint(text) {
+    var narrow = false;
+    try { narrow = window.parent.matchMedia('(max-width:50rem)').matches; } catch (e) { /* ignore */ }
     bar.textContent = text;
-    bar.hidden = !text;
+    bar.hidden = !text || !narrow;
   }
+
+  /** What can be edited on this page, in page order, for the sidebar's list. Shared texts repeated on the page count once. */
+  function fieldList() {
+    var seen = {}, out = [];
+    document.querySelectorAll('[data-lou-field]').forEach(function (n) {
+      var f = n.dataset.louField;
+      if (seen[f] || !n.getClientRects().length) return; // e.g. a menu that only phones show
+      seen[f] = true;
+      var image = typeOf(n) === 'image';
+      var text = image ? n.alt || (n.currentSrc || n.src || '').split(/[?#]/)[0].split('/').pop() : n.textContent;
+      out.push({ field: f, type: typeOf(n), site: !!n.dataset.louSite, text: (text || '').replace(/\s+/g, ' ').trim().slice(0, 90) });
+    });
+    return out;
+  }
+  send({ lou: 'page', page: page, lang: lang, fields: fieldList() });
 
   // ------------------------------------------------------------ local backup of unsaved typing
   // The text being typed is kept in localStorage until the admin confirms the server saved it
@@ -94,7 +111,7 @@
     clearTimeout(backupTimer);
     node.removeAttribute('contenteditable');
     node.classList.remove('lou-editing');
-    if (type === 'html') send({ lou: 'text-close' }); // the sidebar editor closes
+    send({ lou: 'text-close' }); // the sidebar's box closes
     active = null;
     hint('');
     if (!save) { node.innerHTML = originalDom; store.del(prefix + node.dataset.louField); return; }
@@ -120,6 +137,11 @@
     if (node === active) return;
     e.preventDefault();
     e.stopPropagation();
+    open(node, false);
+  }, true);
+
+  /** Start editing a field. fromList: picked in the admin's sidebar, which keeps the keyboard focus. */
+  function open(node, fromList) {
     if (active) finish(true);
     hideItemBar();
     if (node.dataset.louType === 'image') {
@@ -139,19 +161,23 @@
       // Rich text opens in the admin's sidebar, in the same editor as the entry forms (rich.js): a proper toolbar, and the
       // page shows each change as it is typed (text-live). Spots that can hold paragraphs (a <div>) get headings and lists too.
       node.classList.add('lou-editing');
-      send({ lou: 'text-open', field: node.dataset.louField, html: original, block: !window.LouRich || window.LouRich.allowsBlocks(node) });
-      hint(t('Editing in the sidebar. Click outside or Done to save, Esc to cancel.'));
+      send({ lou: 'text-open', type: 'html', field: node.dataset.louField, html: original, site: !!node.dataset.louSite,
+        block: !window.LouRich || window.LouRich.allowsBlocks(node) });
       return;
     }
     try { node.contentEditable = 'plaintext-only'; } catch (err) { node.contentEditable = 'true'; }
     if (node.contentEditable !== 'plaintext-only') node.contentEditable = 'true';
-    node.focus();
+    // plain text can be typed on the page or in the sidebar; each shows what is typed in the other
+    send({ lou: 'text-open', type: 'text', field: node.dataset.louField, value: originalText.replace(/\s+/g, ' ').trim(),
+      site: !!node.dataset.louSite, heading: /^H[1-6]$/.test(node.tagName) || !!node.closest('h1,h2,h3,h4,h5,h6'), focus: !!fromList });
+    if (!fromList) node.focus();
     var shared = node.dataset.louSite ? t('This text is on every page.') + ' ' : '';
     hint(shared + t('Editing text. Enter or click outside to save, Esc to cancel.'));
-  }, true);
+  }
 
   document.addEventListener('input', function () {
     if (!active) return;
+    if (typeOf(active) === 'text') send({ lou: 'text-typed', field: active.dataset.louField, value: active.innerText.replace(/\s+/g, ' ') });
     clearTimeout(backupTimer);
     backupTimer = setTimeout(backup, 400);
   });
@@ -332,8 +358,19 @@
     if (m.lou === 'flash') {
       var node = document.querySelector('[data-lou-item="' + CSS.escape(String(m.item)) + '"]');
       if (node) flash(node);
-    } else if (active && typeOf(active) === 'html' && m.field === active.dataset.louField) {
-      if (m.lou === 'text-live' && typeof m.html === 'string') {
+    } else if (m.lou === 'select') {
+      var pick = Array.prototype.filter.call(document.querySelectorAll('[data-lou-field="' + CSS.escape(String(m.field)) + '"]'),
+        function (n) { return n.getClientRects().length; })[0];
+      if (!pick || pick === active) return;
+      var at = pick.getBoundingClientRect();
+      if (at.top < 0 || at.bottom > window.innerHeight) pick.scrollIntoView({ block: 'center' });
+      open(pick, true);
+    } else if (active && m.field === active.dataset.louField) {
+      if (m.lou === 'text-live' && typeOf(active) === 'text' && typeof m.value === 'string') {
+        active.textContent = m.value;
+        clearTimeout(backupTimer);
+        backupTimer = setTimeout(backup, 400);
+      } else if (m.lou === 'text-live' && typeOf(active) === 'html' && typeof m.html === 'string') {
         active.innerHTML = m.html; // the server sanitises it on save; this is the admin's own editor, same origin
         clearTimeout(backupTimer);
         backupTimer = setTimeout(backup, 400);

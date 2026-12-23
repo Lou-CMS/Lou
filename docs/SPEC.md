@@ -1199,7 +1199,7 @@ with the key's name.
     and one item per taxonomy it uses (the terms page)
   - Media (every uploaded file, see "Media" below)
   - Review (with the number of staged changes)
-  - History: Changes, Undo a publish
+  - History
   - Forms (the form submissions inbox, route `submissions`; Forms plugin), Subscribers (Newsletter plugin)
   - Users: All users, AI assistants
   - Theme: Themes (design zip upload and the theme library, see 6), Custom CSS
@@ -1451,11 +1451,26 @@ with the key's name.
   copies for the client.
 - **Inline editing:** the admin loads the editing preview (with
   `data-lou-field` markers) in an iframe. Clicking a marked element edits
-  it: plain text is edited in place (contenteditable, Enter or a click
-  outside saves, Esc cancels), rich text (`editable(..., 'html')`) opens in
-  the sidebar's **Edit text** box, and images open an upload/replace
-  dialog. Saving writes the JSON field into the person's **draft** (see
+  it: plain text on the page itself or in the sidebar (each shows what is
+  typed in the other; Enter or a click outside saves, Esc cancels), rich
+  text (`editable(..., 'html')`) in the sidebar, and images in an
+  upload/replace dialog. Outlines show under the pointer only (touch
+  screens keep a faint one), so the page looks as it will. Saving writes the JSON field into the person's **draft** (see
   8.1) and rebuilds their preview.
+- **Page editor layout** (`views/edit.php`): a top bar (back, page
+  switcher, languages, undo/redo, computer or phone width, whether
+  everything is saved, Share, Review with the number of changes), a sidebar
+  on the left, and the page as a sheet. The sidebar's **Selected** tab has
+  the picked text and a list of everything editable on the page
+  (`editor.js` sends it), so all of it can be reached with the keyboard;
+  **Page** has the page's settings, visibility, list order and search
+  engine fields. "Undo changes to this" puts a text back to what it was
+  before the draft (`?r=field-original`, `ContentStore::original()`); it
+  isn't offered in a list where anything else changed, because items may
+  have moved. A link in the bar saves the open text first, and following a
+  link on the page opens that page's own editor. On phones the bar is two
+  short rows, ☰ opens the sidebar over the page, and rich text slides up
+  from the bottom.
 - **Rich text editor** (`rich.js`, `window.LouRich`): one editor for the
   page editor's sidebar and the entry and page fields forms, so both have
   the same buttons, shortcuts and behaviour. Buttons: Bold, Italic, Link,
@@ -1790,15 +1805,22 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   publish or reject it** (decided 2026-11-25). Reject discards staging;
   drafts stay. Single changes can be taken off staging again ("Undo",
   `staging-revert`): the file returns to the live version.
-- **The Review screen** is written for clients first (2026-11-25): a
-  draft → staging → live strip, then each change in plain words
-  (`Content\ChangeList`: "About us (English)", "Stylesheet: site.css"),
-  grouped (pages, site-wide text, menu and settings, design, images). JSON
-  content shows the fields that changed, short values as old → new and long
-  texts as a word diff with a few words of context; templates and styles
-  show added/removed line counts. Each change has **Edit** (pages: opens
-  the editor, the edit lands in the draft on top of staging) and **Undo**.
-  File paths, build warnings and line diffs sit under "Technical details".
+- **The Review screen** is written for clients first: one block per page,
+  entry or other thing (`Content\ChangeList::blocks()`), however many files
+  it is in, with the fields that changed in each language ("Title,
+  English"): short values as old → new, long texts as a word diff with a few
+  words of context, pictures as thumbnails; templates and styles show
+  added/removed line counts. Each block has **Preview**, **Edit** and
+  **Undo** (all of its files). Paths, build warnings, line diffs and Undo
+  for a single file sit under "Files and code changes". A field that was
+  empty and still is isn't a change, and saving an untouched form changes
+  nothing (`EntryForm::withoutNewNo`).
+- **Publishing your own draft is one step** for editors and administrators:
+  the draft goes onto staging and is published at once, together with what
+  already waits there (Review shows both). The request names the draft and
+  staging revisions the person saw; if either moved on, nothing happens.
+  "Send to someone for review" only submits, and is all that contributors
+  have. "Copy a preview link" shares the draft for 7 days.
 - **Publish** checks the staging revision (no blind publishing of
   something that changed during review), validates, takes a safety backup,
   records history, copies the changed files into `site/`, builds live,
@@ -1842,10 +1864,16 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   included): each publish stores the old and new version of every file it
   changed in `var/history/<id>/{before,after}/` with who submitted which
   files (and their summaries), who published it, and the live build it
-  produced. The History page lists publishes, per-file history and
-  diffs. "Undo this publish", "Undo just this file" and "Restore this
-  version" put those versions into the person's draft, so they go live
-  through the normal submit and publish. Configurable:
+  produced. The History page lists publishes by day, named by their summary
+  or by what they changed (`HistoryEntry` describes a past publish the way
+  Review does), and each publish has its own page; file names, diffs and
+  per-file history sit under "Files and code changes". **Undo this
+  publish** on the newest one (editors and administrators) is one step:
+  the old versions are published right away, as a publish of its own, and
+  the person's draft isn't touched. While something waits for review, and
+  for older publishes ("Go back to before this", "Bring this version
+  back", "Undo just this"), the versions go into the person's draft.
+  Configurable:
   `'history' => ['keep' => 200, 'days' => 0]` (last N publishes / max age,
   0 = no limit), or `'history' => false`.
 - **Live viewer links** show the client changes as the editor makes them.
@@ -1861,10 +1889,11 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   created automatically (6.1).
 - Image upload checks the MIME type, re-encodes through GD (which strips
   EXIF and payloads), and generates responsive sizes and WebP.
-- **Undo a publish** (History → Undo a publish, admins only, the old Builds
-  page): every live build is kept in `var/builds/`, and rolling back swaps an
-  earlier build in at once. Content isn't changed, so the next publish builds
-  from it again. To bring old content back, use History → Changes instead.
+- **Earlier copies of the whole site** (at the end of History, admins
+  only): every live build is kept in `var/builds/`, and putting one back
+  swaps it in at once. Content isn't changed, so the next publish builds
+  from it again; until then History says that the live site is an earlier
+  copy.
 - **Shared links** (Pages → Shared links, admins only): every shareable
   preview and live viewer link that hasn't expired, who made it, and Revoke.
 - **Forms and subscribers** (editors and admins): the stored form
