@@ -23,6 +23,10 @@ text of its GitHub release (`php lou release-notes --version=X`).
   beside it. Save stays in view, says when something isn't saved yet and can discard it, and leaving the page asks first.
   A picture shows beside its Replace and Remove buttons, new files can be dropped on the form, and Duplicate and Delete
   are in a "…" menu. The page fields form looks the same.
+- A new Dashboard: what visitors don't see yet, the latest form messages with their first line, and "Needs a look" when
+  something needs attention. Rebuild the live site is under Dashboard → Updates only.
+- Changes are counted as pages and entries, not files, in the top bar, the Dashboard and the Review badge.
+- Plugins can add `attention` lines to the Dashboard (`Registry::dashboard()`).
 - The Pages list has one line per page with its address, languages and status, tabs for hidden and untranslated pages,
   a search box, and a "…" menu for the rest. "HU: add" starts a page's missing language version from the texts there are.
 - The text editor's toolbar has icons, and a list to choose Paragraph, Heading or Subheading.

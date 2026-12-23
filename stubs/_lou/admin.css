@@ -274,11 +274,6 @@ blockquote{margin:.5rem 0;padding:.5rem .9rem;border-left:3px solid var(--line);
 .feed{list-style:none;margin:0;padding:0}
 .feed li{padding:.45rem 0;border-bottom:1px solid var(--line-soft)}.feed li:last-child{border-bottom:0}
 .feed small{display:block}.feed a{text-decoration:none;font-weight:500}
-.steps{list-style:none;margin:0;padding:0;counter-reset:s}
-.steps li{position:relative;padding:.1rem 0 .7rem 2.1rem;counter-increment:s}
-.steps li::before{content:counter(s);position:absolute;left:0;top:.1rem;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--chip);color:var(--muted);font-size:12px;font-weight:700;display:grid;place-items:center}
-.steps li.is-active::before{background:#f79009;color:#11151e}
-.steps strong,.steps span{display:block}.steps span{color:var(--muted)}
 
 /* login */
 body.guest{background:var(--bg)}
@@ -716,6 +711,28 @@ html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides u
 .more-menu :is(a,button){display:block;width:100%;padding:.5rem .9rem;font:inherit;text-align:left;text-decoration:none;color:var(--ink);background:none;border:0;cursor:pointer}
 .more-menu :is(a,button):hover{background:var(--row-hover)}
 .more-menu .is-danger{color:var(--err)}
+/* Dashboard: what is waiting to go live, then messages beside what needs a look */
+.publish-card{padding:0;margin-bottom:1.2rem;overflow:hidden}
+.publish-now{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.5rem;padding:1.1rem 1.3rem}
+.publish-now>div{flex:1 1 18rem;min-width:0}.publish-now h2{margin:0;font-size:1.1rem}.publish-now p{margin:.2rem 0 0}
+.publish-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:.9rem 1.3rem;list-style:none;background:var(--stripe);border-top:1px solid var(--line)}
+.publish-steps li{position:relative;padding-right:1.6rem}
+.publish-steps li:not(:last-child)::after{content:"";position:absolute;right:1.4rem;top:50%;width:.45rem;height:.45rem;margin-top:-.25rem;border:solid var(--muted);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.publish-steps span{display:block;margin-top:.1rem;color:var(--muted);font-size:13px}.publish-steps .state-dot{margin-right:.3rem}
+.dash{display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem;align-items:start}.dash>div{display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem;min-width:0}
+@media(min-width:64rem){.dash:not(.dash-single){grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.dash-single .dash-side{grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));align-items:start}}
+.dash .widget>h2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.2rem 1rem;margin-bottom:0}
+.dash .widget>h2 a{font-size:13px;font-weight:500;text-decoration:none}
+.dash .widget{padding-bottom:0}.dash .widget>p{margin:.9rem 0}.dash .glance{padding:.9rem 0}.dash .widget>.fold{margin:.6rem 0}
+.rows{list-style:none;margin:0 -1.1rem;padding:0}
+.rows.rows>li{display:flex;align-items:center;gap:.75rem;padding:.65rem 1.1rem;border-bottom:1px solid var(--line-soft)}.rows.rows>li:last-child{border-bottom:0}
+.rows>li>:is(div,span:not(.avatar,.badge)){flex:1;min-width:0}
+.rows .ico{color:var(--warn)}
+.rows>li>a{flex:none;font-weight:500;text-decoration:none}
+.rows .avatar{width:2rem;height:2rem;font-size:13px;background:var(--muted);color:var(--card)}.rows .is-unread .avatar{background:var(--accent);color:var(--on-accent)}
+.rows .is-unread a{font-weight:700}.rows .is-unread .row-line{color:var(--ink)}
+.row-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-when{flex:none;white-space:nowrap}
+@media(max-width:40rem){.publish-steps{grid-template-columns:1fr;gap:.7rem}.publish-steps li:not(:last-child)::after{display:none}.publish-now .btn{width:100%;justify-content:center;min-height:2.75rem}}
 /* the Pages list: one line per page */
 .list-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1.5rem;margin:0 0 .8rem}
 .list-bar .tabs{margin:0}.list-search{flex:0 1 16rem;margin-left:auto}.list-search input{width:100%}

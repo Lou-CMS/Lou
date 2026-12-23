@@ -7,6 +7,7 @@ namespace Lou\Admin\Routes;
 use Lou\Admin\EditHistory;
 use Lou\Admin\Previews;
 use Lou\Admin\Users;
+use Lou\Content\ChangeGroups;
 use Lou\Content\Collection;
 use Lou\Content\Collections;
 use Lou\Content\ContentStore;
@@ -53,6 +54,7 @@ trait PageRoutes
             'stagingSubs' => $staging->exists() ? count($staging->meta()['submissions']) : 0,
             'history'     => array_slice((new History($this->app))->all(), 0, 5),
             'live'        => $live,
+            'draftTitles' => ChangeGroups::titles($this->draft(), fn (string $s, array $v): string => $this->tr($s, $v), $this->collectionNames()),
             // installs from before 0.4 keep the old admin address until an admin gives it a secret one
             'adminUrlHint' => $this->role() === 'admin' && !$this->app->isDesktop() && $this->app->adminSlug() === null && !$this->app->adminSlugFromEnv(),
             'envProblem'   => $this->role() === 'admin' && Env::fileProblem($this->app) !== null,

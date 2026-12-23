@@ -316,8 +316,8 @@ test('admin: profile switches the whole admin to Hungarian for that user only', 
     contains($page, 'data-date="Y. m. d." data-time="H:i"', 'Hungarian date format for admin.js');
     contains($page, '<option value="Europe/Budapest" selected>');
     $dash = $admin->handle(admin_req('GET', 'dashboard', [], $html))->body;
-    contains($dash, 'Legutóbbi beküldések');
-    check(!str_contains($dash, 'Latest submissions'), 'no English left on the dashboard');
+    contains($dash, 'Üzenetek az űrlapokból');
+    check(!str_contains($dash, 'Messages from your forms'), 'no English left on the dashboard');
 
     $stored = Fs::readJson($app->varDir . '/users.json')['bence']['prefs'];
     check($stored === ['lang' => 'hu', 'timezone' => 'Europe/Budapest', 'edit_lang' => 'en', 'start_page' => 'review'], json_encode($stored));
@@ -327,7 +327,7 @@ test('admin: profile switches the whole admin to Hungarian for that user only', 
     $session->set('user', 'kliens');
     $session->set('sv', (new \Lou\Admin\Users($app->varDir . '/users.json'))->sessionVersion('kliens'));
     $session->set('role', 'editor');
-    contains($admin->handle(admin_req('GET', 'dashboard', [], $html))->body, 'Latest submissions');
+    contains($admin->handle(admin_req('GET', 'dashboard', [], $html))->body, 'Messages from your forms');
 
     check($admin->handle(admin_req('POST', 'profile', ['timezone' => 'Mars/Base'], $html))->status === 200
         && !str_contains(json_encode(Fs::readJson($app->varDir . '/users.json')['kliens']), 'Mars'), 'unknown time zones are refused');

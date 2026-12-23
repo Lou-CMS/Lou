@@ -629,8 +629,9 @@ Deploy options:
   `src/Setup/release-key.pub`), swap in the code with the Deployer, and ask
   for one rebuild (`var/live.json` records the Lou version of each build).
   Admins can also rebuild the live site by hand at any time (Dashboard →
-  At a glance, or Updates → Rebuild the live site; CLI `php lou build`): a
-  Rebuild job from what is published, staging not included.
+  Updates → Rebuild the live site; in Lou Desktop on the Dashboard itself;
+  CLI `php lou build`): a Rebuild job from what is published, staging not
+  included.
   Unsigned or wrongly signed uploads are refused unless `.env.php` sets
   `'allow_unsigned_updates' => true` (FTP/SSH only, so a stolen admin login
   can't), and even then only after a security warning and typing the
@@ -1636,6 +1637,15 @@ with the key's name.
   `back`). Review describes the change as "On the site: Live → Hidden".
   Duplicating an entry makes a hidden copy, so a half-changed copy can't go
   live with someone else's publish.
+- **The Dashboard** (`?r=dashboard`): how many changes visitors don't see
+  yet, with the way to Review and the three steps (your draft, waiting for
+  review, live); the widgets of plugins, such as the latest form messages;
+  **Needs a look** (only when there is something: the guessable login
+  address, new problems of Site health, a Lou update, form messages that
+  could not be sent on, or what another plugin adds as `attention`);
+  recently published; and the counts. Changes are counted as people see
+  them (`ChangeGroups`): a page or an entry is one, in however many files,
+  and pictures uploaded with it don't count again.
 - **The Pages list** (`?r=pages`): one line per page, as a tree, with its
   address, a chip per language and its status (Live, Hidden, Not published
   yet, Changed in your draft). `show=hidden` or `show=missing` and `q=`
