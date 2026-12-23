@@ -1,6 +1,6 @@
 # Lou: specification
 
-Status: describes Lou 0.13 (2026-12-20). The code is public on GitHub at
+Status: describes Lou 0.14 (2026-12-23). The code is public on GitHub at
 [Lou-CMS/Lou](https://github.com/Lou-CMS/Lou).
 
 ## 1. What Lou is
