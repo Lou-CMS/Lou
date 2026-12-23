@@ -18,11 +18,12 @@ use Lou\LouException;
  *
  * Optional: "feed": true (or a number of entries, 1–100) builds an Atom feed of the newest entries per language
  * at <base page>/feed.xml; "schema": "Article" (or NewsArticle, BlogPosting) adds Article structured data to
- * every entry page. Both need a base page.
+ * every entry page. Both need a base page. "summary": "<field>" names a text field that is the entry's description
+ * (lists, search engines, the feed) when it has none of its own.
  */
 final class Collection
 {
-    private const KEYS = ['label', 'singular', 'base', 'template', 'sort', 'taxonomies', 'fields', 'search', 'description', 'feed', 'schema'];
+    private const KEYS = ['label', 'singular', 'base', 'template', 'sort', 'taxonomies', 'fields', 'search', 'description', 'feed', 'schema', 'summary'];
     /** schema.org types a collection's entry pages can describe themselves as (JSON-LD). */
     public const SCHEMA_TYPES = ['Article', 'NewsArticle', 'BlogPosting'];
     public const FEED_DEFAULT = 20;
@@ -45,6 +46,7 @@ final class Collection
         public readonly string $description,
         public readonly int $feed = 0,
         public readonly ?string $schema = null,
+        public readonly ?string $summary = null,
     ) {
     }
 
@@ -80,9 +82,14 @@ final class Collection
         if (($feed > 0 || $schema !== null) && $base === null) {
             throw new LouException("$file: \"feed\" and \"schema\" need a \"base\" page, because entries without pages have no addresses");
         }
+        $fields = Fields::parse($d['fields'] ?? null, $file);
+        $summary = $d['summary'] ?? null;
+        if ($summary !== null && (!is_string($summary) || !in_array($fields->defs[$summary]['type'] ?? '', ['text', 'textarea'], true))) {
+            throw new LouException("$file: \"summary\" is the name of a text or textarea field");
+        }
         return new self($id, self::labels($d['label'] ?? $id, $file), self::labels($d['singular'] ?? ($d['label'] ?? $id), $file),
-            $base, $template, $sort, array_map('strval', $tax), Fields::parse($d['fields'] ?? null, $file),
-            ($d['search'] ?? true) !== false, (string) ($d['description'] ?? ''), $feed, $schema);
+            $base, $template, $sort, array_map('strval', $tax), $fields,
+            ($d['search'] ?? true) !== false, (string) ($d['description'] ?? ''), $feed, $schema, $summary);
     }
 
     /**
@@ -102,6 +109,13 @@ final class Collection
             }
         }
         return null;
+    }
+
+    /** An entry's description: its own, else the text of the summary field on one line. @param array<string, mixed> $fields */
+    public function describe(string $own, array $fields): string
+    {
+        $text = $this->summary !== null ? ($fields[$this->summary] ?? '') : '';
+        return trim($own) !== '' || !is_string($text) ? $own : trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     /** @return array<string, string>|string */

@@ -14,7 +14,7 @@ use Lou\Support\Fs;
  *   lou-0.2.0.zip
  *   └── lou/
  *       ├── lou, src/, stubs/, vendor-bundled/, .env.example.php    the code (what an update replaces)
- *       ├── starters/example/        starter sites the installer can copy to site/
+ *       ├── starters/example/        starter sites the installer can copy to site/ (example is the repository's site/)
  *       ├── public/index.php         the installer (until the first build replaces public/)
  *       ├── public/install.php
  *       ├── release.json             version, minimum PHP and the SHA-256 of every file above

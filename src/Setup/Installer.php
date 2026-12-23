@@ -106,18 +106,7 @@ final class Installer
         if (is_file($this->root . '/site/config.php')) {
             return ['existing' => 'The site already in site/'];
         }
-        $out = [];
-        foreach (glob($this->root . '/starters/*/config.php') ?: [] as $config) {
-            $id = basename(dirname($config));
-            $name = $id;
-            try {
-                $c = (static fn (string $f) => require $f)($config);
-                $name = is_array($c) && is_string($c['name'] ?? null) ? $c['name'] : $id;
-            } catch (\Throwable) {
-            }
-            $out[$id] = $name;
-        }
-        return $out;
+        return array_map(static fn (array $s): string => $s['name'], Starters::all($this->root));
     }
 
     /** True when the site is served from the folder the installer runs in, not from lou/public. */
@@ -202,7 +191,7 @@ final class Installer
                         rename($r['database'], $this->root . '/var/lou.sqlite');
                     }
                 } else {
-                    Fs::copyDir($this->root . "/starters/$starter", $siteDir);
+                    Fs::copyDir(Starters::all($this->root)[$starter]['dir'], $siteDir);
                 }
                 $seeded = true;
             }

@@ -1,0 +1,11 @@
+{
+    "nav.label": "Main menu",
+    "skip": "Skip to content",
+    "feed": "Feed",
+    "posts.none": "Nothing here yet.",
+    "posts.pages": "More posts",
+    "posts.newer": "Newer posts",
+    "posts.older": "Older posts",
+    "post.before": "Before this:",
+    "error.home": "Go to the home page"
+}

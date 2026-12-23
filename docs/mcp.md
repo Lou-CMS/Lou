@@ -75,7 +75,7 @@ Clients disagree on how to send arguments, so Lou reads them leniently. It accep
 ## What an assistant can and can't do
 
 - **Its own draft only.** It can't publish, roll back, restore or change settings.
-- **Inside `site/` only.** It can write `templates/`, `content/`, `collections/`, `taxonomies/`, `assets/`, `config.php`, `menu.json`, `redirects.json` and `custom.css`. Paths must be ASCII, with no dotfiles and no `..`. Text files are limited to 512 KB of valid UTF-8. PHP is allowed only in `templates/` and `config.php`, and template PHP is checked against an allowlist, because it runs at build time. The custom head and body code (`code.json`) can be read but not changed.
+- **Inside `site/` only.** It can write `templates/`, `content/`, `collections/`, `taxonomies/`, `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css` and `theme-options.json`. Paths must be ASCII, with no dotfiles and no `..`. Text files are limited to 512 KB of valid UTF-8. PHP is allowed only in `templates/` and `config.php`, and template PHP is checked against an allowlist, because it runs at build time. The custom head and body code (`code.json`) can be read but not changed.
 - **No people data.** No tool reads form submissions, subscribers, users, tokens or server settings. The history tools show site files and names only.
 - **Everything is recorded** under the token's or grant's name, in drafts, Review and the audit log.
 

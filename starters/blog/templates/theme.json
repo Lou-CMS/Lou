@@ -1,0 +1,160 @@
+{
+    "options": {
+        "colours": {
+            "label": {
+                "en": "Colours",
+                "hu": "Színek"
+            },
+            "choices": {
+                "blue": {
+                    "label": {
+                        "en": "Blue",
+                        "hu": "Kék"
+                    },
+                    "colours": [
+                        "#ffffff",
+                        "#edf1f8",
+                        "#2b4da6"
+                    ]
+                },
+                "green": {
+                    "label": {
+                        "en": "Green",
+                        "hu": "Zöld"
+                    },
+                    "colours": [
+                        "#fcfdfc",
+                        "#e9f1ea",
+                        "#2a6138"
+                    ]
+                },
+                "berry": {
+                    "label": {
+                        "en": "Berry",
+                        "hu": "Bogyó"
+                    },
+                    "colours": [
+                        "#ffffff",
+                        "#f7edf2",
+                        "#96275e"
+                    ]
+                },
+                "amber": {
+                    "label": {
+                        "en": "Amber",
+                        "hu": "Borostyán"
+                    },
+                    "colours": [
+                        "#fffefb",
+                        "#f7f0e2",
+                        "#8a4b0c"
+                    ]
+                },
+                "grey": {
+                    "label": {
+                        "en": "Grey",
+                        "hu": "Szürke"
+                    },
+                    "colours": [
+                        "#ffffff",
+                        "#f1f1f2",
+                        "#1f2024"
+                    ]
+                }
+            }
+        },
+        "font": {
+            "label": {
+                "en": "Typography",
+                "hu": "Betűtípus"
+            },
+            "help": {
+                "en": "Every choice uses fonts that visitors already have, so there is nothing to download.",
+                "hu": "Mindegyik olyan betűtípust használ, ami a látogatók gépén már megvan, így semmit sem kell letölteni."
+            },
+            "choices": {
+                "system": {
+                    "label": {
+                        "en": "System",
+                        "hu": "Rendszer"
+                    },
+                    "font": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+                },
+                "humanist": {
+                    "label": {
+                        "en": "Humanist",
+                        "hu": "Humanista"
+                    },
+                    "font": "Seravek, 'Gill Sans Nova', Ubuntu, Calibri, 'DejaVu Sans', sans-serif"
+                },
+                "serif": {
+                    "label": {
+                        "en": "Serif",
+                        "hu": "Talpas"
+                    },
+                    "font": "Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif"
+                },
+                "serif-headings": {
+                    "label": {
+                        "en": "Serif headings",
+                        "hu": "Talpas címek"
+                    },
+                    "font": "Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif"
+                },
+                "mono": {
+                    "label": {
+                        "en": "Typewriter",
+                        "hu": "Írógép"
+                    },
+                    "font": "ui-monospace, 'Cascadia Code', Menlo, Consolas, 'DejaVu Sans Mono', monospace"
+                }
+            }
+        },
+        "size": {
+            "label": {
+                "en": "Text size",
+                "hu": "Betűméret"
+            },
+            "choices": {
+                "normal": {
+                    "label": {
+                        "en": "Normal",
+                        "hu": "Normál"
+                    }
+                },
+                "large": {
+                    "label": {
+                        "en": "Large",
+                        "hu": "Nagy"
+                    }
+                }
+            }
+        },
+        "mode": {
+            "label": {
+                "en": "Light or dark",
+                "hu": "Világos vagy sötét"
+            },
+            "choices": {
+                "auto": {
+                    "label": {
+                        "en": "Like the visitor's device",
+                        "hu": "A látogató eszköze szerint"
+                    }
+                },
+                "light": {
+                    "label": {
+                        "en": "Always light",
+                        "hu": "Mindig világos"
+                    }
+                },
+                "dark": {
+                    "label": {
+                        "en": "Always dark",
+                        "hu": "Mindig sötét"
+                    }
+                }
+            }
+        }
+    }
+}

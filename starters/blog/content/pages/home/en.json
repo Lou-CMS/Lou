@@ -1,0 +1,10 @@
+{
+    "title": "Posts",
+    "menu_label": "Posts",
+    "description": "Short notes on everyday things, by Alex Example. New ones land here every other week or so.",
+    "template": "home",
+    "list": {
+        "collection": "posts",
+        "per_page": 20
+    }
+}

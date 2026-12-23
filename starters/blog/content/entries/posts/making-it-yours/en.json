@@ -1,0 +1,8 @@
+{
+    "slug": "making-it-yours",
+    "title": "Pick your own colours and type",
+    "fields": {
+        "summary": "Five colour schemes, five typefaces, and a light or dark page.",
+        "body": "<p>Under <strong>Theme → Options</strong> you can choose the colours, the typography, the size of the text, and whether the page is light, dark or follows the visitor’s device.</p><p>For anything beyond that, there is <strong>Theme → Custom CSS</strong>, or ask an AI assistant that is connected to your site.</p>"
+    }
+}

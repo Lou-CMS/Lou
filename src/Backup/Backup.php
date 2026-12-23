@@ -49,7 +49,7 @@ final class Backup
         return match (true) {
             str_starts_with($rel, 'assets/uploads/'), $rel === 'media.json'          => 'media',
             str_starts_with($rel, 'templates/') || str_starts_with($rel, 'assets/'),
-            $rel === \Lou\Build\CustomCss::FILE                                  => 'design',
+            in_array($rel, [\Lou\Build\CustomCss::FILE, \Lou\Content\ThemeOptions::FILE], true) => 'design',
             default                                                                  => 'content',
         };
     }

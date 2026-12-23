@@ -239,7 +239,7 @@ final class Seo
             }
         }
         $home = $this->site->pageMeta(Page::HOME, $lang);
-        if ($home !== null) {
+        if ($home !== null && ($trail[0]->id ?? '') !== Page::HOME) {
             array_unshift($trail, $home);
         }
         if (count($trail) < 2) {

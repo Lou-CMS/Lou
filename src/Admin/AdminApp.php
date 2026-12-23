@@ -246,6 +246,8 @@ final class AdminApp
         'GET theme'           => 'admin',
         'GET custom-css'      => 'admin',
         'POST custom-css'     => 'admin',
+        'GET theme-options'   => 'admin',
+        'POST theme-options'  => 'admin',
         'POST design-upload'  => 'admin',
         'POST theme-preview'  => 'admin',
         'POST theme-activate' => 'admin',
@@ -1191,6 +1193,8 @@ final class AdminApp
             'pluginMenu'  => $this->session->get('user') && empty($this->oauthFlow) ? $this->pluginMenu() : [],
             // admins: a badge on Problems with the problems nobody has marked as seen
             'newProblems' => $this->session->get('user') && $this->role() === 'admin' ? $this->newProblems() : 0,
+            // Theme → Options is in the menu when the theme offers any
+            'themeOptions' => $this->role() === 'admin' && is_file($this->app->siteDir . '/' . \Lou\Content\ThemeOptions::DEFINITION),
             'updateCheckDue'  => $this->role() === 'admin' && !$this->app->isDesktop() && $this->updater()->autoCheckDue($this->time()),
             'flash'       => $this->takeFlash(),
             'maintenance' => $maintenance = ($this->session->get('user') && !$this->app->isDesktop() ? $this->maintenanceBar() : null),
