@@ -64,6 +64,7 @@ Then fill in:
   30 3 * * * php ~/lou/lou backup --keep=14 >/dev/null
   ```
 - API keys and captcha secrets go in `lou/.env.php` (copy `.env.example.php`).
+- Restoring a backup refuses a zip bomb: a zip that would unpack to more than 512 MB and also to more than 20 times its own size, or that holds over 100,000 files. To change the limits, add `'restore_limits' => ['unpacked_mb' => 2048, 'ratio' => 50, 'files' => 200000]` to `.env.php`. Limits you leave out keep their default.
 
 ## Updating
 

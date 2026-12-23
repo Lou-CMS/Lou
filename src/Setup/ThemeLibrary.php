@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lou\Setup;
 
 use Lou\App;
+use Lou\Backup\RestoreLimits;
 use Lou\Build\CustomCss;
 use Lou\LouException;
 use Lou\Support\Fs;
@@ -38,7 +39,7 @@ final class ThemeLibrary
     {
         $scratch = $this->app->varDir . '/.theme-' . bin2hex(random_bytes(4));
         try {
-            SiteArchive::extract($zipFile, "$scratch/site", $scratch);
+            SiteArchive::extract($zipFile, "$scratch/site", $scratch, null, RestoreLimits::load($this->app->envFile()));
             return $this->add("$scratch/site", $name, $by);
         } finally {
             Fs::removeDir($scratch);

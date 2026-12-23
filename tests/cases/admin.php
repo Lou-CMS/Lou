@@ -449,6 +449,7 @@ test('admin: the dashboard is the start screen and the side menu follows the rol
     $r = $admin->handle(new Request('GET', [], [], ['host' => 'example.com', 'accept' => 'text/html'], '203.0.113.9', https: true));
     check($r->status === 200, "dashboard got {$r->status}");
     contains($r->body, '<h1>Hello, ');
+    check(!str_contains($r->body, '?r=edit"'), 'no button for the home page, which read as if it changed the Dashboard itself');
     contains($r->body, 'Kiss &lt;Anna&gt;', 'latest submissions are listed, escaped');
     contains($r->body, '<strong>1</strong> form submission');
     contains($r->body, 'href="/_lou/admin.php?r=dashboard" aria-current="page"', 'dashboard is the current menu item');
@@ -953,6 +954,28 @@ test('backup: a zip bomb is refused before anything is unpacked', function () {
         }
         check(str_contains($error, $why), "refused ($why): $error");
         check(!is_dir("$dir/out"), 'nothing unpacked');
+    }
+
+    // .env.php changes the limits: each error comes from the limit that is still too low, and none is left at the end
+    $refusal = static function (string $file, string $limits) use ($dir): string {
+        $app = new App(install());
+        Lou\Support\Fs::write($app->envFile(), "<?php return ['restore_limits' => $limits];");
+        try {
+            (new Lou\Backup\Backup($app))->extractAndVerify($file, null, "$dir/out");
+        } catch (Lou\LouException $e) {
+            Lou\Support\Fs::removeDir("$dir/out");
+            return $e->getMessage();
+        }
+        return '';
+    };
+    contains($refusal($bomb, "['unpacked_mb' => 539]"), 'more than 539 MB and more than 20 times');
+    foreach (["['unpacked_mb' => 540]", "['ratio' => 2000]"] as $limits) {
+        contains($refusal($bomb, $limits), 'Checksum mismatch');   // past the size check
+    }
+    contains($refusal($many, "['files' => 100000]"), 'more than 100000');
+    contains($refusal($many, "['files' => 100001]"), 'Missing or unreadable');
+    foreach (["['unpacked_mb' => '2 GB']", "['ratio' => 0]", "['unpacked' => 5]", '5'] as $limits) {
+        contains($refusal($bomb, $limits), 'restore_limits in .env.php must be');
     }
 });
 

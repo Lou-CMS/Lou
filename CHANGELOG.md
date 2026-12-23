@@ -26,6 +26,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
 ### Changed
 
 - Lou Desktop: the top bar links both to the copy on this computer and to the published site.
+- The limits that make a restore refuse a backup as a zip bomb can be changed in `.env.php`:
+  `'restore_limits' => ['unpacked_mb' => 512, 'ratio' => 20, 'files' => 100000]` (these are the defaults). A refused
+  restore now names the limit it hit.
 - A calmer admin. Dates are in words ("Today at 17:05", "18 December") with the full date in the tooltip, unless you
   picked a format under Profile. Forms sit in cards, only the main action is a filled button, and cards, tables, tabs,
   back links, selects and checkboxes look the same everywhere. Empty pages say what they are for.
