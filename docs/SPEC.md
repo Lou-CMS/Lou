@@ -1902,7 +1902,8 @@ There's a **single-file backup and restore** of everything that makes up the sit
   stored themes from a backup get the same checks (no dotfiles, PHP passes
   `TemplateGuard`). A zip bomb is refused before anything is unpacked: at most
   100,000 files, and 512 MB unpacked or 20 times the zip's own size, whichever
-  is more, so large real backups (mostly media) pass. The database, edit
+  is more, so large real backups (mostly media) pass. `restore_limits` in
+  `.env.php` changes these numbers (`Lou\Backup\RestoreLimits`). The database, edit
   history and stored themes are
   restored right away; when only those are restored, nothing goes to Review.
   The installer only seeds a site from a backup that holds both content and
@@ -2496,7 +2497,7 @@ without approval.
 - Updates are verified against `release.json` and its Ed25519 signature
   before any file is replaced (6).
 - Settings that would weaken security (`csp`, `require_2fa`, `endpoint_dir`, `admin_slug`,
-  `admin_host`, `cloudflare_access`, `mcp`, `admin_bar`, unsigned updates, the update channel) live in `var/settings.json` or
+  `admin_host`, `cloudflare_access`, `mcp`, `admin_bar`, unsigned updates, the update channel, the restore limits) live in `var/settings.json` or
   `.env.php`, never in `site/`, so an assistant's draft can't change them.
 - The assistant bridge is off until an admin turns it on (9), optionally
   for a limited time, and answers like a missing page while off.

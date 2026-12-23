@@ -6,6 +6,7 @@ namespace Lou\Setup;
 
 use Lou\App;
 use Lou\Backup\Backup;
+use Lou\Backup\RestoreLimits;
 use Lou\LouException;
 use Lou\Support\Fs;
 
@@ -23,9 +24,10 @@ final class SiteArchive
 
     /**
      * @param string $dest the site/ folder to create (must not exist)
+     * @param RestoreLimits|null $limits for a backup: how big it may get unpacked (null = the defaults)
      * @return array{kind: 'backup'|'site', database: ?string} database: the backup's SQLite file, left in $scratch
      */
-    public static function extract(string $zipFile, string $dest, string $scratch, ?string $password = null): array
+    public static function extract(string $zipFile, string $dest, string $scratch, ?string $password = null, ?RestoreLimits $limits = null): array
     {
         if (file_exists($dest)) {
             throw new LouException("$dest already exists");
@@ -39,7 +41,7 @@ final class SiteArchive
             $zip->close();
             // Backup needs an App only for its paths; $scratch stands in for the install root.
             $tmp = "$scratch/backup";
-            $manifest = (new Backup(new App($scratch)))->extractAndVerify($zipFile, $password, $tmp);
+            $manifest = (new Backup(new App($scratch)))->extractAndVerify($zipFile, $password, $tmp, $limits);
             if (array_diff(['content', 'design'], Backup::partsOf($manifest))) {
                 Fs::removeDir($tmp);
                 throw new LouException('This backup holds only part of the site. A new site needs a backup with both the pages and the design.');

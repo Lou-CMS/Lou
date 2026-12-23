@@ -897,6 +897,28 @@ test('backup: a zip bomb is refused before anything is unpacked', function () {
         check(str_contains($error, $why), "refused ($why): $error");
         check(!is_dir("$dir/out"), 'nothing unpacked');
     }
+
+    // .env.php changes the limits: each error comes from the limit that is still too low, and none is left at the end
+    $refusal = static function (string $file, string $limits) use ($dir): string {
+        $app = new App(install());
+        Lou\Support\Fs::write($app->envFile(), "<?php return ['restore_limits' => $limits];");
+        try {
+            (new Lou\Backup\Backup($app))->extractAndVerify($file, null, "$dir/out");
+        } catch (Lou\LouException $e) {
+            Lou\Support\Fs::removeDir("$dir/out");
+            return $e->getMessage();
+        }
+        return '';
+    };
+    contains($refusal($bomb, "['unpacked_mb' => 539]"), 'more than 539 MB and more than 20 times');
+    foreach (["['unpacked_mb' => 540]", "['ratio' => 2000]"] as $limits) {
+        contains($refusal($bomb, $limits), 'Checksum mismatch');   // past the size check
+    }
+    contains($refusal($many, "['files' => 100000]"), 'more than 100000');
+    contains($refusal($many, "['files' => 100001]"), 'Missing or unreadable');
+    foreach (["['unpacked_mb' => '2 GB']", "['ratio' => 0]", "['unpacked' => 5]", '5'] as $limits) {
+        contains($refusal($bomb, $limits), 'restore_limits in .env.php must be');
+    }
 });
 
 test('backup: restoring a database removes the assistant sign-ins it carried', function () {

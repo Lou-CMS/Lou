@@ -33,9 +33,6 @@ final class Backup
 
     /** Parts that live in var/<name>/ and are stored as <name>/ in the zip. */
     private const VAR_PARTS = ['history', 'themes'];
-    private const MAX_FILES = 100000;
-    private const MAX_BYTES = 512 * 1024 * 1024;
-    private const MAX_RATIO = 20;
 
     /** The parts to back up when none are chosen. */
     public static function defaultParts(): array
@@ -423,28 +420,12 @@ final class Backup
     }
 
     /**
-     * Refuses a zip bomb before anything is unpacked. A real backup of any size passes: what makes one large is
-     * media, which hardly compresses, so past MAX_BYTES the unpacked files may be MAX_RATIO times the zip's size.
-     * @param array<string, mixed> $files the manifest's files (only these are unpacked)
+     * @param RestoreLimits|null $limits null = those of this install's .env.php
+     * @return array<string, mixed> the manifest
      */
-    private static function checkSize(\ZipArchive $zip, array $files, int $zipSize): void
+    public function extractAndVerify(string $file, ?string $password, string $into, ?RestoreLimits $limits = null): array
     {
-        if (count($files) > self::MAX_FILES) {
-            throw new LouException('The backup has too many files');
-        }
-        $limit = max(self::MAX_BYTES, $zipSize * self::MAX_RATIO);
-        $total = 0;
-        foreach (array_keys($files) as $name) {
-            $total += (int) ($zip->statName((string) $name)['size'] ?? 0);
-            if ($total > $limit) {
-                throw new LouException('The backup is too large when unpacked');
-            }
-        }
-    }
-
-    /** @return array<string, mixed> the manifest */
-    public function extractAndVerify(string $file, ?string $password, string $into): array
-    {
+        $limits ??= RestoreLimits::load($this->app->envFile());
         $zip = new \ZipArchive();
         if ($zip->open($file, \ZipArchive::RDONLY) !== true) {
             throw new LouException("Cannot open backup: $file");
@@ -460,7 +441,7 @@ final class Backup
                 }
                 $zip->setPassword($password);
             }
-            self::checkSize($zip, (array) $manifest['files'], (int) filesize($file));
+            $limits->check($zip, (array) $manifest['files'], (int) filesize($file));
             $errors = [];
             Fs::ensureDir($into);
             foreach ($manifest['files'] as $name => $sha) {

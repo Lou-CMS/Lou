@@ -31,6 +31,11 @@ return [
                                               // (Admin → Updates, php lou update). Signed like releases, less tested.
                                               // Remove it to go back: the next release then shows up as the update.
 
+    // How big a backup may get when it is restored (these are the defaults; set only what you change). A zip that unpacks
+    // to more than unpacked_mb AND more than ratio times its own size is refused as a zip bomb, and so is one that holds
+    // more files than files.
+    // 'restore_limits' => ['unpacked_mb' => 512, 'ratio' => 20, 'files' => 100000],
+
     // The admin's own address and Cloudflare Access (normally set in Admin → Security). A key here wins over that page,
     // which is also the way back in after a lock-out: it takes effect at once, no rebuild needed.
     // 'admin_host'        => '',              // '' = the admin answers on the site address again; or 'admin.example.com'

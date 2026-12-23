@@ -594,6 +594,17 @@ test('installer: seeds site/ from an uploaded GitHub-style zip or a Lou backup',
     $i2->install(install_form($i2, ['starter' => 'upload']), $backup, "$root2/public");
     check((int) (new PDO("sqlite:$root2/var/lou.sqlite"))->query('SELECT COUNT(*) FROM submissions')->fetchColumn() === 1, 'database restored');
 
+    // the installer follows the restore limits of an .env.php that is already there
+    $root3 = unpacked_release();
+    Lou\Support\Fs::write("$root3/.env.php", "<?php return ['restore_limits' => ['files' => 1]];");
+    $i3 = new Installer($root3, all_ok($root3));
+    try {
+        $i3->install(install_form($i3, ['starter' => 'upload']), $backup, "$root3/public");
+        check(false, 'over the limit');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'too many files: more than 1.');
+    }
+
     // a backup of only the pages can't seed a site
     $partial = (new Lou\Backup\Backup($app))->create(null, null, null, ['content', 'database']);
     try {

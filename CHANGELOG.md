@@ -13,6 +13,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
 ### Changed
 
 - Lou Desktop: the top bar links both to the copy on this computer and to the published site.
+- The limits that make a restore refuse a backup as a zip bomb can be changed in `.env.php`:
+  `'restore_limits' => ['unpacked_mb' => 512, 'ratio' => 20, 'files' => 100000]` (these are the defaults). A refused
+  restore now names the limit it hit.
 
 ## 0.14.0
 
