@@ -1,11 +1,12 @@
 /* Injected into the admin's editor preview only. */
-[data-lou-field]{outline:1px dashed rgba(43,89,195,.45);outline-offset:3px;cursor:text;transition:outline-color .15s}
+/* The page looks as it will be: outlines appear under the pointer. Touch screens have no pointer, so they keep a faint one. */
+[data-lou-field]{outline:1px dashed transparent;outline-offset:3px;cursor:text;transition:outline-color .15s}
+@media(hover:none){[data-lou-field]{outline-color:rgba(43,89,195,.45)}[data-lou-field][data-lou-site]{outline-color:rgba(127,86,217,.55)}}
 [data-lou-field]:hover{outline:2px solid #2b59c3}
 [data-lou-type=image]{cursor:pointer}
 /* Site details texts and images ($v->editableGlobal, $v->globalImage): shared by every page */
-[data-lou-site]{outline-color:rgba(127,86,217,.55)}
 [data-lou-site]:hover{outline:2px solid #7f56d9}
-[data-lou-field][contenteditable]{outline:2px solid #f79009;background:rgba(247,144,9,.06)}
+[data-lou-field][contenteditable]{outline:2px solid #23499f}
 .lou-editbar{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);z-index:2147483647;background:#1d2330;color:#fff;
   font:13px/1.4 system-ui,sans-serif;padding:.45rem .8rem;border-radius:.5rem;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 [data-lou-item]{transition:box-shadow .15s}
@@ -28,4 +29,4 @@
 .lou-editbar{display:flex;align-items:center;gap:.4rem}
 .lou-editbar[hidden]{display:none}
 /* a rich text being edited in the admin's sidebar (it changes here as it is typed) */
-.lou-editing{outline:2px solid #f79009 !important;background:rgba(247,144,9,.06)}
+.lou-editing{outline:2px solid #23499f !important}
