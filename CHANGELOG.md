@@ -3,9 +3,9 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.14.0
 
-### Added
+### New
 
 - Responsive pictures: `$v->image()` gives photos under `/assets/` a `srcset` of 480, 960 and 1440 px copies, so
   phones and laptops download a smaller file. The build makes the copies once and keeps them. A new `sizes`
@@ -24,7 +24,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
   protection, plugins, a form's destination) show the same progress page on bigger sites. Cancel stops the rebuild
   and takes the setting back. While a publish is unfinished, these settings ask to finish or cancel it first.
 - Building a big site reads and writes far fewer files: the settings, stylesheets and the share image are read once
-  instead of once per page, and each page is written once, straight to its place. It matters most on Windows (Lou Desktop) and on slow disks. Forms 1.4.4.
+  instead of once per page, and each page is written once, straight to its place. It matters most on Windows
+  (Lou Desktop) and on slow disks. Forms 1.4.4.
 - The site search's index keeps its address, so an edit changes only the pages it touches. Before, every page with a
   search box changed with every edit, and publishing to a web host sent them all again.
 - Restoring a backup refuses a zip that unpacks to far more than its size (a zip bomb) or holds over 100,000 files.
