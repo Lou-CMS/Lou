@@ -11,9 +11,9 @@ $render = require __DIR__ . '/_field.php';
 $merged = array_replace($fields, $shared['fields'] ?? []);
 $title = (string) ($data['title'] ?? '');
 ?>
+<p class="back-link"><a href="<?= $self ?>?r=entries&amp;collection=<?= $e($cid) ?>&amp;lang=<?= $e($lang) ?>">← <?= $e($collectionLabel) ?></a></p>
 <div class="page-head">
   <h1><?= $id === '' ? $t('New: {type}', ['type' => $singular]) : $e($title !== '' ? $title : $id) ?></h1>
-  <a href="<?= $self ?>?r=entries&amp;collection=<?= $e($cid) ?>&amp;lang=<?= $e($lang) ?>">← <?= $e($collectionLabel) ?></a>
   <?php if ($url !== null): ?>
     <a href="<?= $self ?>?r=edit&amp;page=<?= $e("$cid/$id") ?>&amp;lang=<?= $e($lang) ?>"><?= $t('Edit on the page') ?></a>
   <?php endif ?>

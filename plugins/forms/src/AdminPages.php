@@ -20,7 +20,7 @@ final class AdminPages
         $form = (string) ($this->a->req->query['form'] ?? '');
         $unread = ($this->a->req->query['unread'] ?? '') === '1';
         [$where, $params] = $this->submissionFilter($form, $unread);
-        $rows = $this->a->db->run("SELECT id, form, lang, status, created_at, data, read_at FROM submissions $where ORDER BY id DESC LIMIT 200", $params)->fetchAll();
+        $rows = $this->a->db->run("SELECT id, form, lang, status, results, created_at, data, read_at FROM submissions $where ORDER BY id DESC LIMIT 200", $params)->fetchAll();
         $forms = $this->a->db->run('SELECT form, COUNT(*) AS n, SUM(read_at IS NULL) AS unread FROM submissions GROUP BY form ORDER BY form')->fetchAll();
         [$unreadWhere, $unreadParams] = $this->submissionFilter($form, true);
         return $this->a->page($this->a->tr('Forms'), 'submissions', [

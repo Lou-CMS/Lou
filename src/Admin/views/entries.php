@@ -49,7 +49,12 @@ $typeNames = [
 <?php endif ?>
 
 <?php if ($rows === []): ?>
-  <p class="muted"><?= $all === 0 && $term === '' && $q === '' ? $t('No entries yet. Add one, or ask your assistant to add some.') : $t('No entries match.') ?></p>
+  <div class="empty">
+  <?php if ($all === 0 && $term === '' && $q === ''): ?>
+    <p><strong><?= $t('No entries yet.') ?></strong></p><p class="muted"><?= $t('Add the first one, or ask your assistant to add some.') ?></p>
+    <p><a class="btn" href="<?= $self ?>?r=entry&amp;collection=<?= $e($cid) ?>&amp;new=1&amp;lang=<?= $e($lang) ?>"><?= $t('Add new') ?></a></p>
+  <?php else: ?><p><strong><?= $t('No entries match.') ?></strong></p><?php endif ?>
+  </div>
 <?php else: ?>
 <form id="bulk" method="post" action="<?= $self ?>?r=visibility" class="bulk-bar">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">

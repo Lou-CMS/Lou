@@ -315,13 +315,37 @@
       }
     });
   }
+  // "today at 17:05", "18 December": the same words as Lou\Admin\Prefs::words(), for people who picked no date format
+  function words(d, dateOnly) {
+    var now = new Date(), day = function (x) { return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5; };
+    var vars = {
+      time: format(d, timePattern), day: d.getDate(), year: d.getFullYear(),
+      month: new Intl.DateTimeFormat(document.documentElement.lang || 'en', { month: 'long' }).format(d)
+    };
+    switch (day(d) - day(now)) {
+      case -1: return dateOnly ? t('yesterday') : t('yesterday at {time}', vars);
+      case 0: return dateOnly ? t('today') : t('today at {time}', vars);
+      case 1: return dateOnly ? t('tomorrow') : t('tomorrow at {time}', vars);
+    }
+    if (d.getFullYear() !== now.getFullYear()) return t('{day} {month} {year}', vars);
+    return dateOnly ? t('{day} {month}', vars) : t('{day} {month} at {time}', vars);
+  }
   var datePattern = body.dataset.date || 'Y-m-d';
   var timePattern = body.dataset.time || 'H:i';
   document.querySelectorAll('time[datetime]:not([data-fixed])').forEach(function (el) {
     var d = new Date(el.getAttribute('datetime'));
     if (isNaN(d.getTime())) return;
-    el.title = el.textContent;
-    el.textContent = format(d, el.hasAttribute('data-date') ? datePattern : datePattern + ' ' + timePattern);
+    var dateOnly = el.hasAttribute('data-date'), full = format(d, datePattern + ' ' + timePattern);
+    el.title = full + ' (' + el.textContent + ')';
+    el.textContent = body.hasAttribute('data-words') ? words(d, dateOnly) : dateOnly ? format(d, datePattern) : full;
+  });
+
+  // the account menu in the top bar closes on a click elsewhere and on Escape
+  document.querySelectorAll('details[data-popup]').forEach(function (box) {
+    document.addEventListener('click', function (e) { if (box.open && !box.contains(e.target)) box.open = false; });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && box.open) { box.open = false; box.querySelector('summary').focus(); }
+    });
   });
 
   // small screens: the side menu opens from the top bar button

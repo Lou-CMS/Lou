@@ -8,12 +8,12 @@ $kb = static fn (int $bytes): string => $bytes >= 1048576 ? number_format($bytes
 <p class="lead muted"><?= $t('Free up space by deleting old backups. Choose which ones, check the list, untick any you want to keep, then delete.') ?></p>
 
 <?php if ($all === []): ?>
-  <p class="muted"><?= $t('There are no backups yet. Nothing to clean up.') ?></p>
+  <div class="empty"><p><strong><?= $t('There are no backups yet. Nothing to clean up.') ?></strong></p></div>
 <?php else: ?>
 <p><?= $t('{n} backup, {size} in all.|{n} backups, {size} in all.', ['n' => count($all), 'size' => $kb((int) array_sum(array_column($all, 'size')))]) ?>
   <?= $t('Oldest: {!old}. Newest: {!new}.', ['old' => $time(end($all)['created']), 'new' => $time($all[0]['created'])]) ?></p>
 
-<form method="get" action="<?= $self ?>" class="stack cleanup-rule" data-cleanup-rule>
+<form method="get" action="<?= $self ?>" class="card stack cleanup-rule" data-cleanup-rule>
   <input type="hidden" name="r" value="backup-cleanup">
   <input type="hidden" name="before_utc" value="">
   <fieldset class="plain"><legend><?= $t('Which backups to delete') ?></legend>

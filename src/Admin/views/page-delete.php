@@ -1,7 +1,7 @@
 <?php
 /** @var Lou\Content\Page $page */
 ?>
-<p><a href="<?= $self ?>?r=pages">← <?= $t('Pages') ?></a></p>
+<p class="back-link"><a href="<?= $self ?>?r=pages">← <?= $t('Pages') ?></a></p>
 <h1><?= $t('Delete: {title}', ['title' => $page->title]) ?></h1>
 <?php if ($blocker !== null): ?>
   <p class="notice notice-warn"><?= $e($blocker) ?></p>

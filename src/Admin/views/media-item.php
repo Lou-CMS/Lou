@@ -13,7 +13,7 @@ $n = count($uses);
 $croppable = $item['type'] === 'image' && $item['ext'] !== 'svg' && $item['width'] && $small;
 $slot = $croppable ? ' data-image-slot data-current-src="' . $e($item['src']) . '" data-current-url="' . $file . '" data-current-w="' . (int) $item['width'] . '" data-current-h="' . (int) $item['height'] . '"' : '';
 ?>
-<p class="media-back"><a href="<?= $self ?>?r=media<?= $back ?>">← <?= $item['theme'] ? $t('Theme images') : ($item['folder'] !== '' ? $e($item['folder']) : $t('Media')) ?></a></p>
+<p class="back-link"><a href="<?= $self ?>?r=media<?= $back ?>">← <?= $item['theme'] ? $t('Theme images') : ($item['folder'] !== '' ? $e($item['folder']) : $t('Media')) ?></a></p>
 <div class="page-head media-item-head">
   <h1><?= $e($item['name']) ?></h1>
   <?= $m['uses']($n) ?>

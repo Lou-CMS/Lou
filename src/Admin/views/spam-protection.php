@@ -18,7 +18,7 @@ $services = [
 $short = ['builtin' => $t('Built-in check'), 'none' => $t('No extra check'), 'turnstile' => 'Cloudflare Turnstile', 'recaptcha' => 'Google reCAPTCHA v3'];
 $formSummary = [];
 foreach ($forms as $id => $f) {
-    $formSummary[] = $e($id) . ': ' . ($short[$f['captcha']] ?? $e($f['captcha']));
+    $formSummary[] = $e(Lou\Support\Str::words((string) $id)) . ': ' . ($short[$f['captcha']] ?? $e($f['captcha']));
 }
 ?>
 <div class="page-head"><h1><?= $t('Spam protection') ?></h1><?php require __DIR__ . '/_fold-all.php' ?></div>
@@ -33,7 +33,7 @@ foreach ($forms as $id => $f) {
     <div class="form-protections">
     <?php foreach ($forms as $id => $f): ?>
       <fieldset class="form-protection">
-        <legend><strong><?= $e($id) ?></strong> <small class="muted"><?= $e(implode(', ', $f['fields'])) ?></small></legend>
+        <legend><strong><?= $e(Lou\Support\Str::words((string) $id)) ?></strong> <small class="muted"><?= $e(implode(', ', $f['fields'])) ?></small></legend>
         <label><?= $t('Security check') ?>
           <select name="captcha_<?= $e($id) ?>">
             <?php foreach ($options as $value => $label): ?>

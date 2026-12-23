@@ -25,7 +25,7 @@ asort($targets);
 </div>
 <?php endif ?>
 <p class="lead muted"><?= $t('Created automatically when pages are renamed, moved or deleted. Removed pages point to the home page until you choose a better target.') ?></p>
-<?php if (!$entries): ?><div class="empty"><p class="muted"><?= $t('No redirects yet.') ?></p></div><?php else: ?>
+<?php if (!$entries): ?><div class="empty"><p><strong><?= $t('No redirects yet.') ?></strong></p><p class="muted"><?= $t('A redirect sends visitors from an old address to a page that exists now. Add one below, or import a list from a spreadsheet.') ?></p></div><?php else: ?>
 <table class="table list">
   <thead><tr><th><?= $t('From') ?></th><th><?= $t('To') ?></th><th><?= $t('Change') ?></th></tr></thead>
   <tbody>
@@ -53,8 +53,8 @@ asort($targets);
   </tbody>
 </table>
 <?php endif ?>
-<h2><?= $t('Add a redirect') ?></h2>
-<form method="post" action="<?= $self ?>?r=redirect" class="stack">
+<form method="post" action="<?= $self ?>?r=redirect" class="widget settings-section stack">
+  <h2><?= $t('Add a redirect') ?></h2>
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <label><?= $t('From path') ?> <input name="from" placeholder="/old-campaign/" required pattern="/.*"></label>
   <label><?= $t('To page') ?> <select name="target"><?php foreach ($targets as $k => $label): ?><option value="<?= $e($k) ?>"><?= $e($label) ?></option><?php endforeach ?></select></label>

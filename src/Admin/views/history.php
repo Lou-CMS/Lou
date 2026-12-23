@@ -1,8 +1,8 @@
+<?php if ($file !== ''): ?><p class="back-link"><a href="<?= $self ?>?r=history">← <?= $t('All changes') ?></a></p><?php endif ?>
 <h1><?= $t('History') ?><?= $file !== '' ? ': <code>' . $e($file) . '</code>' : '' ?></h1>
 <?php if (!$enabled): ?><p class="alert alert-error"><?= $t('History is turned off in site/config.php (<code>history => false</code>).') ?></p><?php endif ?>
-<?php if ($file !== ''): ?><p><a href="<?= $self ?>?r=history">← <?= $t('All changes') ?></a></p><?php endif ?>
 <p class="lead muted"><?= $t('Every publish keeps the old and new version of each file it changed: content, templates, styles, menu and settings. Restoring puts the old version into your draft, so it goes live the usual way.') ?></p>
-<?php if (!$entries): ?><div class="empty"><p class="muted"><?= $t('No history yet.') ?></p></div><?php else: ?>
+<?php if (!$entries): ?><div class="empty"><p><strong><?= $t('No history yet.') ?></strong></p><p class="muted"><?= $t('Every publish shows up here with who changed what, and you can go back to an earlier version.') ?></p><p><a class="btn" href="<?= $self ?>?r=review"><?= $t('Go to Review') ?></a></p></div><?php else: ?>
 <table class="table list">
   <thead><tr><th><?= $t('Published') ?></th><th><?= $t('Changes') ?></th><th><?= $t('Files') ?></th></tr></thead>
   <tbody>
