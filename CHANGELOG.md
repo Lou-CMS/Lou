@@ -10,6 +10,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - When a file can't be copied or written, the error says why, for example that the server's disk is full.
 - A copy that fails halfway on a full disk no longer leaves the first part of the file behind, where it could be taken
   for the whole picture.
+- A draft, a submit to Review or a preview that fails on a full disk gives back the space it had used. Before, half
+  a copy of the site stayed behind, which could leave no room for the database and take the admin and MCP down.
 - When Lou can't write its own problem log, the problem goes to PHP's error log, so there is still something to go by
   while the admin is down.
 

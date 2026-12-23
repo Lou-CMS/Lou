@@ -146,3 +146,19 @@ test('files: a copy or write that fails says why and leaves no half file', funct
     check(array_values(array_diff((array) scandir("$root/b"), ['.', '..'])) === ['old.bin'], 'no half file and no temp file left');
     check(file_get_contents("$root/b/old.bin") === 'old', 'the old file is as it was');
 });
+
+test('drafts and builds: one that fails halfway leaves nothing behind', function () {
+    if (PHP_OS_FAMILY === 'Windows') {
+        return;
+    }
+    $root = install();
+    Fs::write("$root/site/assets/uploads/big.bin", str_repeat('x', 900000));
+    $php = 'require ' . var_export(dirname(__DIR__, 2) . '/src/autoload.php', true) . '; $a = new Lou\App($argv[1]);'
+        . 'foreach ([fn () => Lou\Content\Workspace::staging($a)->open(), fn () => (new Lou\Build\Builder($a))->build()] as $f) {'
+        . ' try { $f(); echo "done\n"; } catch (Lou\LouException $e) { echo $e->getMessage(), "\n"; } }';
+    // no hard links, and a file size limit that stops the upload's copy (above what the site's other files need)
+    $out = (string) shell_exec("trap '' XFSZ; ulimit -f 1000; " . escapeshellarg(PHP_BINARY) . ' -d display_errors=0 -d disable_functions=link -r ' . escapeshellarg($php) . ' ' . escapeshellarg($root) . ' 2>/dev/null');
+    check(substr_count($out, 'Cannot copy') === 2, "both stop at the upload: $out");
+    check(!is_dir("$root/var/staging"), 'no half staging copy');
+    check(glob("$root/.lou-tmp-*") === [] && glob("$root/var/.lou-tmp-*") === [], 'no half build');
+});
