@@ -81,6 +81,36 @@
       <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
     </TaintedSSRF>
   </file>
+  <file src="plugins/lightbox/src/LightboxHelpers.php">
+    <TaintedUrlScheme>
+      <code><![CDATA[$href]]></code>
+      <code><![CDATA[$href]]></code>
+    </TaintedUrlScheme>
+  </file>
+  <file src="plugins/lightbox/src/Usage.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+      <code><![CDATA[file_get_contents("$dir/$rel")]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="plugins/lightbox/views/lightbox.php">
+    <TaintedHtml>
+      <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+      <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
+    </TaintedTextWithQuotes>
+  </file>
   <file src="site/templates/layout.php">
     <TaintedTextWithQuotes>
       <code><![CDATA[<?= $v->head() ?>]]></code>

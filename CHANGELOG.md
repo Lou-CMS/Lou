@@ -7,6 +7,10 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### New
 
+- Lightbox plugin (Settings → Plugins): pictures open full screen, side by side like a phone's gallery. Visitors swipe,
+  drag, or use the buttons and arrow keys. Templates say which pictures open: `$v->lightbox->image()` in place of
+  `$v->image()`, or `$v->lightbox->gallery()` on an element for every picture in it. The Lightbox page sets the
+  background, the counter, descriptions under the pictures, and whether the last one leads back to the first.
 - `$v->img($e['fields']['cover'], sizes: '…')` prints a picture that isn't a field of the page, such as an entry's
   in a list, with the same srcset of smaller copies as `$v->image()`.
 
