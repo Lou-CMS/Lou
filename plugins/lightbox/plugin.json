@@ -1,0 +1,11 @@
+{
+    "id": "lightbox",
+    "name": "Lightbox",
+    "version": "1.0.0",
+    "lou": ">=0.14 <1.0",
+    "summary": "Opens the site's pictures full screen, to swipe through like a phone's gallery.",
+    "exposes": {
+        "stores_visitor_data": false,
+        "outside_services": []
+    }
+}
