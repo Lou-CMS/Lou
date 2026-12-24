@@ -6,7 +6,7 @@
  * @var callable $e
  * @var Lou\Admin\I18n $t
  * @var list<array<string, mixed>> $groups
- * @var array<string, array{0: string, 1: string}> $blocked PHP functions the host blocks => what goes wrong, short and in full
+ * @var array<string, string> $blocked PHP functions the host blocks => what goes wrong
  */
 use Lou\Admin\CopyField;
 use Lou\Admin\FoldCard;
@@ -44,19 +44,19 @@ $kindBadge = static fn (string $kind): string => match ($kind) {
     ? $t('Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this server unless you turn on reporting below.')
     : $t('Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this computer.') ?></p>
 
-<?php if ($blocked):
-    $names = implode(', ', array_map(static fn (string $f): string => '<code>' . $e($f) . '</code>', array_keys($blocked))); ?>
+<?php if ($blocked): ?>
 <section class="blocked" aria-labelledby="blocked-title">
   <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.3h.01"/></svg>
   <div>
     <h2 id="blocked-title"><?= $t('This server blocks a PHP function Lou uses|This server blocks {n} PHP functions Lou uses', ['n' => count($blocked)]) ?></h2>
     <ul>
       <?php foreach ($blocked as $function => $why): ?>
-      <li><strong><?= $t($why[0]) ?></strong> <code><?= $e($function) ?></code>
-        <p><?= $t($why[1]) ?></p></li>
+      <li><?= $t($why) ?> <code><?= $e($function) ?></code></li>
       <?php endforeach ?>
     </ul>
-    <p class="blocked-fix"><strong><?= $t('How to fix it:') ?></strong> <?= $t('remove {!functions} from <code>disable_functions</code> in your hosting panel’s PHP settings, or ask your hosting company to allow it.', ['functions' => $names]) ?></p>
+    <p><strong><?= $t('How to fix it:') ?></strong> <?= count($blocked) === 1
+      ? $t('remove it from <code>disable_functions</code> in your hosting panel’s PHP settings, or ask your hosting company.')
+      : $t('remove them from <code>disable_functions</code> in your hosting panel’s PHP settings, or ask your hosting company.') ?></p>
   </div>
 </section>
 <?php endif ?>

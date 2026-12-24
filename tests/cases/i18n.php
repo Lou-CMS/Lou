@@ -64,7 +64,7 @@ function i18n_keys(): array
         $keys[$text] = 'ChangeList.php';
     }
     // what a blocked PHP function means, on Site health
-    foreach (array_merge(...array_values(Lou\Setup\Requirements::FUNCTIONS)) as $text) {
+    foreach (Lou\Setup\Requirements::FUNCTIONS as $text) {
         $keys[$text] = 'Requirements.php';
     }
     // Users' own messages reach the admin as exceptions, translated where they are shown
