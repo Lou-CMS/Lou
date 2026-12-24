@@ -71,7 +71,7 @@ $kindBadge = static fn (string $kind): string => match ($kind) {
       <form method="post" action="<?= $self ?>?r=health-delete" class="problem-delete">
         <?= $hidden ?>
         <input type="hidden" name="id" value="<?= $e($g['id']) ?>">
-        <button class="link link-danger" type="submit" data-confirm="<?= $t('Delete this problem from the log? If it happens again, it shows up as new.') ?>"><?= $t('Delete') ?></button>
+        <button class="btn btn-small btn-danger" type="submit" data-confirm="<?= $t('Delete this problem from the log? If it happens again, it shows up as new.') ?>"><?= $t('Delete') ?></button>
       </form>
     </div>
     <?php if (isset($vars['note'])): ?>

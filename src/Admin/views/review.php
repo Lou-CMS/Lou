@@ -100,7 +100,7 @@ $oneStep = $canPublish && (!$open || (!$problems && !$conflicts));
         <h2><?= $t('{n} change in your draft|{n} changes in your draft', ['n' => $nMine]) ?></h2>
         <form method="post" action="<?= $self ?>?r=revert" class="inline" data-confirm="<?= $t('Throw away all of your unsubmitted changes?') ?>">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-          <button class="btn btn-link link-danger" type="submit"><?= $t('Discard the whole draft') ?></button>
+          <button class="btn btn-danger" type="submit"><?= $t('Discard the whole draft') ?></button>
         </form>
       </div>
       <?php if ($mine['conflicts']): ?><p class="alert alert-error"><?= $t('Meanwhile, someone else submitted changes to some of the same things. You\'ll be asked what to do when you submit.') ?></p><?php endif ?>
@@ -118,7 +118,7 @@ $oneStep = $canPublish && (!$open || (!$problems && !$conflicts));
         <?php if ($canPublish): ?>
         <form method="post" action="<?= $self ?>?r=reject" class="inline" data-confirm="<?= $t('Throw away all changes waiting for review? Drafts are not affected.') ?>">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-          <button class="btn btn-link link-danger" type="submit"><?= $t('Reject all') ?></button>
+          <button class="btn btn-danger" type="submit"><?= $t('Reject all') ?></button>
         </form>
         <?php endif ?>
       </div>

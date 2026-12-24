@@ -202,7 +202,7 @@ $langLinks = (string) ob_get_clean();
     <h2><?= $t('Image') ?></h2>
     <p class="alert" id="image-site-note" hidden><?= $t('This image is on every page. A new file replaces it in every language; the description is for this language.') ?></p>
     <img id="image-current" alt="" class="thumb" data-slot-preview>
-    <label><?= $t('Replace with') ?> <input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+    <?= Lou\Admin\FileDrop::html($t('Replace with'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => 'file', 'accept' => 'image/jpeg,image/png,image/webp,image/gif']) ?>
     <input type="hidden" name="media" id="image-media" data-slot-media>
     <input type="hidden" name="crop" data-slot-crop>
     <p class="row"><button class="btn" type="button" data-media-pick="image" data-media-target="image-media" data-media-preview="image-current" data-media-label="image-picked" hidden><?= $t('Choose from Media') ?></button> <span class="muted" id="image-picked"></span></p>
@@ -210,7 +210,7 @@ $langLinks = (string) ob_get_clean();
     <p class="muted"><?= $t('Images are resized and converted to WebP automatically.') ?></p>
     <div class="row">
       <button class="btn btn-primary" type="submit" value="save"><?= $t('Save') ?></button>
-      <button class="btn btn-link" type="button" id="image-cancel"><?= $t('Cancel') ?></button>
+      <button class="btn" type="button" id="image-cancel"><?= $t('Cancel') ?></button>
     </div>
   </form>
 </dialog>

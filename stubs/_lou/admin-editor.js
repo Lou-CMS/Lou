@@ -554,6 +554,7 @@
       undoRedo(m.action);
     } else if (m.lou === 'image') {
       imageField = m.field;
+      imageForm.reset(); // a file chosen for another picture and then cancelled
       document.getElementById('image-site-note').hidden = !m.site;
       document.getElementById('image-current').src = m.src || '';
       imageForm.elements.alt.value = m.alt || '';

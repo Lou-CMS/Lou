@@ -6,10 +6,10 @@
  */
 ?>
 <div class="page-head"><h1><?= $t('Theme') ?></h1></div>
+<p class="lead"><?= $t('The theme is how the site looks: its page templates, styles, scripts and design images. Page texts, menus, settings and uploaded photos are not part of it, so they stay as they are when the theme changes.') ?></p>
 
 <section class="widget settings-section">
   <h2><?= $t('Current theme') ?></h2>
-  <p><?= $t('The theme is how the site looks: its page templates, styles, scripts and design images. Page texts, menus, settings and uploaded photos are not part of it, so they stay as they are when the theme changes.') ?></p>
   <?php if ($themeOptions): ?><p><?= $t('This theme has {!options}, such as its colours.', ['options' => '<a href="' . $self . '?r=theme-options">' . $t('options') . '</a>']) ?></p><?php endif ?>
   <p><?= $t('For small style changes that stay when the theme changes, use {!css}.', ['css' => '<a href="' . $self . '?r=custom-css">' . $t('Custom CSS') . '</a>']) ?></p>
   <?php if ($last): ?>
@@ -57,7 +57,7 @@
               <button class="btn btn-primary" type="submit"><?= $t('Use this theme') ?></button></form>
             <form method="post" action="<?= $self ?>?r=theme-delete" class="inline" data-confirm="<?= $t('Delete the theme {name} from the library? The site does not change.', ['name' => $th['name']]) ?>">
               <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $e($th['id']) ?>">
-              <button class="btn btn-link link-danger" type="submit"><?= $t('Delete') ?></button></form>
+              <button class="btn btn-danger" type="submit"><?= $t('Delete') ?></button></form>
             <?php endif ?>
           </td></tr>
       <?php endforeach ?>
@@ -77,9 +77,9 @@
   <p><?= $t('<strong>Design only:</strong> the site\'s templates, styles, scripts and design images are updated from the zip. Page texts, menus, settings and uploaded photos on this server are never changed, even if the zip contains them. Nothing goes live until you have checked a preview and published it.') ?> <?= $t('The zip is also kept under Themes.') ?></p>
   <form method="post" action="<?= $self ?>?r=design-upload" enctype="multipart/form-data" class="stack">
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-    <?= Lou\Admin\FileDrop::html($t('Site zip'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => 'site', 'accept' => '.zip', 'required' => true]) ?>
+    <?= Lou\Admin\FileDrop::html($t('Theme zip'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => 'site', 'accept' => '.zip', 'required' => true]) ?>
     <label class="check"><input type="checkbox" name="review" value="1" checked> <?= $t('Send it to Review right away, with a preview') ?></label>
-    <p><button class="btn btn-primary" type="submit"><?= $t('Upload the design') ?></button></p>
+    <p><button class="btn btn-primary" type="submit"><?= $t('Upload the theme') ?></button></p>
   </form>
   <details class="fold fold-small">
     <summary><?= $t('How it works') ?></summary>

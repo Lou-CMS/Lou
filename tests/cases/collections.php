@@ -458,7 +458,7 @@ test('collections admin: the entry form has language tabs, short facts and the s
 
     // a new entry has no status, tabs or "…" menu yet
     $new = $page(['id' => '']);
-    check(!str_contains($new, 'entry-status') && !str_contains($new, 'card-tabs') && !str_contains($new, 'more-menu'), 'new entry');
+    check(!str_contains($new, 'entry-status') && !str_contains($new, 'class="lang-switch"') && !str_contains($new, 'more-menu'), 'new entry');
 });
 
 test('history: the last publish that touched a folder, once it is live', function () {

@@ -130,12 +130,15 @@
     var input = box.querySelector('input[type=file]');
     var name = box.querySelector('[data-file-name]');
     var hint = name.innerHTML;
-    input.addEventListener('change', function () {
+    function showName() {
       var files = Array.prototype.map.call(input.files, function (f) { return f.name; });
       name.textContent = files.join(', ');
       if (!files.length) name.innerHTML = hint;
       box.classList.toggle('has-file', files.length > 0);
-    });
+    }
+    input.addEventListener('change', showName);
+    if (input.form) input.form.addEventListener('reset', function () { setTimeout(showName, 0); });
+    box.showName = showName;     // for scripts that empty the input (a script's change sends no event)
     ['dragenter', 'dragover'].forEach(function (ev) {
       box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.add('is-over'); });
     });

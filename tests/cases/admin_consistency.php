@@ -56,7 +56,11 @@ test('admin styles: one intro style, one form width, full-width cards, small fol
     contains($profile, '<button class="btn btn-primary" type="submit">Change password</button>', 'a form\'s main button is filled');
     $code = $admin->handle(admin_req('GET', 'code', [], $html))->body;
     contains($code, '<details class="fold fold-small before-paste"><summary>Before you paste</summary>', 'one notice, the rest folded');
-    check(substr_count($code, '<div class="alert">') === 1, 'Custom code opens with one notice');
+    foreach (['code', 'custom-css', 'site-details', 'site-menu', 'search-engines', 'redirects-import', 'theme', 'updates', 'maintenance'] as $r) {
+        $page = $admin->handle(admin_req('GET', $r, [], $html))->body;
+        check(substr_count($page, '<p class="lead">') === 1, "$r has one intro");
+        check(preg_match('#</h1>(?:(?!<section|<form|<p|<div).)*<p class="lead">#s', $page) === 1, "$r: the intro comes right after the title");
+    }
     $security = $admin->handle(admin_req('GET', 'security', [], $html))->body;
     contains($security, '<fieldset class="stack plain perm-feature">');
 });
@@ -201,4 +205,48 @@ test('dates typed into a field: in words, or in the picked format, and never mov
     contains($far->fieldDate('2026-12-20', $hu, $now), '>december 20.</time>');
     contains(Lou\Admin\Prefs::fromArray(['date_format' => 'iso'])->fieldDate('2026-12-20', $en, $now), '>2026-12-20</time>');
     check($far->fieldDate('soon <b>', $en, $now) === 'soon &lt;b&gt;', 'anything else as it is, escaped');
+});
+
+test('admin: a page is called what its menu item says, and plain forms have a plain Save', function () {
+    [$admin, , $app] = admin_setup();
+    collections_site($app->root);
+    $get = static fn (string $r, array $q = []): string => $admin->handle(admin_req('GET', $r, [], ['query' => $q, 'headers' => ['accept' => 'text/html']]))->body;
+    foreach (['share-links' => 'Shared links', 'submissions' => 'Submissions', 'settings' => 'General settings'] as $r => $title) {
+        $page = $get($r);
+        contains($page, "<h1>$title</h1>");
+        check(preg_match('#<title>' . $title . '\b#', $page) === 1, "$r: the tab's title too");
+    }
+    foreach (['code', 'custom-css', 'site-menu', 'email'] as $r) {
+        contains($get($r), '<button class="btn btn-primary" type="submit">Save</button>', $r);
+    }
+    contains($get('terms', ['taxonomy' => 'topic', 'collection' => 'news']), '<button class="btn btn-primary" type="submit">Save</button>', 'terms');
+    contains($get('security'), 'Save two-step login', 'a page with several forms says what each saves');
+    check(preg_match('#<h1>Pages</h1>\s*<a class="btn btn-primary" href="[^"]*r=page-new">Add a page</a>#', $get('pages')) === 1, 'the main button is next to the title');
+});
+
+test('admin: one language switch, with the names of the languages', function () {
+    [$admin, , $app] = admin_setup();
+    collections_site($app->root);
+    $get = static fn (string $r, array $q = []): string => $admin->handle(admin_req('GET', $r, [], ['query' => $q, 'headers' => ['accept' => 'text/html']]))->body;
+    foreach ([$get('site-menu'), $get('site-details'), $get('entry', ['collection' => 'news', 'id' => 'new-office', 'lang' => 'en'])] as $page) {
+        $from = (int) strpos($page, '<nav class="lang-switch"');
+        $nav = substr($page, $from, (int) strpos($page, '</nav>', $from) - $from);
+        contains($nav, '<span lang="en">English</span>');
+        contains($nav, '<span lang="hu">Magyar</span>');
+    }
+});
+
+test('admin: deleting is an outlined red button on a page, and pictures are chosen in the drop box', function () {
+    [$admin, , $app] = admin_setup();
+    foreach (glob(dirname(__DIR__, 2) . '/{src/Admin,plugins/*}/views/*.php', GLOB_BRACE) as $f) {
+        check(!preg_match('/class="btn btn-link link-danger"/', (string) file_get_contents($f)), basename($f) . ': btn-danger instead');
+    }
+    $get = static fn (string $r, array $q = []): string => $admin->handle(admin_req('GET', $r, [], ['query' => $q, 'headers' => ['accept' => 'text/html']]))->body;
+    $edit = $get('edit', ['page' => 'home', 'lang' => 'en']);
+    $dialog = substr($edit, (int) strpos($edit, '<dialog id="image-dialog">'));
+    check(preg_match('#data-file-drop>.*?name="file"#s', $dialog) === 1, 'the page editor');
+    contains($dialog, '<button class="btn" type="button" id="image-cancel">Cancel</button>');
+    foreach (['site-details', 'edit'] as $r) {
+        check(!preg_match('#<label>[^<]*<input type="file"#', $r === 'edit' ? $edit : $get($r)), "$r has no bare file field");
+    }
 });

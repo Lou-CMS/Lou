@@ -41,7 +41,7 @@ test('submissions: unread badge in the menu, opening one marks it read, and it c
     $page = $admin->handle(admin_req('GET', 'dashboard', [], $html))->body;
     contains($page, '<span class="count" title="2 unread">2</span>', 'badge on Forms');
     check(preg_match('~r=submissions"[^>]*>.*?Forms.*?<span class="count"~s', $page) === 1, 'the menu item is called Forms');
-    contains($admin->handle(admin_req('GET', 'submissions', [], $html))->body, '<h1>Forms</h1>', 'the page is called Forms');
+    contains($admin->handle(admin_req('GET', 'submissions', [], $html))->body, '<h1>Submissions</h1>', 'the page is called like its menu item');
     contains($admin->handle(admin_req('GET', 'submissions', [], $html))->body, 'class="unread"', 'unread rows stand out');
 
     $detail = $admin->handle(admin_req('GET', 'submission', [], ['query' => ['id' => $a]] + $html))->body;
@@ -84,4 +84,22 @@ test('submissions: mark all as read, for one form or all of them; editors can, c
     check($contributor->handle(admin_req('POST', 'submissions-read-all'))->status === 403, 'contributors cannot');
     check(!str_contains($contributor->handle(admin_req('GET', 'dashboard', [], $html))->body, 'unread'), 'and see no badge');
     check(!is_read($db2, $x), 'still unread');
+});
+
+test('submissions: a consent box says yes or no, and what happened is in words', function () {
+    [$admin, , , $db] = admin_setup();
+    $id = add_submission($db);
+    $show = static function (array $data, array $results) use ($admin, $db, $id): string {
+        $db->run('UPDATE submissions SET data = ?, results = ? WHERE id = ?', [json_encode($data), json_encode($results), $id]);
+        return $admin->handle(admin_req('GET', 'submission', [], ['query' => ['id' => $id], 'headers' => ['accept' => 'text/html']]))->body;
+    };
+    $page = $show(['name' => 'Ann', 'message' => '1', 'consent' => 'on'], [['action' => 'email', 'ok' => true], ['action' => 'webhook', 'ok' => false, 'error' => 'HTTP <500>']]);
+    contains($page, '<dt>Consent</dt><dd class="pre">yes</dd>');
+    contains($page, '<dt>Message</dt><dd class="pre">1</dd>', 'only fields that can be accepted');
+    contains($page, '<li>Email sent</li>');
+    contains($page, '<li>Not sent to the webhook: HTTP &lt;500&gt;</li>');
+    $page = $show(['name' => 'Ann', 'consent' => ''], [['action' => 'email', 'ok' => false, 'error' => 'no server'], ['action' => 'crm-sync', 'ok' => true]]);
+    contains($page, '<dt>Consent</dt><dd class="pre">no</dd>');
+    contains($page, '<li>Email not sent: no server</li>');
+    contains($page, '<li>Crm sync: ok</li>', 'an action of another plugin');
 });

@@ -48,13 +48,12 @@ $json = static function (array $items) use (&$json): array {
 };
 ?>
 <div class="page-head"><h1><?= $t('Menu') ?></h1></div>
-
-<div class="alert"><strong><?= $t('The menu appears on every page.') ?></strong> <?= $t('The order and the submenus are the same in every language. The labels are set per language: an empty label uses the page title.') ?></div>
+<p class="lead"><?= $t('The menu appears on every page.') ?> <?= $t('The order and the submenus are the same in every language. The labels are set per language: an empty label uses the page title.') ?></p>
 
 <?php if (count($languages) > 1): ?>
 <nav class="lang-switch" aria-label="<?= $t('Language') ?>">
   <?php foreach ($languages as $l): ?>
-    <a href="<?= $self ?>?r=site-menu&amp;lang=<?= $e($l) ?>"<?= $l === $lang ? ' aria-current="page"' : '' ?>><?= $e(strtoupper($l)) ?></a>
+    <a href="<?= $self ?>?r=site-menu&amp;lang=<?= $e($l) ?>"<?= $l === $lang ? ' aria-current="page"' : '' ?>><span lang="<?= $e($l) ?>"><?= $e(Lou\Support\Languages::native($l)) ?></span></a>
   <?php endforeach ?>
 </nav>
 <?php endif ?>
@@ -75,5 +74,5 @@ $json = static function (array $items) use (&$json): array {
   <p class="muted"><?= $t('Removing a page from the menu doesn\'t delete it: it stays on the site at its address.') ?>
   <?= $t('Drag items by their handle, or use the arrow buttons. Hidden and “Only with the link” pages keep their place but don’t show in the menu until they are live.') ?></p>
   <p class="muted"><?= $t('Saving puts the changes in your draft. Nothing changes on the live site until they are published on the Review page.') ?></p>
-  <p><button class="btn btn-primary" type="submit"><?= $t('Save menu') ?></button><span class="sr" role="status" aria-live="polite" id="menu-status"></span></p>
+  <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button><span class="sr" role="status" aria-live="polite" id="menu-status"></span></p>
 </form>

@@ -19,7 +19,7 @@ $render = require __DIR__ . '/_field.php';
   <div class="entry-cols is-single">
     <div class="card entry-main">
       <?php if (count($languages) > 1): ?>
-      <nav class="card-tabs" aria-label="<?= $t('Language') ?>">
+      <nav class="lang-switch" aria-label="<?= $t('Language') ?>">
         <?php foreach ($languages as $l): ?>
         <a href="<?= $self ?>?r=page-fields&amp;page=<?= $e($pageId) ?>&amp;lang=<?= $e($l) ?>"<?= $l === $lang ? ' aria-current="page"' : '' ?>><span lang="<?= $e($l) ?>"><?= $e(Lou\Support\Languages::native($l)) ?></span></a>
         <?php endforeach ?>

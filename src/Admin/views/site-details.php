@@ -28,13 +28,12 @@ $main = array_filter($details, fn ($k) => !$technical($k), ARRAY_FILTER_USE_KEY)
 $links = array_diff_key($details, $main);
 ?>
 <div class="page-head"><h1><?= $t('Site details') ?></h1></div>
-
-<div class="alert"><strong><?= $t('These texts appear on every page.') ?></strong> <?= $t('They are shared parts of the site, such as the header, the footer and the contact details. A change here shows up on all pages at once after it is published.') ?></div>
+<p class="lead"><?= $t('These texts appear on every page.') ?> <?= $t('They are shared parts of the site, such as the header, the footer and the contact details. A change here shows up on all pages at once after it is published.') ?></p>
 
 <?php if (count($languages) > 1): ?>
 <nav class="lang-switch" aria-label="<?= $t('Language') ?>">
   <?php foreach ($languages as $l): ?>
-    <a href="<?= $self ?>?r=site-details&amp;lang=<?= $e($l) ?>"<?= $l === $lang ? ' aria-current="page"' : '' ?>><?= $e(strtoupper($l)) ?></a>
+    <a href="<?= $self ?>?r=site-details&amp;lang=<?= $e($l) ?>"<?= $l === $lang ? ' aria-current="page"' : '' ?>><span lang="<?= $e($l) ?>"><?= $e(Lou\Support\Languages::native($l)) ?></span></a>
   <?php endforeach ?>
 </nav>
 <?php endif ?>
@@ -76,7 +75,7 @@ $links = array_diff_key($details, $main);
     <img class="thumb" id="site-thumb-<?= $e($k) ?>" src="<?= $e($imgUrl) ?>" alt="" data-slot-preview>
     <div class="stack">
       <strong><?= $e($label($k)) ?><?= isset($names[$k]) ? '' : ' <small class="muted"><code>' . $e($k) . '</code></small>' ?></strong>
-      <label><?= $t('Replace with') ?> <input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <?= Lou\Admin\FileDrop::html($t('Replace with'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => 'file', 'accept' => 'image/jpeg,image/png,image/webp,image/gif']) ?>
       <input type="hidden" name="media" id="site-media-<?= $e($k) ?>" data-slot-media>
       <input type="hidden" name="crop" data-slot-crop>
       <p class="row"><button class="btn" type="button" data-media-pick="image" data-media-target="site-media-<?= $e($k) ?>" data-media-preview="site-thumb-<?= $e($k) ?>" data-media-label="site-picked-<?= $e($k) ?>" hidden><?= $t('Choose from Media') ?></button> <span class="muted" id="site-picked-<?= $e($k) ?>"></span></p>

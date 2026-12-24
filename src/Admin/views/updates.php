@@ -1,5 +1,6 @@
 <?php /** @var callable $e */ ?>
 <div class="page-head"><h1><?= $t('Updates') ?></h1></div>
+<p class="lead"><?= $t('Updating changes Lou itself only. Your content, images, design, form submissions, settings and passwords stay as they are, and the site keeps running.') ?> <a href="<?= $self ?>?r=theme"><?= $t('The site\'s look is changed under Theme.') ?></a></p>
 
 <section class="widget settings-section">
   <h2>Lou <?= $e($version) ?><?php if ($sameAs !== ''): ?> <small class="muted"><?= $t('same as release {version}', ['version' => $sameAs]) ?></small><?php endif ?></h2>
@@ -16,7 +17,6 @@
     <?php if ($channel === 'main'): ?>
       <div class="alert"><?= $t('This install follows the <strong>main branch</strong>: pre-release builds with the newest changes, signed like releases but less tested. <code>.env.php</code> sets this (<code>update_channel</code>).') ?></div>
     <?php endif ?>
-    <p class="muted"><?= $t('Updating changes Lou itself only. Your content, images, design, form submissions, settings and passwords stay as they are, and the site keeps running.') ?> <a href="<?= $self ?>?r=theme"><?= $t('The site\'s look is changed under Theme.') ?></a></p>
     <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
       <p class="muted"><?= $t('The update replaces Lou\'s code, then the site is rebuilt with it.') ?> <?= $signed ? $t('Every update zip is checked against Lou’s release signature.') : $t('This install does not check release signatures yet (no release key), only that the files match the zip’s own list.') ?></p>
       <?php if ($commit !== ''): ?>

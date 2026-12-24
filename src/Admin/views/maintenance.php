@@ -16,6 +16,7 @@ $length = static fn (int $min): string => match (true) {
 };
 ?>
 <div class="page-head"><h1><?= $t('Maintenance mode') ?></h1></div>
+<p class="lead"><?= $t('Takes the site down for visitors for a while, for example during a bigger change. They see a short message instead of the pages. You and everyone signed in to the admin can still look at the site and the previews.') ?></p>
 
 <section class="widget settings-section">
 <?php if (!empty($server)): ?>
@@ -35,8 +36,6 @@ $length = static fn (int $min): string => match (true) {
     <a href="<?= $e($maintenance['siteUrl'] ?? '') ?>" target="_blank" rel="noopener"><?= $t('View the site') ?></a>
     <a href="<?= $e($showUrl) ?>" target="_blank" rel="noopener"><?= $t('See what visitors see') ?></a>
   </form>
-<?php else: ?>
-  <p class="muted"><?= $t('Takes the site down for visitors for a while, for example during a bigger change. They see a short message instead of the pages. You and everyone signed in to the admin can still look at the site and the previews.') ?></p>
 <?php endif ?>
 
   <form method="post" action="<?= $self ?>?r=maintenance" class="stack"<?= $on ? '' : ' data-confirm="' . $t('Take the site down for visitors now?') . '"' ?>>

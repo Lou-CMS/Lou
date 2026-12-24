@@ -51,7 +51,7 @@ $vis = $visibility;
   <div class="entry-cols<?= $id === '' && !$hasDetails ? ' is-single' : '' ?>">
     <div class="card entry-main">
       <?php if (count($languages) > 1 && $id !== ''): ?>
-      <nav class="card-tabs" aria-label="<?= $t('Language') ?>">
+      <nav class="lang-switch" aria-label="<?= $t('Language') ?>">
         <?php foreach ($languages as $l): $has = in_array($l, $existing, true); ?>
         <a href="<?= $self ?>?r=entry&amp;collection=<?= $e($cid) ?>&amp;id=<?= $e($id) ?>&amp;lang=<?= $e($l) ?>"<?= $l === $lang ? ' aria-current="page"' : '' ?><?= $has ? '' : ' title="' . $t('Not translated yet') . '"' ?>><span lang="<?= $e($l) ?>"><?= $e(Languages::native($l)) ?></span><?= $has ? '' : ' <span aria-hidden="true">+</span><span class="visually-hidden">' . $t('Not translated yet') . '</span>' ?></a>
         <?php endforeach ?>

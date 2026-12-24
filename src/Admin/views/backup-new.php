@@ -4,9 +4,10 @@ $kb = static fn (int $bytes): string => $bytes >= 1048576 ? number_format($bytes
 <h1><?= $t('Create backup') ?></h1>
 <p class="lead muted"><?= $t('Choose what goes into the .zip. Passwords and API keys are never included.') ?></p>
 <form method="post" action="<?= $self ?>?r=backup" class="card stack">
+  <h2 id="parts"><?= $t('What to include') ?></h2>
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <input type="hidden" name="parts_chosen" value="1">
-  <fieldset class="plain"><legend><?= $t('What to include') ?></legend>
+  <fieldset class="plain" aria-labelledby="parts">
   <ul class="choices">
     <?php foreach ($partSizes as $part => $bytes): ?>
     <li><label class="choice"><input type="checkbox" name="parts[]" value="<?= $e($part) ?>"<?= in_array($part, $defaults, true) ? ' checked' : '' ?>>
