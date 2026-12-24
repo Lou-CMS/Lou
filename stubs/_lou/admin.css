@@ -577,9 +577,11 @@ ins{background:var(--ok-bg);color:var(--ins-ink);text-decoration:none;box-shadow
   .table.list:not(.media-list) code{overflow-wrap:anywhere}
 }
 
-/* redirects: fixed columns, so a long page name in the select can't push the table out of its card */
-.redirect-edit{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}.redirect-edit select{flex:1 1 100%;min-width:0;width:100%}
-@media(min-width:40.01rem){.redirects{table-layout:fixed}.redirects th:nth-child(1){width:34%}.redirects th:nth-child(2){width:26%}.redirects code{overflow-wrap:anywhere}}
+/* redirects: from and to; the rest is in the row's menu */
+.redirects code{overflow-wrap:anywhere}.redirects .page-name{width:50%}.redirects .page-acts .more{display:flex;justify-content:flex-end}
+.more-menu.redirect-menu{width:19rem;max-width:calc(100vw - 2.5rem)}
+.redirect-menu label{display:block;padding:.45rem .9rem .5rem;font-size:13px;font-weight:600}.redirect-menu select{display:block;width:100%;margin-top:.25rem;font-weight:400}
+.more-menu.redirect-menu .btn-primary{width:auto;margin:0 .9rem .5rem;padding:.38rem .85rem;background:var(--accent);color:var(--on-accent)}
 
 /* redirects import preview */
 .import-options{display:flex;flex-wrap:wrap;gap:1rem 2.5rem;align-items:flex-end;margin:1.2rem 0;padding:.8rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -678,9 +680,7 @@ fieldset.form-protection p{margin:0}
 .swatch-teal i:first-child{background:#172426}.swatch-teal i+i{background:#0d615d}
 .swatch-purple i:first-child{background:#211c30}.swatch-purple i+i{background:#5b2fa6}
 .swatch-graphite i:first-child{background:#202224}.swatch-graphite i+i{background:#454b55}
-/* Collections: entry list filters, the schema-built entry form, terms table */
-.entry-filters{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:flex-end;margin:0 0 1rem}
-.entry-filters label{display:flex;flex-direction:column;gap:.2rem;font-weight:600}
+/* Collections: the schema-built entry form, terms table */
 .entry-form .req{color:var(--err);font-weight:400}
 .entry-form .shared-note{color:var(--muted);font-weight:400;font-size:.875em}
 /* the entry form: texts and pictures in the main card, status and short facts beside it, Save always in view */
@@ -875,9 +875,7 @@ html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides u
 .lou-linkbox-actions{display:flex;flex-wrap:wrap;gap:.4rem}
 .lou-linkbox-actions .lou-linkbox-ok{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn-small{padding:.15rem .5rem;font-size:.875em}
-/* Visibility: bulk Hide/Show above the entry list, the checkbox column, the editor's choices, the entry form's line */
-.bulk-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:0 0 .6rem}
-.entry-tabs{margin:.25rem 0 .75rem}
+/* Visibility: the checkbox column, the editor's choices, the entry form's line */
 .tree-dash{color:var(--muted);margin-right:.25rem}
 .copy-choice:has(input[value="copy:"]:not(:checked)) .indent{display:none}
 #visibility-box .fold-small .check{margin:.3rem 0 .2rem}
@@ -1120,3 +1118,52 @@ label.pick-card,.stack label.pick-card{display:grid;gap:.6rem;align-content:star
 .pick-thumb{height:auto;background:var(--stripe)}
 .theme-options fieldset+fieldset{margin-top:1.5rem}
 .theme-options legend+.muted{margin-top:0}
+
+/* entries: the Pages look, with a checkbox per row; the bar for ticked entries shows once something is ticked */
+.list-filters{display:flex;flex-wrap:wrap;gap:.5rem;flex:0 1 auto}.list-filters input[type=search]{flex:1 1 13rem;width:13rem}.list-filters select{flex:0 1 auto}
+.entry-list .col-check{width:2.4rem;padding-right:0}.entry-list .col-check input{display:grid}
+.entry-sort{white-space:nowrap}.entry-when{display:none}.entry-terms .chip{text-decoration:none}.entry-terms .chip:hover{background:var(--btn-hover)}
+body:not(:has(#entry-list input:checked)) .entry-bulk{display:none}
+@media(max-width:50rem){
+  .list-filters select{flex:1 1 8rem;min-width:0}.list-filters input[type=search]{flex:1 1 100%}
+  .entry-list tr:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto;padding-left:.3rem;gap:.15rem 0}
+  .table.entry-list tbody tr>:is(.entry-terms,.entry-sort){display:none}.entry-when{display:inline-block}
+  .table.entry-list tbody tr>.col-check{grid-area:1/1/span 3;align-self:stretch}.entry-list .col-check input{width:1.25rem;height:1.25rem;margin:.75rem}
+  .entry-list .page-name{grid-area:1/2}.entry-list .page-status{grid-area:2/2;white-space:normal}
+  .entry-list .page-langs:has(.chip-add){grid-area:3/2;margin-top:.2rem}.table.entry-list .page-langs:not(:has(.chip-add)){display:none}.entry-list .page-acts{grid-area:1/3/span 3}
+  .entry-bulk .media-bulk-count{flex:1 1 100%}
+  /* redirects: from above, to below */
+  .redirects tr:not([hidden]){grid-template-columns:1fr auto}.redirects .page-name{grid-area:1/1}.redirects .page-name code{font-size:13px}
+  .redirects .redirect-to{grid-area:2/1;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.redirects .redirect-to::before{content:"→ "}.redirects .page-acts{grid-area:1/2/span 2}
+}
+/* phones: a term is a block with its names under each other; an address field in a list card gets the whole width */
+@media(max-width:40rem){
+  .terms-table,.terms-table tbody{display:block}.terms-table thead{display:none}
+  .terms-table tr{display:grid;grid-template-columns:1fr auto;gap:.5rem;padding:.9rem 0;border-top:1px solid var(--line)}.terms-table tr:first-child{border-top:0}
+  .table.terms-table tbody tr>td{display:block;grid-column:1/-1;padding:0;border:0}.table.terms-table tbody tr>td:empty{display:none}.terms-table tbody tr:hover{background:none}
+  .terms-table td[data-label]:not(.term-count)::before{content:attr(data-label);display:block;margin-bottom:.2rem;font-size:13px;font-weight:600}
+  .terms-table input:not([type=checkbox]){width:100%}
+  .table.terms-table tbody tr>.term-count{grid-column:1;align-self:center;color:var(--muted)}.terms-table .term-count::before{content:attr(data-label) ": "}.table.terms-table tbody tr>.term-delete{grid-column:2}
+  .table.list:not(.media-list) td:has(>.field-row){padding-left:0}.table.list:not(.media-list) td:has(>.field-row)::before{float:none;display:block;width:auto;margin:0}
+  .table.list td>.field-row{margin:.25rem 0 .4rem}
+  .field-row-top{flex-direction:column;align-items:stretch}.field-row-top>.btn{align-self:flex-start}
+}
+@media(min-width:40.01rem){.term-delete span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* phones: an inbox row is who, the message, then the form and the action */
+@media(max-width:50rem){
+  .table.inbox tbody tr{grid-template-areas:"dot name date" ". email email" ". problem problem" ". preview preview" ". form acts"}
+  .table.inbox td.inbox-main,.inbox-main .inbox-who{display:contents}
+  .inbox-name{grid-area:name}.inbox-email{grid-area:email}.inbox-who .badge{grid-area:problem;justify-self:start}.inbox-preview{grid-area:preview;margin-top:.3rem}
+  .inbox td.inbox-form{align-self:center}.inbox .row-actions{grid-area:acts;justify-self:end;margin:.2rem 0 0}.table.inbox .row-actions a{display:none}
+}
+/* touch screens: 16px fields, because iPhones zoom in on smaller ones; and buttons and links big enough for a finger */
+.for-touch{display:none}
+@media(pointer:coarse){
+  .for-touch{display:block}.for-mouse{display:none}
+  input:not([type=checkbox],[type=radio],[type=file]),textarea,select{font-size:16px!important}
+  .btn,.btn.btn-small,.tabs a,.filters a,.media-types a,.lang-switch :is(a,span){min-height:2.5rem;align-items:center}
+  .tabs a,.filters a,.media-types a{display:inline-flex}
+  .fold-small>summary,.widget .fold:not(.fold-card):not(.fold-panel)>summary{min-height:2.5rem;align-items:center;margin:0}
+  .row-actions{gap:0 1.1rem}.row-actions :is(a,button.link),.problem-delete button.link{display:inline-flex;align-items:center;min-height:2.5rem}
+  .more-menu :is(a,button){padding-block:.7rem}
+}

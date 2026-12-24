@@ -13,10 +13,19 @@ text of its GitHub release (`php lou release-notes --version=X`).
   when you tap beside it, and is no longer covered by an entry form's Save bar.
 - The checkboxes in the Media list and on the clean-up pages were squeezed.
 - Settings → Redirects: the page selector was cut off on tablets.
+- Form uploads 1.0.2: the Save and Clean up now buttons no longer touch.
 
 ### Changed
 
 - The Media list has a "Usages" column with just the number of places that use a file.
+- A collection's entries look like the Pages list, on phones and computers: status, dates in words and a "…" menu per
+  row. The language and term choices apply at once, the search filters as you type, and Hide and Show for several
+  entries appear once something is ticked.
+- Settings → Redirects: a row shows the old and the new address; changing, 410 and deleting are in its "…" menu.
+- Touch screens: fields have 16px text, so iPhones don't zoom in on them, and buttons, tabs and row links are at least
+  40px high. The page editor's hints talk about tapping.
+- Phones: terms are listed one under the other with all their languages, a form submission's message comes right after
+  the sender, bypass links have the full width, and Copy is under the box for long code.
 
 ## 0.15.0
 

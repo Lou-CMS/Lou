@@ -1221,6 +1221,7 @@ final class AdminApp
             // colour theme (data-accent on <html>); empty is the default Blue
             'accent'      => $prefs->accent,
             'time'        => fn (string|int|null $at, bool $dateOnly = false): string => $prefs->stamp($at, $dateOnly, $t, $this->time()),
+            'fieldDate'   => fn (string $value): string => $prefs->fieldDate($value, $t, $this->time()),
             'roleName'    => static fn (string $r): string => match ($r) {
                 'admin' => $t->plain('Administrator'), 'editor' => $t->plain('Editor'), 'contributor' => $t->plain('Contributor'), default => $r,
             },
