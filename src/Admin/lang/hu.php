@@ -1673,7 +1673,7 @@ return [
     'Archives' => 'Tömörített fájlok',
     'Other' => 'Egyéb',
     'Unused' => 'Nem használt',
-    'Used' => 'Használat',
+    'Usages' => 'Használat',
     'Used in {n} place|Used in {n} places' => '{n} helyen használva',
     'Sort' => 'Rendezés',
     'Largest first' => 'Legnagyobb elöl',

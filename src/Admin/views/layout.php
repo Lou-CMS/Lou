@@ -21,7 +21,7 @@ $icons = [
     'menu'    => '<path d="M4 6h16M4 12h16M4 18h16"/>',
     'stack'   => '<rect x="4" y="3" width="16" height="6" rx="1"/><rect x="4" y="11" width="16" height="6" rx="1"/><path d="M6 21h12"/>',
     'user'    => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
-    'wrench'  => '<path d="M14.5 6.5a4 4 0 0 1 5-3.9l-2.6 2.6 1.9 1.9 2.6-2.6a4 4 0 0 1-5.3 4.9L8 17.5A2.1 2.1 0 1 1 5 14.5l8.1-8.1"/>',
+    'tools'   => '<path d="M18.9 2.8A4.5 4.5 0 0 0 13 8.4L3.4 18A1.9 1.9 0 0 0 6 20.6l9.6-9.6a4.5 4.5 0 0 0 5.6-5.9l-2.8 2.8h-2.3V5.6z"/><path d="M10.7 10.7L3.5 3.5M14.7 11.9l5.7 5.7a2 2 0 0 1-2.8 2.8l-5.7-5.7"/>',
     'users'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.4.6 4 2.4 4 5.5"/>',
 ];
 $menu = Lou\Admin\Menu::build(require __DIR__ . '/_menu.php', (string) ($role ?? ''), $requestQuery ?? ['r' => $route],
@@ -68,9 +68,9 @@ $shell = !empty($user) && empty($flow);
   <?php if (!empty($maintenance)): ?>
     <?php $maintTitle = $t('The site is down for visitors: they see the maintenance page.') ?>
     <?php if ($role === 'admin'): ?>
-      <a class="topbar-maint is-on" href="<?= $self ?>?r=maintenance" title="<?= $maintTitle ?>"><span class="switch" aria-hidden="true"></span><span class="maint-label"><span class="label-long"><?= $t('Maintenance on') ?></span><span class="label-short"><?= $t('Maintenance') ?></span><?= $svg('wrench') ?></span></a>
+      <a class="topbar-maint is-on" href="<?= $self ?>?r=maintenance" title="<?= $maintTitle ?>"><span class="switch" aria-hidden="true"></span><span class="maint-label"><span class="label-long"><?= $t('Maintenance on') ?></span><span class="label-short"><?= $t('Maintenance') ?></span><?= $svg('tools') ?></span></a>
     <?php else: ?>
-      <span class="topbar-maint is-on" title="<?= $maintTitle ?>"><span class="switch" aria-hidden="true"></span><span class="maint-label"><span class="label-long"><?= $t('Maintenance on') ?></span><span class="label-short"><?= $t('Maintenance') ?></span><?= $svg('wrench') ?></span></span>
+      <span class="topbar-maint is-on" title="<?= $maintTitle ?>"><span class="switch" aria-hidden="true"></span><span class="maint-label"><span class="label-long"><?= $t('Maintenance on') ?></span><span class="label-short"><?= $t('Maintenance') ?></span><?= $svg('tools') ?></span></span>
     <?php endif ?>
   <?php endif ?>
   <?php if (!empty($mcpState) && ($mcpState['enabled'] || $role === 'admin')): $mcpOn = $mcpState['enabled']; ?>

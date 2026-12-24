@@ -140,7 +140,7 @@ $canSelect = $folder !== ':theme';
       <table class="table list media-list">
         <thead><tr>
           <th class="col-check"><?php if ($canSelect): ?><input type="checkbox" data-select-all aria-label="<?= $t('Select all') ?>"><?php endif ?></th>
-          <th colspan="2"><?= $t('File') ?></th><th class="hide-sm"><?= $t('Type') ?></th><th class="num"><?= $t('Size') ?></th><th class="hide-sm"><?= $t('Added') ?></th><th><?= $t('Used') ?></th>
+          <th colspan="2"><?= $t('File') ?></th><th class="hide-sm"><?= $t('Type') ?></th><th class="num"><?= $t('Size') ?></th><th class="hide-sm"><?= $t('Added') ?></th><th class="num"><?= $t('Usages') ?></th>
         </tr></thead>
         <tbody>
         <?php foreach ($items as $i): ?>
@@ -151,7 +151,7 @@ $canSelect = $folder !== ':theme';
             <td class="hide-sm"><?= $e($m['type']($i)) ?> <span class="muted">· <?= $e(strtoupper($i['ext'])) ?><?= $i['width'] ? ' · ' . (int) $i['width'] . '×' . (int) $i['height'] : '' ?></span></td>
             <td class="num"><?= $e($m['size']($i['size'])) ?></td>
             <td class="hide-sm"><?= $time($i['added'], true) ?></td>
-            <td><?= $m['uses']($i['uses']) ?></td>
+            <td class="num<?= $i['uses'] === 0 ? ' is-unused' : '' ?>"><?= (int) $i['uses'] ?></td>
           </tr>
         <?php endforeach ?>
         </tbody>

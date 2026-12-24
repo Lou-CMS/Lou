@@ -3,6 +3,22 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- The admin on phones: the page editor's Share menu fits the screen, the bar has room for the page's name (Share sits
+  beside undo and redo, "Review" shows the number of changes), and the top bar no longer pushes the account menu off
+  the screen during maintenance (the maintenance pill is an icon there). The side menu dims the page behind it, closes
+  when you tap beside it, and is no longer covered by an entry form's Save bar.
+- The checkboxes in the Media list and on the clean-up pages were squeezed.
+- Settings → Redirects: the page selector was cut off on tablets.
+- Form uploads 1.0.2: the Save and Clean up now buttons no longer touch.
+
+### Changed
+
+- The Media list has a "Usages" column with just the number of places that use a file.
+
 ## 0.15.0
 
 ### New

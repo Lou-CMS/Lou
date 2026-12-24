@@ -4,7 +4,7 @@
  *   $m['thumb']($item, $self, $class)  a thumbnail (<img> from the draft, or a tile with the file type's icon)
  *   $m['types']                         type key => plural name, for the filters
  *   $m['type']($item)                   the singular name of an item's type
- *   $m['uses']($n)                      the "Used in n places" / "Unused" badge
+ *   $m['uses']($n)                      the "Used in n places" / "Unused" badge (the list view shows only the number)
  *
  * @var callable $e
  * @var Lou\Admin\I18n $t

@@ -362,7 +362,7 @@ dialog::backdrop{background:var(--backdrop)}
   .stack>*{min-width:0} .stack select{max-width:100%;min-width:0} /* a long option text must not widen the page */
 }
 
-/* phones: the draft, maintenance and MCP pills have to fit beside each other; maintenance is a red wrench */
+/* phones: the draft, maintenance and MCP pills have to fit beside each other; maintenance is only its icon */
 @media(max-width:30rem){
   .topbar{gap:0}
   .topbar-maint .switch,.topbar-maint .maint-label .label-short{display:none}
@@ -843,14 +843,16 @@ html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides u
   .editor{display:flex;flex-direction:column}
   .ed-bar{display:flex;flex-wrap:wrap;gap:.2rem .4rem;padding:.35rem .5rem}
   .ed-group{display:contents}.ed-bar::before{content:"";order:2;flex:1 0 100%}#page-switch{flex:1 1 0}
-  :is(#undo,#redo,.ed-bar .lang-switch,#share-box){order:3}.ed-status{order:4}
+  :is(#undo,#redo,.ed-bar .lang-switch,#share-box){order:3}#undo{margin-left:auto}
   .ed-bar .btn{min-width:2.75rem;min-height:2.75rem;justify-content:center}
   #page-switch>summary{justify-content:flex-start}#page-name{max-width:100%}
   .ed-widths{display:none}
+  #share-box>summary{min-width:3rem} /* as wide as the menu button above it */
   #share-box{position:static}.ed-share{top:6.35rem;left:.5rem;right:.5rem;width:auto;max-width:none} /* the button is too far left for a menu under it */
   .ed-count:not([hidden]){display:inline-block;min-width:1.35rem;padding:0 .35rem;border-radius:1rem;background:var(--on-accent);color:var(--accent);font-size:12px;line-height:1.35rem;text-align:center}
   .ed-more{display:inline-flex!important}.ed-more[aria-expanded=true]{background:var(--btn-hover)}
-  .ed-status{margin:0 .3rem 0 auto;font-size:12px;max-width:9rem}
+  .ed-status{order:4;margin:0 .3rem 0 auto;font-size:12px;max-width:9rem}
+  .ed-bar:not(:has(.lang-switch)) .ed-status{order:2;margin-left:.3rem} /* one language: the status has room beside the buttons */
   .ed-canvas,.ed-canvas.is-phone{flex:1;min-height:0;padding:0}.ed-canvas .preview,.ed-canvas.is-phone .preview{width:100%;height:100%;border-radius:0}
   .editor>.panel{display:none;position:absolute;inset:6.6rem 0 0;z-index:20;border:0}
   .editor>.panel.sheet-open{display:block}
@@ -858,6 +860,7 @@ html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides u
   .panel.text-open:not(.sheet-open) :is(.ed-tabs,.ed-fields,.fold-panel,.presence){display:none}
   .ed-fields button{min-height:2.75rem}
 }
+@media(max-width:22rem){.ed-bar{column-gap:.15rem}}
 .panel .text-box h2#text-box-title{margin:0;font-size:1.05rem}
 .text-box .rich-bar{gap:.25rem}.text-box .rich-bar .btn{min-width:1.85rem;padding-inline:.3rem}
 .text-box .rich-box{margin:0 0 .5rem}
@@ -973,10 +976,11 @@ label.file-drop{display:flex;margin:0;font-weight:400;cursor:pointer}
 .media-list .col-check{width:2.2rem}
 .media-list td{vertical-align:middle}
 .media-list td.num,.media-list th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.is-unused{color:var(--warn);font-weight:600}
 .media-list-thumb{width:3.2rem;padding-right:0!important}
 .media-list-thumb .media-thumb,.media-list-thumb .media-tile{width:2.6rem;height:2.6rem;border-radius:.3rem;background:var(--bg)}
 .media-list-thumb .media-tile{gap:0;font-size:0}.media-list-thumb .media-tile svg{width:1.3rem;height:1.3rem}
-.media-list .row-title{word-break:break-all}
+.media-list .row-title{overflow-wrap:anywhere}
 .media-bulk{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:1rem 0 0;padding:.6rem .8rem;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 -2px 12px var(--shade)}
 .media-bulk-count{font-weight:600;margin-right:auto}
 .js-select .media-bulk:not(.is-active){display:none}
@@ -1034,6 +1038,7 @@ label.file-drop{display:flex;margin:0;font-weight:400;cursor:pointer}
   .media-search{width:100%}
   .media-search-q{flex:1}.media-search-q input{width:100%}
   .media-grid{grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.6rem}
+  .media-list{display:table} /* no sideways scrolling: file names wrap */
   .media-list .hide-sm{display:none}
   .media-search>*{flex:1 1 auto}.media-search-q{flex-basis:100%}.media-search>.media-views{flex:0 0 auto}
 }
