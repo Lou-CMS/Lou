@@ -3,26 +3,7 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
-
-### Fixed
-
-- While the server's disk is full, the admin and MCP say so instead of showing a plain server error.
-- When a file can't be copied or written, the error says why, for example that the server's disk is full.
-- A copy that fails halfway on a full disk no longer leaves the first part of the file behind, where it could be taken
-  for the whole picture.
-- A draft, a submit to Review or a preview that fails on a full disk gives back the space it had used. Before, half
-  a copy of the site stayed behind, which could leave no room for the database and take the admin and MCP down.
-- When Lou can't write its own problem log, the problem goes to PHP's error log, so there is still something to go by
-  while the admin is down.
-- The admin on phones: the page editor's Share menu fits the screen, the bar has room for the page's name (Share sits
-  beside undo and redo, "Review" shows the number of changes), and the top bar no longer pushes the account menu off
-  the screen during maintenance (the maintenance pill is an icon there). The side menu dims the page behind it, closes
-  when you tap beside it, and is no longer covered by an entry form's Save bar.
-- The checkboxes in the Media list and on the clean-up pages were squeezed.
-- Settings → Redirects: the page selector was cut off on tablets.
-- Form uploads 1.0.2: the Save and Clean up now buttons no longer touch.
-- Page editor: a file chosen for one picture and then cancelled is no longer kept for the next picture.
+## 0.15.1
 
 ### Changed
 
@@ -42,6 +23,25 @@ text of its GitHub release (`php lou release-notes --version=X`).
   zip".
 - The page editor's picture window and the images under Site details have the same drop box as Media.
 - Forms 1.4.6: a submission says "yes" or "no" for a consent box, and "Email not sent" with the reason.
+
+### Fixed
+
+- While the server's disk is full, the admin and MCP say so instead of showing a plain server error.
+- When a file can't be copied or written, the error says why, for example that the server's disk is full.
+- A copy that fails halfway on a full disk no longer leaves the first part of the file behind, where it could be taken
+  for the whole picture.
+- A draft, a submit to Review or a preview that fails on a full disk gives back the space it had used. Before, half
+  a copy of the site stayed behind, which could leave no room for the database and take the admin and MCP down.
+- When Lou can't write its own problem log, the problem goes to PHP's error log, so there is still something to go by
+  while the admin is down.
+- The admin on phones: the page editor's Share menu fits the screen, the bar has room for the page's name (Share sits
+  beside undo and redo, "Review" shows the number of changes), and the top bar no longer pushes the account menu off
+  the screen during maintenance (the maintenance pill is an icon there). The side menu dims the page behind it, closes
+  when you tap beside it, and is no longer covered by an entry form's Save bar.
+- The checkboxes in the Media list and on the clean-up pages were squeezed.
+- Settings → Redirects: the page selector was cut off on tablets.
+- Form uploads 1.0.2: the Save and Clean up now buttons no longer touch.
+- Page editor: a file chosen for one picture and then cancelled is no longer kept for the next picture.
 
 ## 0.15.0
 
