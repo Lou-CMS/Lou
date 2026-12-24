@@ -5,8 +5,14 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### New
+
+- Site health, the installer and `php lou check` say when the server blocks a PHP function Lou uses, and what doesn't
+  work without it. For example, without `link` every draft and build keeps its own copy of the pictures.
+
 ### Fixed
 
+- Hosts that block PHP's `ignore_user_abort` or `error_log` no longer cause errors.
 - While the server's disk is full, the admin and MCP say so instead of showing a plain server error.
 - When a file can't be copied or written, the error says why, for example that the server's disk is full.
 - A copy that fails halfway on a full disk no longer leaves the first part of the file behind, where it could be taken

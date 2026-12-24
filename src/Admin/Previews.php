@@ -223,7 +223,9 @@ final class Previews
         if ($previews->stale() === []) {
             return;
         }
-        ignore_user_abort(true);
+        if (function_exists('ignore_user_abort')) {   // some hosts block it
+            ignore_user_abort(true);
+        }
         $flushed = function_exists('fastcgi_finish_request') ? fastcgi_finish_request()
             : (function_exists('litespeed_finish_request') ? litespeed_finish_request() : false);
         $previews->rebuildStale($flushed ? 60.0 : 0.0);
