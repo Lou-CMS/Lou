@@ -42,10 +42,10 @@ final class Requirements
      * the admin too, translated.
      */
     public const FUNCTIONS = [
-        'link'                 => 'Lou takes up much more disk space than it should.',
-        'curl_exec'            => 'Updates, plugin downloads and outside services don’t work.',
-        'stream_socket_client' => 'Emails can’t be sent through an SMTP server.',
-        'move_uploaded_file'   => 'Files can’t be uploaded.',
+        'link'                 => 'Lou takes up more disk space than it should',
+        'curl_exec'            => 'Updates, plugin downloads and outside services don’t work',
+        'stream_socket_client' => 'Emails can’t be sent through an SMTP server',
+        'move_uploaded_file'   => 'Files can’t be uploaded',
     ];
 
     /** Functions nothing works without, when a host blocks them. */
@@ -117,7 +117,7 @@ final class Requirements
             }
         }
         foreach ($this->blockedFunctions() as $f => $why) {
-            $r[] = $this->item(self::WARN, "$f()", "blocked on this server (disable_functions in the PHP settings). $why");
+            $r[] = $this->item(self::WARN, "$f()", "blocked on this server (disable_functions in the PHP settings). $why.");
         }
 
         $mem = $this->bytes($this->memoryLimit ?? (string) ini_get('memory_limit'));

@@ -51,7 +51,7 @@ $kindBadge = static fn (string $kind): string => match ($kind) {
     <h2 id="blocked-title"><?= $t('This server blocks a PHP function Lou uses|This server blocks {n} PHP functions Lou uses', ['n' => count($blocked)]) ?></h2>
     <ul>
       <?php foreach ($blocked as $function => $why): ?>
-      <li><?= $t($why) ?> <code><?= $e($function) ?></code></li>
+      <li><?= $t('{why}, because PHP’s <code>{function}</code> function is disabled.', ['why' => $t($why), 'function' => $function]) ?></li>
       <?php endforeach ?>
     </ul>
     <p><strong><?= $t('How to fix it:') ?></strong> <?= count($blocked) === 1
