@@ -13,7 +13,6 @@ text of its GitHub release (`php lou release-notes --version=X`).
   when you tap beside it, and is no longer covered by an entry form's Save bar.
 - The checkboxes in the Media list and on the clean-up pages were squeezed.
 - Settings → Redirects: the page selector was cut off on tablets.
-- Form uploads 1.0.2: the Save and Clean up now buttons no longer touch.
 
 ### Changed
 

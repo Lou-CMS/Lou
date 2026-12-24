@@ -54,7 +54,7 @@ $forever = $settings['keep_days'] === 0;
   <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
 </form>
 
-<form method="post" action="<?= $self ?>?r=form-uploads-cleanup" class="widget-actions">
+<form method="post" action="<?= $self ?>?r=form-uploads-cleanup" class="inline">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <button class="btn" type="submit"><?= $t('Clean up now') ?></button>
   <small class="muted"><?= $last ? $t('Last clean up: {!when}. It runs by itself once a day.', ['when' => $time(gmdate('c', $last))]) : $t('It runs by itself once a day.') ?></small>
