@@ -364,6 +364,11 @@ test('collections admin: each collection gets a menu section; the entry list fil
     check(str_contains($q->body, 'Our new office') && !str_contains($q->body, 'Ten years'), 'search');
     $hu = html_get($admin, 'entries', ['collection' => 'news', 'lang' => 'hu']);
     contains($hu->body, 'Tíz év');
+    // the Pages look: a search box that filters as you type, a menu per row, and dates in words that no time zone moves
+    contains($r->body, 'data-filter-rows="#entry-list"');
+    check(substr_count($r->body, '<details class="more" data-popup>') >= 3, 'a menu per entry');
+    check(preg_match('#<td class="entry-sort"><time datetime="\d{4}-\d{2}-\d{2}" data-fixed title="[^"]+">\d{1,2} [A-Z][a-z]+( \d{4})?</time>#', $r->body) === 1, 'the date in words');
+    contains($r->body, 'class="media-bulk entry-bulk"', 'the bar for ticked entries');
     $people = html_get($admin, 'entries', ['collection' => 'people', 'lang' => 'en']);
     check(str_contains($people->body, 'Ann Example') && !str_contains($people->body, 'Edit on the page'), 'no page editor for list-only entries');
     contains(html_get($admin, 'entries', ['collection' => 'nope'])->body, 'There is no collection “nope”.');

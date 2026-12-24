@@ -172,7 +172,7 @@
       site: !!node.dataset.louSite, heading: /^H[1-6]$/.test(node.tagName) || !!node.closest('h1,h2,h3,h4,h5,h6'), focus: !!fromList });
     if (!fromList) node.focus();
     var shared = node.dataset.louSite ? t('This text is on every page.') + ' ' : '';
-    hint(shared + t('Editing text. Enter or click outside to save, Esc to cancel.'));
+    hint(shared + (window.matchMedia('(pointer:coarse)').matches ? t('Editing text. Tap outside to save.') : t('Editing text. Enter or click outside to save, Esc to cancel.')));
   }
 
   document.addEventListener('input', function () {

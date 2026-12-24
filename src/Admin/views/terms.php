@@ -35,7 +35,7 @@ $parentSelect = static function (string $name, ?string $current, string $self) u
     <?php foreach ($rows as $r): ?>
       <tr>
         <?php foreach ($languages as $l): ?>
-          <td>
+          <td data-label="<?= $t('Name') ?><?= count($languages) > 1 ? ' (' . $e(strtoupper($l)) . ')' : '' ?>">
             <?php if ($canEdit): ?>
               <input name="t[<?= $e($r['id']) ?>][name][<?= $e($l) ?>]" value="<?= $e($r['names'][$l] ?? '') ?>" aria-label="<?= $t('Name') ?> <?= $e(strtoupper($l)) ?>" placeholder="<?= isset($r['names'][$l]) ? '' : $t('missing translation') ?>">
               <details class="fold fold-small"><summary><?= $t('Web address') ?></summary><input name="t[<?= $e($r['id']) ?>][slug][<?= $e($l) ?>]" value="<?= $e($r['slugs'][$l] ?? '') ?>" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-label="<?= $t('Web address') ?> <?= $e(strtoupper($l)) ?>"></details>
@@ -44,9 +44,9 @@ $parentSelect = static function (string $name, ?string $current, string $self) u
             <?php endif ?>
           </td>
         <?php endforeach ?>
-        <?php if ($taxonomy->nested): ?><td><?= $canEdit ? $parentSelect("t[{$r['id']}][parent]", $r['parent'], $r['id']) : $e((string) $r['parent']) ?></td><?php endif ?>
-        <td><?= (int) $r['count'] ?></td>
-        <?php if ($canDelete): ?><td><label class="check"><input type="checkbox" name="delete[<?= $e($r['id']) ?>]" value="1" aria-label="<?= $t('Delete') ?>"></label></td><?php endif ?>
+        <?php if ($taxonomy->nested): ?><td data-label="<?= $t('Parent') ?>"><?= $canEdit ? $parentSelect("t[{$r['id']}][parent]", $r['parent'], $r['id']) : $e((string) $r['parent']) ?></td><?php endif ?>
+        <td class="term-count" data-label="<?= $t('Entries') ?>"><?= (int) $r['count'] ?></td>
+        <?php if ($canDelete): ?><td class="term-delete"><label class="check"><input type="checkbox" name="delete[<?= $e($r['id']) ?>]" value="1"> <span><?= $t('Delete') ?></span></label></td><?php endif ?>
       </tr>
     <?php endforeach ?>
     <?php if ($canEdit): ?>

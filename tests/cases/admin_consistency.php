@@ -157,10 +157,48 @@ test('tables: a checkbox cell is not laid out like a checkbox label', function (
     }
 });
 
-test('redirects: the form in the table wraps inside its column', function () {
+test('redirects: a row shows from and to, and its menu changes or deletes it', function () {
     [$admin] = admin_setup();
     $admin->handle(admin_req('POST', 'redirect', ['from' => '/old/', 'action' => '410']));
     $page = $admin->handle(admin_req('GET', 'redirects', [], ['headers' => ['accept' => 'text/html']]))->body;
-    contains($page, '<table class="table list redirects">');
-    contains($page, 'class="redirect-edit"');
+    contains($page, '<table class="table page-list redirects">');
+    check(preg_match('#<td class="page-acts">\s*<details class="more" data-popup>.*?</details>#s', $page, $m) === 1, 'the row menu');
+    foreach (['name="from" value="/old/"', '<select name="target">', 'name="action" value="page"', 'name="action" value="410"', 'name="action" value="delete"', 'data-confirm='] as $part) {
+        contains($m[0], $part);
+    }
+});
+
+test('admin on phones: fields are 16px and buttons 2.5rem on touch screens, and the page editor talks about tapping', function () {
+    $css = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.css');
+    check(preg_match('/^@media\(pointer:coarse\)\{\n(.*?)^\}/ms', $css, $m) === 1, 'the touch rules');
+    check(preg_match('/input:not\([^)]*\),textarea,select\{font-size:16px/', $m[1]) === 1, 'iPhones zoom in on smaller fields');
+    check(preg_match('/\.btn,[^{]*\{min-height:2\.5rem/', $m[1]) === 1, 'buttons');
+    contains($m[1], '.for-touch{display:block}.for-mouse{display:none}');
+    [$admin] = admin_setup();
+    $page = $admin->handle(admin_req('GET', 'edit', [], ['query' => ['page' => 'home', 'lang' => 'en'], 'headers' => ['accept' => 'text/html']]))->body;
+    contains($page, '<p class="muted for-touch">Tap a text or an image on the page.');
+    contains($page, '<p class="muted for-mouse">Point at a text or an image on the page');
+});
+
+test('terms on phones: every cell says what it is, and Delete has a label', function () {
+    [$admin, , $app] = admin_setup();
+    collections_site($app->root);
+    $page = $admin->handle(admin_req('GET', 'terms', [], ['query' => ['taxonomy' => 'topic', 'collection' => 'news'], 'headers' => ['accept' => 'text/html']]))->body;
+    contains($page, '<td data-label="Name (EN)">');
+    contains($page, '<td data-label="Name (HU)">');
+    contains($page, 'class="term-count" data-label="Entries"');
+    check(preg_match('#<td class="term-delete"><label class="check"><input type="checkbox" name="delete\[[^"]+" value="1"> <span>Delete</span></label>#', $page) === 1, 'Delete');
+});
+
+test('dates typed into a field: in words, or in the picked format, and never moved by a time zone', function () {
+    $en = Lou\Admin\I18n::load('en');
+    $hu = Lou\Admin\I18n::load('hu');
+    $now = gmmktime(23, 30, 0, 12, 20, 2026);
+    $far = Lou\Admin\Prefs::fromArray(['timezone' => 'Pacific/Auckland']);
+    contains($far->fieldDate('2026-12-20', $en, $now), '>20 December</time>');
+    contains($far->fieldDate('2025-03-01', $en, $now), '>1 March 2025</time>');
+    contains($far->fieldDate('2026-12-20T18:05', $en, $now), 'datetime="2026-12-20T18:05"');
+    contains($far->fieldDate('2026-12-20', $hu, $now), '>december 20.</time>');
+    contains(Lou\Admin\Prefs::fromArray(['date_format' => 'iso'])->fieldDate('2026-12-20', $en, $now), '>2026-12-20</time>');
+    check($far->fieldDate('soon <b>', $en, $now) === 'soon &lt;b&gt;', 'anything else as it is, escaped');
 });

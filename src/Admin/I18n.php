@@ -54,7 +54,7 @@ final class I18n
         'Choose from Media', 'Search', 'Cancel', 'Loading…', 'No files of this kind yet. Upload them on the Media page.',
         'Search by name', 'Chosen: {name}', '{n} selected',
         // editor.js: the text editing hints, the item toolbar and the "restore unsaved text" box
-        'Editing text. Enter or click outside to save, Esc to cancel.',
+        'Editing text. Enter or click outside to save, Esc to cancel.', 'Editing text. Tap outside to save.',
         'Duplicate', 'Delete', 'Keep', 'Move left', 'Move right',
         'Delete this item?', 'Delete this item', 'Keep this item', 'Duplicate this item', 'The last item can\'t be deleted',
         'Delete this paragraph?', 'Delete this paragraph', 'Keep this paragraph', 'Duplicate this paragraph', 'The last paragraph can\'t be deleted',

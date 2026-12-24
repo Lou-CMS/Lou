@@ -744,6 +744,8 @@ came from the editor, an LLM or a hand edit over FTP.
   someone answers, it defaults to a 301 to the language's home page.
 - Manual entries (`/old-campaign/ → contact`, or to an external URL) can be
   added in the admin or by an LLM.
+- The list (Settings → Redirects) shows from and to; each row's "…" menu
+  points it at another page, makes it 410 or deletes it.
 - **Import and export** (Settings → Redirects): the list downloads as `.xlsx`
   or CSV (From, To, Status, Note) and a file in the same shape can be
   uploaded. Nothing is saved until the person has seen a preview: new,
@@ -1332,7 +1334,8 @@ with the key's name.
     the draft, with undo like the editor.
   - *Terms* (`?r=terms&taxonomy=<id>`): one row per term with its name in
     every language, the slug per language in a fold, the parent for nested
-    taxonomies and the number of entries. Contributors may add and rename
+    taxonomies and the number of entries (on phones one block per term).
+    Contributors may add and rename
     terms unless the taxonomy sets `editors_add_terms: false`; only editors
     and admins delete them (which also takes them off every entry).
 - **Updates.** Admins check for and install Lou updates under Dashboard →
@@ -1665,10 +1668,10 @@ with the key's name.
   "Only with the link" by anyone who can edit (contributors too). It goes to
   the person's draft like any edit and goes live through Review and publish;
   there is no shortcut past Review. The Pages list and the entry list have a
-  one-click **Hide** / **Show on the site** per row and a badge for pages
+  **Hide from the site** / **Show on the site** in each row's "…" menu and a status for pages
   that aren't live ("Hidden", "Hidden with its parent", "Only with the link");
-  the entry list adds All / Live / Only with the link / Hidden tabs and Hide or
-  Show for the ticked entries; the entry form has the same switch in its Status card;
+  the entry list adds All / Live / Only with the link / Hidden tabs (those that have entries) and, once
+  an entry is ticked, a bar with Hide and Show; the entry form has the same switch in its Status card;
   the editor has an "On the site" panel (open while the page isn't live) with
   the three choices and, in a fold, "Change only the {lang} version". Route
   `POST ?r=visibility` (`id` or `ids[]`, `visibility`, `lang_only` + `lang`,
