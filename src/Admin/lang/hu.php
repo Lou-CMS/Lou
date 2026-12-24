@@ -2103,6 +2103,15 @@ return [
 
     // ------------------------------------------------------------------ Dashboard → Site health (ProblemLog, Reporter)
     'Site health' => 'Webhely állapota',
+    'This server blocks a PHP function Lou uses|This server blocks {n} PHP functions Lou uses' => 'Ez a szerver letilt egy PHP-függvényt, amit a Lou használ|Ez a szerver letilt {n} PHP-függvényt, amit a Lou használ',
+    'How to fix it:' => 'Így javíthatod:',
+    'remove it from <code>disable_functions</code> in your hosting panel’s PHP settings, or ask your hosting company.' => 'vedd ki a <code>disable_functions</code> listából a tárhelyed PHP-beállításainál, vagy kérd meg rá a tárhelyszolgáltatódat.',
+    'remove them from <code>disable_functions</code> in your hosting panel’s PHP settings, or ask your hosting company.' => 'vedd ki őket a <code>disable_functions</code> listából a tárhelyed PHP-beállításainál, vagy kérd meg rá a tárhelyszolgáltatódat.',
+    'Updates, plugin downloads and outside services don’t work' => 'A frissítések, a bővítmények letöltése és a külső szolgáltatások nem működnek',
+    '{why}, because PHP’s <code>{function}</code> function is disabled.' => '{why}, mert a PHP <code>{function}</code> függvénye le van tiltva.',
+    'Lou takes up more disk space than it should' => 'A Lou több tárhelyet foglal a kelleténél',
+    'Emails can’t be sent through an SMTP server' => 'SMTP-szerveren keresztül nem küldhető e-mail',
+    'Files can’t be uploaded' => 'Nem lehet fájlt feltölteni',
     'Errors and warnings' => 'Hibák és figyelmeztetések',
     'Warning' => 'Figyelmeztetés',
     'Assistant' => 'Asszisztens',

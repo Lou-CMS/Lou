@@ -243,3 +243,27 @@ test('deploy --pull: fast-forwards only when upstream has new commits', function
     check(file_get_contents("$dir/server/a.txt") === '2', 'working tree updated');
     check($server->pullFastForward() === false, 'nothing new again');
 });
+
+test('requirements: PHP functions the host blocks are listed with what does not work', function () {
+    $root = install();
+    $with = fn (string ...$blocked): Requirements => new Requirements($root, fn () => true, fn (string $f): bool => !in_array($f, $blocked, true), 80300, '256M');
+    check($with()->blockedFunctions() === [], 'nothing blocked');
+    $r = $with('link')->php(true);
+    check(Requirements::passed($r) && check_item($r, 'link()')['level'] === Requirements::WARN, 'link() is a warning');
+    contains(check_item($r, 'link()')['detail'], 'disk space', 'with the consequence');
+    check($with('stream_socket_client')->blockedFunctions() === [], 'fsockopen is enough for SMTP');
+    check(array_keys($with('stream_socket_client', 'fsockopen')->blockedFunctions()) === ['stream_socket_client'], 'neither: no SMTP');
+    $noCurl = new Requirements($root, fn (string $e): bool => $e !== 'curl', fn (string $f): bool => $f !== 'curl_exec', 80300, '256M');
+    check($noCurl->blockedFunctions() === [], 'no ext-curl is not listed twice');
+    check(!Requirements::passed($with('flock')->php()), 'Lou can\'t run without flock()');
+});
+
+test('site health: a PHP that blocks link() is explained, from the web server\'s own PHP', function () {
+    [$admin] = admin_setup();
+    $body = $admin->handle(admin_req('GET', 'site-health', [], ['headers' => ['accept' => 'text/html']]))->body;
+    check(!str_contains($body, 'class="blocked"'), 'nothing to say here');
+    // a PHP with the function really disabled
+    $code = 'require ' . var_export(dirname(__DIR__, 2) . '/src/autoload.php', true) . '; echo json_encode(array_keys((new Lou\Setup\Requirements("/"))->blockedFunctions()));';
+    $out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d disable_functions=link -r ' . escapeshellarg($code));
+    check($out === '["link"]', "link() is seen as blocked: $out");
+});

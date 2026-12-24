@@ -63,6 +63,10 @@ function i18n_keys(): array
     foreach ([...array_values($consts['GROUPS']), ...array_values($consts['LANGUAGES']), ...array_values($consts['PAGE_KEYS']), 'yes', 'no'] as $text) {
         $keys[$text] = 'ChangeList.php';
     }
+    // what a blocked PHP function means, on Site health
+    foreach (Lou\Setup\Requirements::FUNCTIONS as $text) {
+        $keys[$text] = 'Requirements.php';
+    }
     // Users' own messages reach the admin as exceptions, translated where they are shown
     preg_match_all('/new LouException\(\'([^\'.]*\.?)\'\)/', (string) file_get_contents(dirname(__DIR__, 2) . '/src/Admin/Users.php'), $m);
     foreach ($m[1] as $lit) {
