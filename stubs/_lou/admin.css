@@ -1074,6 +1074,7 @@ td.is-unused{color:var(--warn);font-weight:600}
 .perm-feature:not(:has(input[value="origins"]:checked)) .perm-origins { display: none; }
 
 /* Dashboard → Site health (views/site-health.php) */
+.blocked{margin-bottom:1.2rem}.blocked>:last-child{margin-bottom:0}
 .problems{list-style:none;margin:0 0 1.5rem;padding:0;display:grid;gap:.6rem}
 .problem{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:.8rem 1rem}
 .problem.is-new{border-left:3px solid var(--accent)}

@@ -37,6 +37,17 @@ final class Requirements
         'sodium' => 'checking the signature of Lou updates',
     ];
 
+    /** PHP functions hosts sometimes block (disable_functions) that Lou can do without => what doesn't work then. Shown in the admin too, translated. */
+    public const FUNCTIONS = [
+        'link'                 => 'Every draft, preview and build keeps its own copy of all pictures instead of sharing them, so a site with many photos takes several times the disk space.',
+        'curl_exec'            => 'Lou can’t reach other servers: updates, plugins, newsletter services, webhooks and outside captchas don’t work.',
+        'stream_socket_client' => 'Lou can’t connect to an SMTP server, so emails can’t be sent that way.',
+        'move_uploaded_file'   => 'Files can’t be uploaded in the admin or in forms.',
+    ];
+
+    /** Functions nothing works without, when a host blocks them. */
+    private const NEEDED_FUNCTIONS = ['flock', 'chmod', 'glob', 'tempnam', 'ini_get', 'ini_set', 'token_get_all'];
+
     private readonly \Closure $hasExtension;
     private readonly \Closure $hasFunction;
     private readonly int $phpVersionId;
@@ -97,12 +108,40 @@ final class Requirements
                 : $this->item(self::WARN, "ext-$ext", "missing (recommended): $why");
         }
 
+        foreach (self::NEEDED_FUNCTIONS as $f) {
+            if (!($this->hasFunction)($f)) {
+                $r[] = $this->item(self::FAIL, "$f()", 'blocked on this server (disable_functions in the PHP settings). Lou can’t run without it.');
+            }
+        }
+        foreach ($this->blockedFunctions() as $f => $why) {
+            $r[] = $this->item(self::WARN, "$f()", "blocked on this server (disable_functions in the PHP settings). $why");
+        }
+
         $mem = $this->bytes($this->memoryLimit ?? (string) ini_get('memory_limit'));
         if ($mem !== -1 && $mem < 128 * 1024 * 1024) {
             $r[] = $this->item(self::WARN, 'memory_limit', 'below 128M, large photo uploads may fail');
         }
 
         return $r;
+    }
+
+    /**
+     * The FUNCTIONS this PHP doesn't have. The web server's PHP often blocks more than the command line's, so the
+     * admin's answer (Site health) and `php lou check` can differ.
+     * @return array<string, string> function => what doesn't work without it (English)
+     */
+    public function blockedFunctions(): array
+    {
+        $out = [];
+        foreach (self::FUNCTIONS as $f => $why) {
+            $ok = ($this->hasFunction)($f)
+                || ($f === 'curl_exec' && !($this->hasExtension)('curl'))                  // ext-curl is listed as missing already
+                || ($f === 'stream_socket_client' && ($this->hasFunction)('fsockopen'));   // PHPMailer falls back to it
+            if (!$ok) {
+                $out[$f] = $why;
+            }
+        }
+        return $out;
     }
 
     /** True when nothing failed. */

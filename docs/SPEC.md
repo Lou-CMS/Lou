@@ -2634,6 +2634,12 @@ without approval.
   `dom` and `openssl`. Recommended: `sodium` (checks the signature of
   updates; in PHP by default), `intl` and `exif`. `php lou check` and the
   web installer list what's missing.
+- Hosts can block PHP functions (`disable_functions`). `Requirements` knows the
+  ones Lou can do without and what stops working (`FUNCTIONS`: `link`,
+  `curl_exec`, `stream_socket_client`, `move_uploaded_file`), and the ones it
+  can't run without. The installer and `php lou check` list blocked ones; Site
+  health lists the first kind, from the web server's PHP, which often blocks
+  more than the command line's. Lou Desktop has its own PHP and shows nothing.
 - Apache with `.htaccess` (or the equivalent nginx rules, documented).
 - Write access to `var/` and to the parent of `public/`, for the atomic swap.
 

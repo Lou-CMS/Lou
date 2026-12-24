@@ -6,6 +6,7 @@
  * @var callable $e
  * @var Lou\Admin\I18n $t
  * @var list<array<string, mixed>> $groups
+ * @var array<string, string> $blocked PHP functions the host blocks => what doesn't work without them
  */
 use Lou\Admin\CopyField;
 use Lou\Admin\FoldCard;
@@ -42,6 +43,16 @@ $kindBadge = static fn (string $kind): string => match ($kind) {
 <p class="lead"><?= empty($desktop)
     ? $t('Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this server unless you turn on reporting below.')
     : $t('Lou notes here what went wrong on this site: errors, and things assistants tried but could not do. Nothing leaves this computer.') ?></p>
+
+<?php if ($blocked): ?>
+<section class="card blocked">
+  <h2><?= $t('This server blocks something Lou uses') ?></h2>
+  <?php foreach ($blocked as $function => $why): ?>
+  <p><code><?= $e($function) ?></code>: <?= $t($why) ?></p>
+  <?php endforeach ?>
+  <p class="muted"><?= $t('To allow it, take the name above out of <code>disable_functions</code> in the PHP settings of your hosting panel, or ask your hosting company. If they keep it blocked for security, the rest of Lou works without it.') ?></p>
+</section>
+<?php endif ?>
 
 <?php if ($counts['']): ?>
 <div class="inbox-bar">

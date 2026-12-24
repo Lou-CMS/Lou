@@ -9,6 +9,7 @@ use Lou\LouException;
 use Lou\Problems\ProblemLog;
 use Lou\Problems\Reporter;
 use Lou\Settings;
+use Lou\Setup\Requirements;
 
 /**
  * Dashboard → Site health: what went wrong on this install (Lou\Problems\ProblemLog) and opt-in reporting (Reporter).
@@ -42,6 +43,8 @@ trait ProblemRoutes
             'reporting' => $reporting + ['reported_at' => $this->problemLog()->summary()['reported_at'], 'saved' => isset($this->req->query['saved'])],
             'repo'      => $this->updater()->repo(),
             'mailReady' => ($this->app->config['mail']['transport'] ?? 'smtp') === 'log' || trim((string) ($this->app->config['mail']['from'] ?? '')) !== '',
+            // Lou Desktop brings its own PHP, so there is nothing to change there
+            'blocked'    => $this->app->isDesktop() ? [] : (new Requirements($this->app->root))->blockedFunctions(),
             'deprecated' => \Lou\Plugin\Deprecations::find($this->app),
         ]);
     }

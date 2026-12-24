@@ -125,7 +125,9 @@ final class ProblemLog
         } catch (\Throwable $e) {
             // The log must never be the reason a request fails. When it can't be written (a full disk), the admin is
             // usually down too, so the problem goes to PHP's own error log, where whoever runs the server can find it.
-            @error_log(Redact::line(Redact::text("Lou $source $code: $message (var/logs can't be written: {$e->getMessage()})", $this->root), 1000));
+            if (function_exists('error_log')) {   // some hosts block it
+                @error_log(Redact::line(Redact::text("Lou $source $code: $message (var/logs can't be written: {$e->getMessage()})", $this->root), 1000));
+            }
         }
     }
 
