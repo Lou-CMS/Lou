@@ -37,12 +37,15 @@ final class Requirements
         'sodium' => 'checking the signature of Lou updates',
     ];
 
-    /** PHP functions hosts sometimes block (disable_functions) that Lou can do without => what doesn't work then. Shown in the admin too, translated. */
+    /**
+     * PHP functions hosts sometimes block (disable_functions) that Lou can do without => what goes wrong then, short and
+     * in full. Shown in the admin too, translated.
+     */
     public const FUNCTIONS = [
-        'link'                 => 'Every draft, preview and build keeps its own copy of all pictures instead of sharing them, so a site with many photos takes several times the disk space.',
-        'curl_exec'            => 'Lou can’t reach other servers: updates, plugins, newsletter services, webhooks and outside captchas don’t work.',
-        'stream_socket_client' => 'Lou can’t connect to an SMTP server, so emails can’t be sent that way.',
-        'move_uploaded_file'   => 'Files can’t be uploaded in the admin or in forms.',
+        'link'                 => ['Lou takes up much more disk space than it should.', 'Every draft, preview and build keeps its own copy of all pictures instead of sharing them. On a site with many photos that is several times the space.'],
+        'curl_exec'            => ['Lou can’t reach other servers.', 'Updates, plugin downloads, newsletter services, webhooks and outside captchas don’t work.'],
+        'stream_socket_client' => ['Emails can’t be sent through an SMTP server.', 'Messages from forms, invitations and password resets that go out that way don’t arrive.'],
+        'move_uploaded_file'   => ['Files can’t be uploaded.', 'That goes for the admin and for forms on the site.'],
     ];
 
     /** Functions nothing works without, when a host blocks them. */
@@ -114,7 +117,7 @@ final class Requirements
             }
         }
         foreach ($this->blockedFunctions() as $f => $why) {
-            $r[] = $this->item(self::WARN, "$f()", "blocked on this server (disable_functions in the PHP settings). $why");
+            $r[] = $this->item(self::WARN, "$f()", "blocked on this server (disable_functions in the PHP settings). " . implode(' ', $why));
         }
 
         $mem = $this->bytes($this->memoryLimit ?? (string) ini_get('memory_limit'));
@@ -128,7 +131,7 @@ final class Requirements
     /**
      * The FUNCTIONS this PHP doesn't have. The web server's PHP often blocks more than the command line's, so the
      * admin's answer (Site health) and `php lou check` can differ.
-     * @return array<string, string> function => what doesn't work without it (English)
+     * @return array<string, array{0: string, 1: string}> function => what goes wrong without it, short and in full (English)
      */
     public function blockedFunctions(): array
     {

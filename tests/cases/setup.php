@@ -261,7 +261,7 @@ test('requirements: PHP functions the host blocks are listed with what does not 
 test('site health: a PHP that blocks link() is explained, from the web server\'s own PHP', function () {
     [$admin] = admin_setup();
     $body = $admin->handle(admin_req('GET', 'site-health', [], ['headers' => ['accept' => 'text/html']]))->body;
-    check(!str_contains($body, 'This server blocks'), 'nothing to say here');
+    check(!str_contains($body, 'class="blocked"'), 'nothing to say here');
     // a PHP with the function really disabled
     $code = 'require ' . var_export(dirname(__DIR__, 2) . '/src/autoload.php', true) . '; echo json_encode(array_keys((new Lou\Setup\Requirements("/"))->blockedFunctions()));';
     $out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d disable_functions=link -r ' . escapeshellarg($code));

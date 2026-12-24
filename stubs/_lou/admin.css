@@ -1074,7 +1074,12 @@ td.is-unused{color:var(--warn);font-weight:600}
 .perm-feature:not(:has(input[value="origins"]:checked)) .perm-origins { display: none; }
 
 /* Dashboard → Site health (views/site-health.php) */
-.blocked{margin-bottom:1.2rem}.blocked>:last-child{margin-bottom:0}
+.blocked{display:flex;gap:.85rem;margin:0 0 1.2rem;padding:1.1rem 1.25rem;background:var(--warn-bg);border:1px solid #f79009;border-left-width:4px;border-radius:var(--radius)}
+.blocked>.ico{flex:none;width:1.6rem;height:1.6rem;color:var(--warn)}.blocked>div{flex:1;min-width:0}
+.blocked h2{margin:0 0 .7rem;padding:0;border:0;font-size:1.05rem;color:var(--warn)}
+.blocked ul{list-style:none;margin:0;padding:0;display:grid;gap:.8rem}.blocked p{margin:.15rem 0 0;max-width:75ch}
+.blocked code{padding:.05rem .35rem;border-radius:4px;background:var(--card);font-size:.88em;overflow-wrap:anywhere}
+.blocked .blocked-fix{margin-top:.9rem;padding-top:.8rem;border-top:1px solid color-mix(in srgb,var(--warn) 25%,transparent);max-width:none}
 .problems{list-style:none;margin:0 0 1.5rem;padding:0;display:grid;gap:.6rem}
 .problem{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:.8rem 1rem}
 .problem.is-new{border-left:3px solid var(--accent)}
