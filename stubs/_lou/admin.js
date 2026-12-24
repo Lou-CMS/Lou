@@ -411,13 +411,15 @@
   // small screens: the side menu opens from the top bar button
   var toggle = document.getElementById('menu-toggle');
   if (toggle) {
+    var closeMenu = function () { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); };
     toggle.addEventListener('click', function () {
       var open = body.classList.toggle('menu-open');
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && body.classList.contains('menu-open')) { body.classList.remove('menu-open'); toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); }
+      if (e.key === 'Escape' && body.classList.contains('menu-open')) { closeMenu(); toggle.focus(); }
     });
+    document.getElementById('menu-shade').addEventListener('click', closeMenu);
   }
 
   // wide screens: a section's flyout is position:fixed, so it starts level with its item

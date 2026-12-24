@@ -100,7 +100,7 @@ h1{font-size:1.45rem;font-weight:500;margin:0 0 1rem}h2{font-size:1.1rem;margin:
 .maint-state{margin-top:1rem}
 .topbar-mcp{white-space:nowrap}
 /* short labels are for phones, so the bar keeps room */
-.label-short,.side-account{display:none}
+.label-short,.side-account,.ed-count,.menu-shade,.topbar-maint .ico{display:none}
 .topbar-role{font-size:11px;padding:0 .4rem;border-radius:1rem;background:var(--side-hover);color:var(--side-ink)}
 /* the account: initial and name, with a small menu */
 .topbar-account{position:relative}
@@ -340,8 +340,10 @@ dialog::backdrop{background:var(--backdrop)}
   .topbar-toggle{display:flex;align-items:center}
   .hide-sm,.topbar-site{display:none!important}
   .topbar-status .count{display:block}
-  .sidebar{transform:translateX(-100%);transition:transform .2s;width:15rem}
+  .sidebar{transform:translateX(-100%);transition:transform .2s;width:15rem;z-index:17} /* above a form's save bar */
   body.menu-open .sidebar{transform:none;box-shadow:2px 0 12px rgba(0,0,0,.25)}
+  /* the page behind the open menu is dimmed, and a tap on it closes the menu */
+  body.menu-open{overflow:hidden}body.menu-open .menu-shade{display:block;position:fixed;inset:var(--top-h) 0 0;z-index:16;background:var(--backdrop)}
   /* the top bar shows the draft, maintenance and MCP as pills, and only the initial of the account */
   .topbar-name{display:none}
   .topbar-account>summary{padding:0 .35rem}
@@ -358,6 +360,14 @@ dialog::backdrop{background:var(--backdrop)}
   .widgets{grid-template-columns:1fr}
   .table{display:block;overflow-x:auto}
   .stack>*{min-width:0} .stack select{max-width:100%;min-width:0} /* a long option text must not widen the page */
+}
+
+/* phones: the draft, maintenance and MCP pills have to fit beside each other; maintenance is a red wrench */
+@media(max-width:30rem){
+  .topbar{gap:0}
+  .topbar-maint .switch,.topbar-maint .maint-label .label-short{display:none}
+  .topbar-maint .ico{display:block}.topbar-maint.is-on{padding:0 .5rem}
+  .topbar a.topbar-status{display:block;min-width:0;line-height:1.7rem;overflow:hidden;text-overflow:ellipsis}
 }
 
 /* settings */
@@ -566,6 +576,10 @@ ins{background:var(--ok-bg);color:var(--ins-ink);text-decoration:none;box-shadow
   .table.list:not(.media-list) td:empty{display:none}
   .table.list:not(.media-list) code{overflow-wrap:anywhere}
 }
+
+/* redirects: fixed columns, so a long page name in the select can't push the table out of its card */
+.redirect-edit{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}.redirect-edit select{flex:1 1 100%;min-width:0;width:100%}
+@media(min-width:40.01rem){.redirects{table-layout:fixed}.redirects th:nth-child(1){width:34%}.redirects th:nth-child(2){width:26%}.redirects code{overflow-wrap:anywhere}}
 
 /* redirects import preview */
 .import-options{display:flex;flex-wrap:wrap;gap:1rem 2.5rem;align-items:flex-end;margin:1.2rem 0;padding:.8rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -829,10 +843,12 @@ html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides u
   .editor{display:flex;flex-direction:column}
   .ed-bar{display:flex;flex-wrap:wrap;gap:.2rem .4rem;padding:.35rem .5rem}
   .ed-group{display:contents}.ed-bar::before{content:"";order:2;flex:1 0 100%}#page-switch{flex:1 1 0}
-  :is(#undo,#redo,.ed-bar .lang-switch,.ed-status){order:3}
+  :is(#undo,#redo,.ed-bar .lang-switch,#share-box){order:3}.ed-status{order:4}
   .ed-bar .btn{min-width:2.75rem;min-height:2.75rem;justify-content:center}
   #page-switch>summary{justify-content:flex-start}#page-name{max-width:100%}
   .ed-widths{display:none}
+  #share-box{position:static}.ed-share{top:6.35rem;left:.5rem;right:.5rem;width:auto;max-width:none} /* the button is too far left for a menu under it */
+  .ed-count:not([hidden]){display:inline-block;min-width:1.35rem;padding:0 .35rem;border-radius:1rem;background:var(--on-accent);color:var(--accent);font-size:12px;line-height:1.35rem;text-align:center}
   .ed-more{display:inline-flex!important}.ed-more[aria-expanded=true]{background:var(--btn-hover)}
   .ed-status{margin:0 .3rem 0 auto;font-size:12px;max-width:9rem}
   .ed-canvas,.ed-canvas.is-phone{flex:1;min-height:0;padding:0}.ed-canvas .preview,.ed-canvas.is-phone .preview{width:100%;height:100%;border-radius:0}
@@ -954,7 +970,7 @@ label.file-drop{display:flex;margin:0;font-weight:400;cursor:pointer}
 .media-check{position:absolute;top:.5rem;left:.5rem;width:1.15rem;height:1.15rem;margin:0;cursor:pointer;opacity:0;transition:opacity .12s}
 .media-card:hover .media-check,.media-check:focus-visible,.media-check:checked,.has-selection .media-check{opacity:1}
 @media(hover:none){.media-check{opacity:1}}
-.media-list .check{width:2.2rem}
+.media-list .col-check{width:2.2rem}
 .media-list td{vertical-align:middle}
 .media-list td.num,.media-list th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .media-list-thumb{width:3.2rem;padding-right:0!important}

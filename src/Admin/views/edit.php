@@ -51,7 +51,7 @@ $langLinks = (string) ob_get_clean();
           <p id="share-note" class="muted" role="status" aria-live="polite"></p>
         </div>
       </details>
-      <a class="btn<?= $changes > 0 ? ' btn-primary' : '' ?>" id="review" href="<?= $self ?>?r=review" title="<?= $t('Review and submit') ?>"><?= $review ?></a>
+      <a class="btn<?= $changes > 0 ? ' btn-primary' : '' ?>" id="review" href="<?= $self ?>?r=review" title="<?= $t('Review and submit') ?>"><span class="label-long"><?= $review ?></span><span class="label-short"><?= $t('Review') ?></span><span class="ed-count"<?= $changes > 0 ? '' : ' hidden' ?>><?= $changes ?></span></a>
       <button class="btn ed-more" type="button" id="panel-toggle" aria-expanded="false" aria-controls="ed-panel" aria-label="<?= $t('Page options') ?>" title="<?= $t('Page options') ?>"><?= $ico('M4 6h16M4 12h16M4 18h16') ?></button>
     </div>
   </header>

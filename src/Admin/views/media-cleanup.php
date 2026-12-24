@@ -22,13 +22,13 @@ $m = require __DIR__ . '/_media.php';
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <table class="table list media-list">
     <thead><tr>
-      <th class="check"><input type="checkbox" data-select-all checked aria-label="<?= $t('Select all') ?>"></th>
+      <th class="col-check"><input type="checkbox" data-select-all checked aria-label="<?= $t('Select all') ?>"></th>
       <th colspan="2"><?= $t('File') ?></th><th class="hide-sm"><?= $t('Type') ?></th><th class="num"><?= $t('Size') ?></th><th class="hide-sm"><?= $t('Added') ?></th>
     </tr></thead>
     <tbody>
     <?php foreach ($items as $i): ?>
       <tr>
-        <td class="check"><input type="checkbox" name="src[]" value="<?= $e($i['src']) ?>" checked aria-label="<?= $t('Delete {name}', ['name' => $i['name']]) ?>"></td>
+        <td class="col-check"><input type="checkbox" name="src[]" value="<?= $e($i['src']) ?>" checked aria-label="<?= $t('Delete {name}', ['name' => $i['name']]) ?>"></td>
         <td class="media-list-thumb"><?= $m['thumb']($i, $self) ?></td>
         <td><a class="row-title" href="<?= $self ?>?r=media-item&amp;src=<?= $e(rawurlencode($i['src'])) ?>"><?= $e($i['name']) ?></a><?php if ($i['folder'] !== ''): ?> <span class="chip"><?= $e($i['folder']) ?></span><?php endif ?></td>
         <td class="hide-sm"><?= $e($m['type']($i)) ?></td>
