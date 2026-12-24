@@ -26,7 +26,7 @@ asort($targets);
 <?php endif ?>
 <p class="lead muted"><?= $t('Created automatically when pages are renamed, moved or deleted. Removed pages point to the home page until you choose a better target.') ?></p>
 <?php if (!$entries): ?><div class="empty"><p><strong><?= $t('No redirects yet.') ?></strong></p><p class="muted"><?= $t('A redirect sends visitors from an old address to a page that exists now. Add one below, or import a list from a spreadsheet.') ?></p></div><?php else: ?>
-<table class="table list">
+<table class="table list redirects">
   <thead><tr><th><?= $t('From') ?></th><th><?= $t('To') ?></th><th><?= $t('Change') ?></th></tr></thead>
   <tbody>
   <?php foreach ($entries as $r): $current = is_array($r['to'] ?? null) ? $r['to']['page'] . '|' . $r['to']['lang'] : ''; ?>
@@ -39,7 +39,7 @@ asort($targets);
         if (!in_array((int) ($r['status'] ?? 301), [301, 410], true)) { echo ' <span class="badge badge-muted">' . (int) $r['status'] . '</span>'; }
       ?></td>
       <td>
-        <form method="post" action="<?= $self ?>?r=redirect" class="inline">
+        <form method="post" action="<?= $self ?>?r=redirect" class="redirect-edit">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
           <input type="hidden" name="from" value="<?= $e($r['from']) ?>">
           <select name="target" aria-label="<?= $t('New target for {from}', ['from' => $r['from']]) ?>"><?php foreach ($targets as $k => $label): ?><option value="<?= $e($k) ?>"<?= $k === $current ? ' selected' : '' ?>><?= $e($label) ?></option><?php endforeach ?></select>

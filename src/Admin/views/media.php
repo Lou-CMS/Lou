@@ -139,19 +139,19 @@ $canSelect = $folder !== ':theme';
       <?php if ($view === 'list'): ?>
       <table class="table list media-list">
         <thead><tr>
-          <th class="check"><?php if ($canSelect): ?><input type="checkbox" data-select-all aria-label="<?= $t('Select all') ?>"><?php endif ?></th>
-          <th colspan="2"><?= $t('File') ?></th><th class="hide-sm"><?= $t('Type') ?></th><th class="num"><?= $t('Size') ?></th><th class="hide-sm"><?= $t('Added') ?></th><th><?= $t('Used') ?></th>
+          <th class="col-check"><?php if ($canSelect): ?><input type="checkbox" data-select-all aria-label="<?= $t('Select all') ?>"><?php endif ?></th>
+          <th colspan="2"><?= $t('File') ?></th><th class="hide-sm"><?= $t('Type') ?></th><th class="num"><?= $t('Size') ?></th><th class="hide-sm"><?= $t('Added') ?></th><th class="num"><?= $t('Usages') ?></th>
         </tr></thead>
         <tbody>
         <?php foreach ($items as $i): ?>
           <tr>
-            <td class="check"><?php if (!$i['theme']): ?><input type="checkbox" name="src[]" value="<?= $e($i['src']) ?>" aria-label="<?= $t('Select {name}', ['name' => $i['name']]) ?>"><?php endif ?></td>
+            <td class="col-check"><?php if (!$i['theme']): ?><input type="checkbox" name="src[]" value="<?= $e($i['src']) ?>" aria-label="<?= $t('Select {name}', ['name' => $i['name']]) ?>"><?php endif ?></td>
             <td class="media-list-thumb"><a href="<?= $itemLink($i['src']) ?>" tabindex="-1" aria-hidden="true"><?= $m['thumb']($i, $self) ?></a></td>
             <td><a class="row-title" href="<?= $itemLink($i['src']) ?>"><?= $e($i['name']) ?></a><?php if ($i['folder'] !== '' && $folder !== $i['folder']): ?> <span class="chip"><?= $e($i['folder']) ?></span><?php endif ?></td>
             <td class="hide-sm"><?= $e($m['type']($i)) ?> <span class="muted">· <?= $e(strtoupper($i['ext'])) ?><?= $i['width'] ? ' · ' . (int) $i['width'] . '×' . (int) $i['height'] : '' ?></span></td>
             <td class="num"><?= $e($m['size']($i['size'])) ?></td>
             <td class="hide-sm"><?= $time($i['added'], true) ?></td>
-            <td><?= $m['uses']($i['uses']) ?></td>
+            <td class="num<?= $i['uses'] === 0 ? ' is-unused' : '' ?>"><?= (int) $i['uses'] ?></td>
           </tr>
         <?php endforeach ?>
         </tbody>

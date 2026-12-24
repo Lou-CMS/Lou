@@ -684,7 +684,7 @@ test('admin: the page editor has a top bar over the page and a sidebar with two 
     check($r['changes'] === 1, 'a save says how many changes wait in the draft');
     $edit = $get();
     contains($edit, 'data-state="saved">Saved in your draft<');
-    contains($edit, 'title="Review and submit">Review 1 change</a>');
+    contains($edit, 'title="Review and submit"><span class="label-long">Review 1 change</span><span class="label-short">Review</span><span class="ed-count">1</span></a>');
 });
 
 test('admin: "Undo changes to this" knows what a text was before the draft', function () {

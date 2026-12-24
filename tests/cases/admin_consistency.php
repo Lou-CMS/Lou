@@ -130,3 +130,37 @@ test('Review and Forms call things by their names, not their ids', function () {
     check($problem([['action' => 'subscribe', 'ok' => false]]) === 'Not added to the newsletter', 'only the newsletter');
     check($problem([['action' => 'email', 'ok' => false], ['action' => 'webhook', 'ok' => false]]) === 'Not everything was sent', 'several');
 });
+
+test('admin on phones: the side menu has a shade that closes it, and lies above the save bar of a form', function () {
+    [$admin] = admin_setup();
+    $page = $admin->handle(admin_req('GET', 'pages', [], ['headers' => ['accept' => 'text/html']]))->body;
+    contains($page, '<div class="menu-shade" id="menu-shade"></div>');
+    $js = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.js');
+    contains($js, "document.getElementById('menu-shade').addEventListener('click', closeMenu)");
+    $css = (string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.css');
+    check(preg_match('/\.save-bar\{[^}]*z-index:(\d+)/', $css, $bar) === 1, 'save bar');
+    check(preg_match('/body\.menu-open \.menu-shade\{[^}]*z-index:(\d+)/', $css, $shade) === 1, 'shade');
+    check(preg_match_all('/\.sidebar\{[^}]*z-index:(\d+)/', $css, $menu) >= 1, 'side menu');
+    check((int) $bar[1] < (int) $shade[1] && (int) $shade[1] < max(array_map('intval', $menu[1])), "save bar $bar[1] < shade $shade[1] < menu");
+});
+
+test('admin on phones: the maintenance pill is an icon that still says what it means', function () {
+    [$admin, , $app] = admin_setup();
+    (new Lou\Build\Maintenance($app))->turnOn('anna', null);
+    $page = $admin->handle(admin_req('GET', 'pages', [], ['headers' => ['accept' => 'text/html']]))->body;
+    check(preg_match('#<a class="topbar-maint is-on"[^>]* title="The site is down for visitors[^>]*>.*?<span class="label-short">Maintenance</span><svg class="ico"#', $page) === 1, 'title, short label and icon');
+});
+
+test('tables: a checkbox cell is not laid out like a checkbox label', function () {
+    foreach (glob(dirname(__DIR__, 2) . '/{src/Admin,plugins/*}/views/*.php', GLOB_BRACE) as $f) {
+        check(preg_match('/<t[hd] class="(?:[^"]* )?check[ "]/', (string) file_get_contents($f)) === 0, basename($f) . ': use col-check');
+    }
+});
+
+test('redirects: the form in the table wraps inside its column', function () {
+    [$admin] = admin_setup();
+    $admin->handle(admin_req('POST', 'redirect', ['from' => '/old/', 'action' => '410']));
+    $page = $admin->handle(admin_req('GET', 'redirects', [], ['headers' => ['accept' => 'text/html']]))->body;
+    contains($page, '<table class="table list redirects">');
+    contains($page, 'class="redirect-edit"');
+});

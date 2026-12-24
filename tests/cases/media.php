@@ -64,6 +64,9 @@ test('media: uploads go to the draft, images re-encoded, other files kept, scrip
     contains($page, 'price-list-');
     contains($page, 'team-photo-');
     contains($page, 'Unused');
+    $list = $admin->handle(admin_req('GET', 'media', [], $html + ['query' => ['view' => 'list']]))->body;
+    contains($list, '<th class="num">Usages</th>', 'the list has the number only');
+    contains($list, '<td class="num is-unused">0</td>');
     contains($page, 'Theme images', 'the theme\'s images are listed separately');
     $pdfs = $admin->handle(admin_req('GET', 'media', [], $html + ['query' => ['type' => 'pdf']]))->body;
     check(str_contains($pdfs, 'price-list-') && !str_contains($pdfs, 'team-photo-'), 'filter by type');
@@ -115,6 +118,7 @@ test('media: usage is counted, replacing keeps the address and updates image siz
     $html = ['headers' => ['accept' => 'text/html']];
     $item = $admin->handle(admin_req('GET', 'media-item', [], $html + ['query' => ['src' => $src]]))->body;
     contains($item, 'Used in 1 place');
+    contains($admin->handle(admin_req('GET', 'media', [], $html + ['query' => ['view' => 'list']]))->body, '<td class="num">1</td>');
     contains($item, '?r=edit&amp;page=home&amp;lang=en', 'links to the page that uses it');
 
     $r = $admin->handle(admin_req('POST', 'media-replace', ['src' => $src], [], ['file' => ['name' => 'new.jpg', 'tmp_name' => media_png(300, 300), 'error' => UPLOAD_ERR_OK]]));

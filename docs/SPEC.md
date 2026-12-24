@@ -1478,7 +1478,7 @@ with the key's name.
   isn't offered in a list where anything else changed, because items may
   have moved. A link in the bar saves the open text first, and following a
   link on the page opens that page's own editor. On phones the bar is two
-  short rows, ☰ opens the sidebar over the page, and rich text slides up
+  or three short rows (Share is in the second one, under ☰), ☰ opens the sidebar over the page, and rich text slides up
   from the bottom.
 - **Rich text editor** (`rich.js`, `window.LouRich`): one editor for the
   page editor's sidebar and the entry and page fields forms, so both have
@@ -2010,7 +2010,7 @@ There's a **single-file backup and restore** of everything that makes up the sit
 ### 8.3 Maintenance mode
 
 Admins can take the site down for visitors for a while (Settings →
-Maintenance mode; the top bar shows a red switch while it is on; `php lou maintenance on|off` on the
+Maintenance mode; the top bar shows a red switch while it is on (on phones only a red icon); `php lou maintenance on|off` on the
 command line). Options: how long (until turned off, or 30 minutes to a day;
 with a time set it ends by itself) and a message per language. State lives
 in `var/maintenance.json`, a server setting that site files and assistants
