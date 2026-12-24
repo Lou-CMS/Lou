@@ -43,13 +43,13 @@ $kb = static fn (int $bytes): string => $bytes >= 1048576 ? number_format($bytes
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <table class="table list">
     <thead><tr>
-      <th class="check"><input type="checkbox" data-select-all checked aria-label="<?= $t('Select all') ?>"></th>
+      <th class="col-check"><input type="checkbox" data-select-all checked aria-label="<?= $t('Select all') ?>"></th>
       <th><?= $t('Created') ?></th><th><?= $t('File') ?></th><th class="num"><?= $t('Size') ?></th><th><span class="sr"><?= $t('Actions') ?></span></th>
     </tr></thead>
     <tbody>
     <?php foreach ($items as $i): ?>
       <tr>
-        <td class="check"><input type="checkbox" name="file[]" value="<?= $e($i['file']) ?>" checked aria-label="<?= $t('Delete {name}', ['name' => $i['file']]) ?>"></td>
+        <td class="col-check"><input type="checkbox" name="file[]" value="<?= $e($i['file']) ?>" checked aria-label="<?= $t('Delete {name}', ['name' => $i['file']]) ?>"></td>
         <td><?= $time($i['created']) ?></td>
         <td><code><?= $e($i['file']) ?></code><?php if (str_starts_with($i['file'], 'before-restore-')): ?> <span class="badge badge-muted"><?= $t('before a restore') ?></span><?php endif ?></td>
         <td class="num"><?= $e($kb($i['size'])) ?></td>

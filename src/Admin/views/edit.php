@@ -51,7 +51,7 @@ $langLinks = (string) ob_get_clean();
           <p id="share-note" class="muted" role="status" aria-live="polite"></p>
         </div>
       </details>
-      <a class="btn<?= $changes > 0 ? ' btn-primary' : '' ?>" id="review" href="<?= $self ?>?r=review" title="<?= $t('Review and submit') ?>"><?= $review ?></a>
+      <a class="btn<?= $changes > 0 ? ' btn-primary' : '' ?>" id="review" href="<?= $self ?>?r=review" title="<?= $t('Review and submit') ?>"><span class="label-long"><?= $review ?></span><span class="label-short"><?= $t('Review') ?></span><span class="ed-count"<?= $changes > 0 ? '' : ' hidden' ?>><?= $changes ?></span></a>
       <button class="btn ed-more" type="button" id="panel-toggle" aria-expanded="false" aria-controls="ed-panel" aria-label="<?= $t('Page options') ?>" title="<?= $t('Page options') ?>"><?= $ico('M4 6h16M4 12h16M4 18h16') ?></button>
     </div>
   </header>
@@ -74,12 +74,14 @@ $langLinks = (string) ob_get_clean();
       </div>
       <button class="btn ed-original" type="button" id="text-original" hidden><?= $ico('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') ?> <?= $t('Undo changes to this') ?></button>
     </section>
-    <div class="ed-empty" id="nothing-selected"><h2><?= $t('Nothing selected') ?></h2><p class="muted"><?= $t('Click a text or an image on the page, or pick one here.') ?></p></div>
+    <div class="ed-empty" id="nothing-selected"><h2><?= $t('Nothing selected') ?></h2><p class="muted for-touch"><?= $t('Tap a text or an image on the page, or pick one here.') ?></p><p class="muted for-mouse"><?= $t('Click a text or an image on the page, or pick one here.') ?></p></div>
     <div class="ed-fields" id="field-list"></div>
     <details class="fold fold-panel"><summary><h2><?= $t('How to edit') ?></h2></summary>
-    <p class="muted"><?= $t('Point at a text or an image on the page and click it. A text is saved when you click outside it; an image can be replaced or described.') ?></p>
+    <p class="muted for-touch"><?= $t('Tap a text or an image on the page. A text is saved when you tap outside it; an image can be replaced or described.') ?></p>
+    <p class="muted for-mouse"><?= $t('Point at a text or an image on the page and click it. A text is saved when you click outside it; an image can be replaced or described.') ?></p>
     <p class="muted"><?= $t('Texts and images with a purple outline, such as the logo or the footer, are shared by every page: a change there shows up on all pages. The menu is edited on the {!menu} page.', ['menu' => '<a href="' . $self . '?r=site-menu&amp;lang=' . $e($page->lang) . '">' . $t('Menu') . '</a>']) ?></p>
-    <p class="muted"><?= $t('Repeating parts (cards, columns, gallery images…) and paragraphs in longer texts show a small toolbar when you point at them: duplicate, move or delete. Duplicate an image, then click the copy to upload a new file.') ?></p>
+    <p class="muted for-touch"><?= $t('Repeating parts (cards, columns, gallery images…) and paragraphs in longer texts show a small toolbar when you tap them: duplicate, move or delete. Duplicate an image, then tap the copy to upload a new file.') ?></p>
+    <p class="muted for-mouse"><?= $t('Repeating parts (cards, columns, gallery images…) and paragraphs in longer texts show a small toolbar when you point at them: duplicate, move or delete. Duplicate an image, then click the copy to upload a new file.') ?></p>
     <details class="muted">
       <summary><?= $t('Undo, autosave and keyboard shortcuts') ?></summary>
       <p><?= $t('Every change is saved to your draft right away. Undo and Redo step through your changes on this page (Ctrl+Z, Ctrl+Shift+Z), even after a reload.') ?></p>

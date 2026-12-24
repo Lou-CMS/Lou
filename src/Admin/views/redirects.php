@@ -26,27 +26,30 @@ asort($targets);
 <?php endif ?>
 <p class="lead muted"><?= $t('Created automatically when pages are renamed, moved or deleted. Removed pages point to the home page until you choose a better target.') ?></p>
 <?php if (!$entries): ?><div class="empty"><p><strong><?= $t('No redirects yet.') ?></strong></p><p class="muted"><?= $t('A redirect sends visitors from an old address to a page that exists now. Add one below, or import a list from a spreadsheet.') ?></p></div><?php else: ?>
-<table class="table list">
-  <thead><tr><th><?= $t('From') ?></th><th><?= $t('To') ?></th><th><?= $t('Change') ?></th></tr></thead>
+<table class="table page-list redirects">
+  <thead><tr><th><?= $t('From') ?></th><th><?= $t('To') ?></th><th><span class="visually-hidden"><?= $t('Actions') ?></span></th></tr></thead>
   <tbody>
   <?php foreach ($entries as $r): $current = is_array($r['to'] ?? null) ? $r['to']['page'] . '|' . $r['to']['lang'] : ''; ?>
     <tr>
-      <td><code><?= $e($r['from']) ?></code><?php if (($r['auto'] ?? '') === 'gone'): ?> <span class="badge badge-warn"><?= $t('page removed') ?></span><?php endif ?></td>
-      <td><?php
+      <td class="page-name"><code><?= $e($r['from']) ?></code><?php if (($r['auto'] ?? '') === 'gone'): ?> <span class="badge badge-warn"><?= $t('page removed') ?></span><?php endif ?></td>
+      <td class="redirect-to"><?php
         if ((int) ($r['status'] ?? 301) === 410) { echo '410 Gone'; }
         elseif (is_array($r['to'] ?? null)) { echo $e($targets[$r['to']['page'] . '|' . $r['to']['lang']] ?? $r['to']['page']); }
         else { echo $e($r['to'] ?? ''); }
         if (!in_array((int) ($r['status'] ?? 301), [301, 410], true)) { echo ' <span class="badge badge-muted">' . (int) $r['status'] . '</span>'; }
       ?></td>
-      <td>
-        <form method="post" action="<?= $self ?>?r=redirect" class="inline">
-          <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-          <input type="hidden" name="from" value="<?= $e($r['from']) ?>">
-          <select name="target" aria-label="<?= $t('New target for {from}', ['from' => $r['from']]) ?>"><?php foreach ($targets as $k => $label): ?><option value="<?= $e($k) ?>"<?= $k === $current ? ' selected' : '' ?>><?= $e($label) ?></option><?php endforeach ?></select>
-          <button class="btn" name="action" value="page" type="submit"><?= $t('Point here') ?></button>
-          <button class="btn" name="action" value="410" type="submit">410 Gone</button>
-          <button class="btn btn-link link-danger" name="action" value="delete" type="submit" data-confirm="<?= $t('Delete the redirect from {from}? Visitors to that address will get the not found page.', ['from' => $r['from']]) ?>"><?= $t('Delete') ?></button>
-        </form>
+      <td class="page-acts">
+        <details class="more" data-popup>
+          <summary class="btn btn-quiet" aria-label="<?= $t('Change the redirect from {from}', ['from' => $r['from']]) ?>"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></summary>
+          <form method="post" action="<?= $self ?>?r=redirect" class="more-menu redirect-menu">
+            <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+            <input type="hidden" name="from" value="<?= $e($r['from']) ?>">
+            <label><?= $t('To page') ?> <select name="target"><?php foreach ($targets as $k => $label): ?><option value="<?= $e($k) ?>"<?= $k === $current ? ' selected' : '' ?>><?= $e($label) ?></option><?php endforeach ?></select></label>
+            <button class="btn btn-primary" name="action" value="page" type="submit"><?= $t('Point here') ?></button>
+            <button name="action" value="410" type="submit"><?= $t('Say the page is gone (410)') ?></button>
+            <button class="is-danger" name="action" value="delete" type="submit" data-confirm="<?= $t('Delete the redirect from {from}? Visitors to that address will get the not found page.', ['from' => $r['from']]) ?>"><?= $t('Delete…') ?></button>
+          </form>
+        </details>
       </td>
     </tr>
   <?php endforeach ?>

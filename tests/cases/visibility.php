@@ -192,7 +192,8 @@ test('visibility: the admin hides and shows entries with one click through the d
     check(!isset(Fs::readJson("$app->root/site/content/entries/news/anniversary/shared.json")['visibility']), 'not to the live site');
 
     $list = $admin->handle(admin_req('GET', 'entries', [], ['query' => ['collection' => 'news'], 'headers' => ['accept' => 'text/html']]))->body;
-    contains($list, 'Hidden (1)');
+    contains($list, 'Hidden <span class="muted">1</span></a>');
+    check(!str_contains($list, 'Only with the link <span'), 'no tab for a state without entries');
     contains($list, 'Show on the site');
     $tab = $admin->handle(admin_req('GET', 'entries', [], ['query' => ['collection' => 'news', 'tab' => 'hidden'], 'headers' => ['accept' => 'text/html']]))->body;
     check(str_contains($tab, 'Tíz év') && !str_contains($tab, 'Új irodánk'), 'the Hidden tab lists only hidden entries');

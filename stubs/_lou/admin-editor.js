@@ -40,7 +40,9 @@
     if (typeof n !== 'number') return;
     changes = n;
     var review = document.getElementById('review');
-    review.textContent = !n ? t('Review') : n === 1 ? t('Review {n} change', { n: n }) : t('Review {n} changes', { n: n });
+    review.querySelector('.label-long').textContent = !n ? t('Review') : n === 1 ? t('Review {n} change', { n: n }) : t('Review {n} changes', { n: n });
+    review.querySelector('.ed-count').textContent = String(n);
+    review.querySelector('.ed-count').hidden = !n;
     review.classList.toggle('btn-primary', n > 0);
   }
 

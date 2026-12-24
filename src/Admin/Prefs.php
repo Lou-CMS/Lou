@@ -139,4 +139,25 @@ final class Prefs
         }
         return '<time' . $attrs . '>' . Html::escape($utc->format($pattern)) . ($dateOnly ? '' : ' UTC') . '</time>';
     }
+
+    /**
+     * A date (or date and time) that somebody typed into a field, such as a news item's date. It means the same day
+     * everywhere, so no time zone is applied, and it never reads "today": "18 December", "18 December 2025".
+     */
+    public function fieldDate(string $value, I18n $t, ?int $now = null): string
+    {
+        if (!preg_match('/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/', $value, $m) || !($d = date_create_immutable($m[1] . ' ' . ($m[2] ?? '00:00') . ' UTC'))) {
+            return Html::escape($value);
+        }
+        [$date, $time] = $this->patterns($t->lang);
+        $full = $d->format(isset($m[2]) ? "$date $time" : $date);
+        $vars = ['day' => $d->format('j'), 'month' => (self::MONTHS[$t->lang] ?? self::MONTHS['en'])[(int) $d->format('n') - 1], 'year' => $d->format('Y'), 'time' => $d->format($time)];
+        $text = match (true) {
+            $this->dateFormat !== ''                             => $full,
+            $d->format('Y') !== gmdate('Y', $now ?? time())      => $t->plain('{day} {month} {year}', $vars),
+            isset($m[2])                                         => $t->plain('{day} {month} at {time}', $vars),
+            default                                              => $t->plain('{day} {month}', $vars),
+        };
+        return '<time datetime="' . $m[1] . (isset($m[2]) ? 'T' . $m[2] : '') . '" data-fixed title="' . Html::escape($full) . '">' . Html::escape($text) . '</time>';
+    }
 }
