@@ -63,8 +63,13 @@ final class Builder
     private function run(string $mode, ?string $outDir, string $urlPrefix, string $inject): array
     {
         $state = $this->begin($mode, $outDir, $urlPrefix, $inject);
-        $this->step($state, INF);
-        return $this->end($state);
+        try {
+            $this->step($state, INF);
+            return $this->end($state);
+        } catch (\Throwable $e) {
+            $this->abandon($state);   // on a full disk, half a build would hold the space everything else needs
+            throw $e;
+        }
     }
 
     /**

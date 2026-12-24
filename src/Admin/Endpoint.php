@@ -9,10 +9,17 @@ use Lou\Build\ErrorPages;
 use Lou\Db\Database;
 use Lou\Http\Request;
 use Lou\Http\Response;
+use Lou\Problems\DiskFull;
 
 /** Entry point used by public/<endpoint_dir>/admin.php (and by oauth.php for an assistant's sign-in). */
 final class Endpoint
 {
+    /** Title and text of diskFull(), by admin language (I18n::LANGUAGES). */
+    private const DISK_FULL = [
+        'en' => ['The server’s disk is full', 'The admin can’t open until there is some free space. Free up space on the server, or ask your hosting company for more, then reload this page. Visitors can still see the site.'],
+        'hu' => ['Megtelt a szerver tárhelye', 'Az admin addig nem nyílik meg, amíg nincs egy kis szabad hely. Szabadíts fel helyet a szerveren, vagy kérj többet a tárhelyszolgáltatódtól, majd töltsd újra ezt az oldalt. A látogatók továbbra is látják az oldalt.'],
+    ];
+
     /** @param bool $oauthFlow true when oauth.php shows the sign-in and consent screens (see AdminApp) */
     public static function run(string $root, bool $oauthFlow = false): void
     {
@@ -35,10 +42,32 @@ final class Endpoint
             self::after($app, $root);
         } catch (\Throwable $e) {
             (new \Lou\Problems\ProblemLog($root))->exception('admin', $e);
+            if ($app !== null && !$oauthFlow && DiskFull::is($e, $root) && ($page = self::diskFull($app, Request::fromGlobals())) !== null) {
+                $page->send();
+                return;
+            }
             // the site's 500 page (details go to the problem log, Dashboard → Site health)
             ($app !== null ? ErrorPages::response($app, 500)
                 : Response::html(500, '<!doctype html><title>Error</title><p>Something went wrong. Please try again in a few minutes.</p>'))->send();
         }
+    }
+
+    /**
+     * What the admin shows while the server's disk is full, or null when the request isn't at the admin's own address
+     * (a secret one, or one on its own host), so other visitors only get the site's 500 page.
+     */
+    public static function diskFull(App $app, Request $req): ?Response
+    {
+        if ($req->path !== $app->adminPath() || !(new AdminAccess($app))->onAdminHost($req)) {
+            return null;
+        }
+        $langs = array_keys(self::DISK_FULL);
+        $want = (string) ($app->config['admin_language'] ?? '') ?: (I18n::negotiate($req->header('accept-language')) ?? 'en');
+        $lang = $langs[(int) array_search($want, $langs, true)];   // English for one that isn't there
+        [$title, $text] = self::DISK_FULL[$lang];
+        return $req->wantsJson() ? Response::json(500, ['ok' => false, 'message' => $title])
+            : Response::html(500, ErrorPages::plain($lang, 500, ['title' => $title, 'text' => $text, 'home' => ErrorPages::DEFAULTS[$lang]['home']],
+                '/', (string) $app->config['name'], ErrorPages::css($app)));
     }
 
     /**

@@ -97,13 +97,18 @@ final class Workspace implements ChangeSource
         }
         Fs::removeDir($this->dir);
         // hard links where possible: a draft only costs disk space for the files it changes
-        Fs::copyDir($this->upstreamDir(), $this->baseDir(), true);
-        Fs::copyDir($this->upstreamDir(), $this->siteDir(), true);
         $meta = ['owner' => $this->owner, 'created' => gmdate('c'), 'updated' => gmdate('c'), 'rev' => 0];
         if ($this->kind === 'staging') {
             $meta['submissions'] = [];
         }
-        $this->saveMeta($meta);
+        try {
+            Fs::copyDir($this->upstreamDir(), $this->baseDir(), true);
+            Fs::copyDir($this->upstreamDir(), $this->siteDir(), true);
+            $this->saveMeta($meta);
+        } catch (\Throwable $e) {
+            Fs::removeDir($this->dir);   // half a copy is no use, and on a full disk it holds the space the database needs
+            throw $e;
+        }
         return $meta;
     }
 

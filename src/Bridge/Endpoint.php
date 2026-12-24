@@ -8,6 +8,7 @@ use Lou\App;
 use Lou\Db\Database;
 use Lou\Http\Request;
 use Lou\Http\Response;
+use Lou\Problems\DiskFull;
 
 /** Entry point used by public/<endpoint_dir>/mcp.php. */
 final class Endpoint
@@ -21,7 +22,7 @@ final class Endpoint
             \Lou\Admin\Endpoint::after($app, $root);
         } catch (\Throwable $e) {
             (new \Lou\Problems\ProblemLog($root))->exception('mcp', $e);
-            Response::json(500, ['error' => 'Server error, the site owner can find the details on the admin\'s Site health page'])->send();
+            Response::json(500, ['error' => DiskFull::is($e, $root) ? DiskFull::MESSAGE : 'Server error, the site owner can find the details on the admin\'s Site health page'])->send();
         }
     }
 }

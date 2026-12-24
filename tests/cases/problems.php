@@ -279,3 +279,18 @@ test('problems: a rate limit is one entry per assistant, whatever tools hit it, 
     check(count($log->groups()) === 1 && $log->groups()[0]['count'] === 5, 'a new hit lands on the folded entry');
     check($log->delete($groups[0]['id']) && $log->groups() === [], 'the folded entry can be deleted');
 });
+
+test('problems: when var/logs can\'t be written, the problem goes to PHP\'s error log, redacted', function () {
+    $root = install();
+    Fs::write("$root/var/logs", 'a file where the folder should be');
+    $log = "$root/php.log";
+    $old = ini_set('error_log', $log);
+    try {
+        (new ProblemLog($root))->exception('mcp', new \RuntimeException("disk I/O error in $root/var/lou.sqlite"));
+    } finally {
+        ini_set('error_log', (string) $old);
+    }
+    $text = (string) @file_get_contents($log);
+    check(str_contains($text, 'Lou mcp php-error') && str_contains($text, 'disk I/O error'), "logged by PHP: $text");
+    check(!str_contains($text, $root), 'without the server folder');
+});

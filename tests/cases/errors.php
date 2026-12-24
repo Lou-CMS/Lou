@@ -11,6 +11,7 @@ use Lou\Build\Builder;
 use Lou\Build\ErrorPages;
 use Lou\Db\Database;
 use Lou\Http\Request;
+use Lou\Problems\DiskFull;
 use Lou\Support\Fs;
 
 /** Turn on a secret admin address and return a logged-in admin for it. */
@@ -249,4 +250,31 @@ test('admin url: new installs get one at random; cli prints, changes and turns i
     check($code !== 0, 'invalid refused');
     exec("$lou admin-url --off --root=" . escapeshellarg($root) . ' 2>&1', $out, $code);
     check($code === 0 && end($out) === 'https://example.com/_lou/admin.php', implode("\n", $out));
+});
+
+test('full disk: it is recognised, and the admin says so at its own address only', function () {
+    $root = install();
+    check(DiskFull::is(new \PDOException('SQLSTATE[HY000]: General error: 13 database or disk is full'), $root), 'SQLite says so');
+    check(DiskFull::is(new \Lou\LouException('Cannot copy x' . Fs::reason('copy(): Write of 9 bytes failed with errno=28 No space left on device')), $root), 'Lou\'s own errors');
+    Fs::ensureDir("$root/var");
+    $before = scandir("$root/var");
+    check(!DiskFull::is(new \PDOException('SQLSTATE[HY000]: General error: 10 disk I/O error'), $root), 'another problem, while there is space');
+    check(scandir("$root/var") === $before, 'the check leaves no file');
+    if (file_exists('/dev/full')) {
+        symlink('/dev/full', "$root/var/full");
+        check(DiskFull::noSpace("$root/var/full"), 'a write that runs out of space');
+    }
+
+    $slug = 'k3jx9q2mzt7v4pw8ra1c';
+    [, , $app] = secret_admin($slug);
+    $page = \Lou\Admin\Endpoint::diskFull($app, path_req('GET', $app->adminPath()));
+    check($page !== null && $page->status === 500, 'a page at the secret address');
+    contains($page->body, 'disk is full', 'that says why');
+    foreach (array_keys(\Lou\Admin\I18n::LANGUAGES) as $l) {
+        $req = new Request('GET', [], [], ['host' => 'example.com', 'accept' => 'text/html', 'accept-language' => $l], path: $app->adminPath());
+        contains(\Lou\Admin\Endpoint::diskFull($app, $req)->body, "<html lang=\"$l\">", "in $l");
+    }
+    check(!str_contains($page->body, $slug), 'without the address');
+    contains(\Lou\Admin\Endpoint::diskFull($app, path_req('POST', $app->adminPath(), accept: 'application/json'))->body, '"ok":false', 'JSON for the editor');
+    check(\Lou\Admin\Endpoint::diskFull($app, path_req('GET', $app->endpoint('admin.php'))) === null, 'nothing at admin.php when the address is secret');
 });

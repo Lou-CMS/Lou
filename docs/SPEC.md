@@ -2182,7 +2182,12 @@ only, with a badge for problems nobody has marked as seen).
   no admin page reads the groups) and `var/logs/error.log` (one plain line
   per problem; at 1 MB it moves to `error.log.1`, five files are kept).
   Writes hold `var/logs/problems.lock`. The same problem is written once per
-  PHP process, and logging never throws. `var/logs/` is never backed up.
+  PHP process, and logging never throws: when the files can't be written (a
+  full disk), the problem goes to PHP's own error log instead. `var/logs/` is
+  never backed up.
+- **Full disk** (`Lou\Problems\DiskFull`). SQLite can't open the database then,
+  so the admin and MCP can't work. Their last catch checks for it and says so;
+  the admin does that only at its own address, other visitors get the 500 page.
 - **Redaction** (`Lou\Problems\Redact`), before anything is written:
   install paths become relative and other absolute paths lose their
   folders; email and IP addresses, `lou_…` tokens, Bearer tokens,

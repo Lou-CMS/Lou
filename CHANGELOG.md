@@ -7,6 +7,14 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### Fixed
 
+- While the server's disk is full, the admin and MCP say so instead of showing a plain server error.
+- When a file can't be copied or written, the error says why, for example that the server's disk is full.
+- A copy that fails halfway on a full disk no longer leaves the first part of the file behind, where it could be taken
+  for the whole picture.
+- A draft, a submit to Review or a preview that fails on a full disk gives back the space it had used. Before, half
+  a copy of the site stayed behind, which could leave no room for the database and take the admin and MCP down.
+- When Lou can't write its own problem log, the problem goes to PHP's error log, so there is still something to go by
+  while the admin is down.
 - The admin on phones: the page editor's Share menu fits the screen, the bar has room for the page's name (Share sits
   beside undo and redo, "Review" shows the number of changes), and the top bar no longer pushes the account menu off
   the screen during maintenance (the maintenance pill is an icon there). The side menu dims the page behind it, closes
