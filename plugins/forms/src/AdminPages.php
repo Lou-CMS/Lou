@@ -23,7 +23,7 @@ final class AdminPages
         $rows = $this->a->db->run("SELECT id, form, lang, status, results, created_at, data, read_at FROM submissions $where ORDER BY id DESC LIMIT 200", $params)->fetchAll();
         $forms = $this->a->db->run('SELECT form, COUNT(*) AS n, SUM(read_at IS NULL) AS unread FROM submissions GROUP BY form ORDER BY form')->fetchAll();
         [$unreadWhere, $unreadParams] = $this->submissionFilter($form, true);
-        return $this->a->page($this->a->tr('Forms'), 'submissions', [
+        return $this->a->page($this->a->tr('Submissions'), 'submissions', [
             'rows' => $rows, 'forms' => $forms, 'form' => $form, 'unreadOnly' => $unread,
             // what "Mark all as read" would clear: the unread ones in the current form filter
             'unreadHere' => (int) $this->a->db->run("SELECT COUNT(*) FROM submissions $unreadWhere", $unreadParams)->fetchColumn(),
@@ -90,7 +90,16 @@ final class AdminPages
                 $extra[] = (string) $fn($this->a, $row);
             }
         }
-        return $this->a->page($this->a->tr('Submission #{id}', ['id' => $row['id']]), 'submission', ['row' => $row, 'extra' => $extra]);
+        return $this->a->page($this->a->tr('Submission #{id}', ['id' => $row['id']]), 'submission', [
+            'row' => $row, 'extra' => $extra, 'yesNo' => $this->checkboxes((string) $row['form']),
+        ]);
+    }
+
+    /** @return list<string> the form's fields that can only be accepted, such as a consent box: shown as yes or no */
+    private function checkboxes(string $form): array
+    {
+        $rules = (array) ($this->a->app()->config['forms'][$form]['fields'] ?? []);
+        return array_map('strval', array_keys(array_filter($rules, static fn ($r) => is_string($r) && in_array('accepted', explode('|', $r), true))));
     }
 
     public function rGetExport(): Response

@@ -94,7 +94,7 @@ test('menu: the admin sidebar shows sub-pages, opens the current section and mar
     contains($page, '<li><a href="/_lou/admin.php?r=history" aria-current="page"><svg', 'History is one page');
     check(!str_contains($page, 'Shared preview links'), 'share links have their own page now');
     $page = $admin->handle(admin_req('GET', 'share-links', [], ['headers' => ['accept' => 'text/html']]))->body;
-    contains($page, '<h1>Shared preview links</h1>');
+    contains($page, '<h1>Shared links</h1>');
     contains($page, '?r=share-links" aria-current="page"><span>Shared links</span>', 'Shared links is a Pages sub-page');
     $r = $admin->handle(admin_req('POST', 'revoke', ['token' => str_repeat('a', 32)]));
     check(str_ends_with((string) ($r->headers['Location'] ?? ''), '?r=share-links'), 'revoking returns to Shared links: ' . json_encode($r->headers));

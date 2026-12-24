@@ -236,7 +236,7 @@ trait ReviewRoutes
     private function rGetShareLinks(): Response
     {
         $previews = array_filter((new Previews($this->app))->all(), fn ($p) => in_array($p['kind'], ['share', 'live'], true));
-        return $this->page($this->tr('Shared preview links'), 'share-links', ['previews' => $previews]);
+        return $this->page($this->tr('Shared links'), 'share-links', ['previews' => $previews]);
     }
 
     private function rPostRollback(): Response

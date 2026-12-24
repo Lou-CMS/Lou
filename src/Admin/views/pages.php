@@ -13,10 +13,10 @@ $filtered = $show !== '' || $q !== '';
 ?>
 <div class="page-head">
   <h1><?= $t('Pages') ?></h1>
+  <a class="btn btn-primary" href="<?= $self ?>?r=page-new"><?= $t('Add a page') ?></a>
   <span class="muted hide-sm"><?= $many ? $t('{pages} in {languages}', ['pages' => $t->plain('{n} page|{n} pages', ['n' => $counts['']]), 'languages' => $t->plain('{n} language|{n} languages', ['n' => count($langs)])]) : $t('{n} page|{n} pages', ['n' => $counts['']]) ?></span>
   <div class="page-actions">
     <a class="btn" href="<?= $self ?>?r=site-menu"><?= $t('Edit the menu') ?></a>
-    <a class="btn btn-primary" href="<?= $self ?>?r=page-new"><?= $t('Add a page') ?></a>
   </div>
 </div>
 <?php foreach ($warnings as $w): ?><p class="notice notice-warn"><?= $e($w) ?></p><?php endforeach ?>

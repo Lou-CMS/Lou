@@ -14,8 +14,7 @@
  */
 ?>
 <div class="page-head"><h1><?= $t('Custom CSS') ?></h1></div>
-
-<div class="alert"><strong><?= $t('For small changes to how the site looks.') ?></strong> <?= $t('These styles are added to every page after the theme\'s own styles, so they win over them. They stay when you switch to another theme or upload a new one.') ?></div>
+<p class="lead"><?= $t('For small changes to how the site looks.') ?> <?= $t('These styles are added to every page after the theme\'s own styles, so they win over them. They stay when you switch to another theme or upload a new one.') ?></p>
 
 <?php if ($problems): ?>
   <div class="alert alert-error" role="alert"><strong><?= $t('Not saved.') ?></strong><ul><?php foreach ($problems as $p): ?><li><?= $e($p) ?></li><?php endforeach ?></ul></div>
@@ -39,7 +38,7 @@
     placeholder="<?= $e(".hero h1 {\n  letter-spacing: -0.02em;\n}") ?>"><?= $e($css) ?></textarea>
   <p class="muted small" id="custom-css-help"><?= $t('Tab indents and Shift+Tab outdents. To leave the box with the keyboard, press Esc, then Tab.') ?></p>
   <p class="muted"><?= $t('Saving puts the changes in your draft. Nothing changes on the live site until they are published on the Review page. Empty the box and save to remove the custom CSS.') ?></p>
-  <p><button class="btn btn-primary" type="submit"><?= $t('Save custom CSS') ?></button></p>
+  <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
 </form>
 
 <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>

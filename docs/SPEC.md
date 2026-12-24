@@ -1614,6 +1614,10 @@ with the key's name.
 - **Long settings pages** (Security, MCP, Spam protection, General, Email, Custom code) fold each section into a card
   (`Lou\Admin\FoldCard`: native `<details>` with title, status badge and a one-line summary; admin.js
   opens the one a #link names and remembers open cards per page in `localStorage`).
+- **One look for admin pages:** the title is what the menu item says, with the main button next to it; the
+  introduction is one `p.lead` under it. A form's button says "Save", or what it saves when a page has several forms.
+  Languages are switched with `.lang-switch` (full names), files are chosen with `Lou\Admin\FileDrop`, and deleting
+  is a `.btn-danger` button (plain red only inside "…" menus).
 - **Security** (admins only): the live site's CSP mode, a server setting
   (`csp` in `var/settings.json`, never from `site/config.php`): `strict`
   (default, the header from `stubs/.htaccess` plus what the custom code

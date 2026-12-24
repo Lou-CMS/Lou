@@ -21,8 +21,7 @@ $extra = array_sum(array_map('count', $code->csp));
 $used = static fn (string $snippet): array => $snippet !== '' ? [$t('In use'), 'ok'] : [$t('Empty'), 'muted'];
 ?>
 <div class="page-head"><h1><?= $t('Custom code') ?></h1><?php require __DIR__ . '/_fold-all.php' ?></div>
-
-<div class="alert"><strong><?= $t('For analytics, tracking and chat tools.') ?></strong> <?= $t('Paste the code snippet your provider gives you, such as Google Analytics, a tag manager or a cookie banner. It is added to every page of the live site once it is published.') ?></div>
+<p class="lead"><?= $t('For analytics, tracking and chat tools.') ?> <?= $t('Paste the code snippet your provider gives you, such as Google Analytics, a tag manager or a cookie banner. It is added to every page of the live site once it is published.') ?></p>
 <details class="fold fold-small before-paste"><summary><?= $t('Before you paste') ?></summary>
   <p><strong><?= $t('Only paste code from services you trust.') ?></strong> <?= $t('It runs on every page for every visitor, with the same access as the site itself.') ?></p>
   <p><strong><?= $t('Previews don\'t include this code.') ?></strong> <?= $t('The editor, the Review preview and shareable preview links never run it, so analytics don\'t count your own previews. Check the live site after publishing.') ?></p>
@@ -91,5 +90,5 @@ $used = static fn (string $snippet): array => $snippet !== '' ? [$t('In use'), '
 </div>
 
   <p class="muted"><?= $t('Saving puts the changes in your draft. Nothing changes on the live site until they are published on the Review page.') ?></p>
-  <p><button class="btn btn-primary" type="submit"><?= $t('Save custom code') ?></button></p>
+  <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
 </form>

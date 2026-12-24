@@ -29,7 +29,7 @@ trait SettingsRoutes
 {
     private function rGetSettings(): Response
     {
-        return $this->page($this->tr('Settings'), 'settings', [
+        return $this->page($this->tr('General settings'), 'settings', [
             'adminLanguage' => (string) ($this->app->config['admin_language'] ?? ''),
             'adminLanguageSaved' => isset($this->req->query['language-saved']),
             'endpointDir' => (string) $this->app->config['endpoint_dir'],

@@ -14,6 +14,7 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - The checkboxes in the Media list and on the clean-up pages were squeezed.
 - Settings → Redirects: the page selector was cut off on tablets.
 - Form uploads 1.0.2: the Save and Clean up now buttons no longer touch.
+- Page editor: a file chosen for one picture and then cancelled is no longer kept for the next picture.
 
 ### Changed
 
@@ -26,6 +27,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
   40px high. The page editor's hints talk about tapping.
 - Phones: terms are listed one under the other with all their languages, a form submission's message comes right after
   the sender, bypass links have the full width, and Copy is under the box for long code.
+- The admin's pages look more alike: every intro is grey text under the title, headed cards have a line under the
+  heading, sections open the same way, languages are switched the same way everywhere (with their full names), and
+  deleting is an outlined red button. "Add a page" is next to the title, and most Save buttons just say "Save".
+- Pages are called what the menu says: Shared links, Submissions, General settings. A theme upload asks for the "theme
+  zip".
+- The page editor's picture window and the images under Site details have the same drop box as Media.
+- Forms 1.4.6: a submission says "yes" or "no" for a consent box, and "Email not sent" with the reason.
 
 ## 0.15.0
 

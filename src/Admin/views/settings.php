@@ -6,7 +6,7 @@ use Lou\Admin\FoldCard;
 $value = $configured ? $current : ($suggested ?: $current);
 $sel = static fn (string $a, string $b): string => $a === $b ? ' selected' : '';
 ?>
-<div class="page-head"><h1><?= $t('Settings') ?></h1><?php require __DIR__ . '/_fold-all.php' ?></div>
+<div class="page-head"><h1><?= $t('General settings') ?></h1><?php require __DIR__ . '/_fold-all.php' ?></div>
 
 <div class="fold-cards">
 <?= FoldCard::open('site-address', $t('Site address'), $configured ? $e($current) : $t('The site address is not set yet.'),

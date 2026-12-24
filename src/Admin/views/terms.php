@@ -60,7 +60,7 @@ $parentSelect = static function (string $name, ?string $current, string $self) u
   </table>
   <?php if ($canEdit): ?>
     <p class="muted"><?= $t('Deleting a term takes it off every entry that has it. Saving puts the changes in your draft.') ?></p>
-    <p><button class="btn btn-primary" type="submit"><?= $t('Save terms') ?></button></p>
+    <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
   <?php else: ?>
     <p class="muted"><?= $t('Only editors and administrators can change these terms.') ?></p>
   <?php endif ?>

@@ -57,7 +57,7 @@ $labels = static fn (array $paths): array => array_map(fn ($p) => ChangeList::la
   <ul><?php foreach ($labels($rejected) as $l): ?><li><?= $e($l) ?></li><?php endforeach ?></ul>
 <?php endif ?>
 
-<details class="tech">
+<details class="fold fold-small tech">
   <summary><?= $t('Technical details') ?></summary>
   <?php if ($first && $n): ?><p><?= $t('This is the first design upload on this site, so every template and asset that differs from the zip is proposed, including any changed on the server. Check the diffs in Review before publishing.') ?></p><?php endif ?>
   <?php $replaced ??= []; foreach (['written' => $t->plain('Written'), 'deleted' => $t->plain('Deleted'), 'skipped' => $t->plain('Skipped (changed on the server)'), 'replaced' => $t->plain('Replaced (changed on the server)'), 'rejected' => $t->plain('Rejected')] as $key => $label):

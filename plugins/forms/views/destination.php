@@ -155,7 +155,7 @@ $prompt = $t->plain('In the site’s templates, the form {form} should work with
   </ul>
   </fieldset>
   <p class="muted"><?= $t('Saving rebuilds the live site straight away. Submissions already kept under Forms stay there.') ?></p>
-  <p><button class="btn btn-primary" type="submit"><?= $t('Save destination') ?></button></p>
+  <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
 </form>
 
 <?php if ($fromAdmin): ?>

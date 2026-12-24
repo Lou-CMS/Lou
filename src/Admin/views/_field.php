@@ -32,7 +32,7 @@ return static function (array $def, string $field, mixed $value, string $name, s
     $replace = static fn (string $input, string $accept): string => '<label class="btn file-btn" data-file-btn>' . $t('Replace')
         . '<input type="file" name="' . $e($input) . '" accept="' . $e($accept) . '"></label>';
     $remove = static fn (string $input): string => '<label class="remove-toggle"><input class="visually-hidden" type="checkbox" name="' . $e($input) . '[remove]" value="1">'
-        . '<span class="remove-ask"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg> ' . $t('Remove') . '</span>'
+        . '<span class="remove-ask btn btn-danger">' . $t('Remove') . '</span>'
         . '<span class="remove-undo">' . $t('Removed when you save.') . ' <u>' . $t('Undo') . '</u></span></label>';
     // characters used, shown under fields with a limit (admin-fields.js)
     $count = isset($def['max']) && in_array($def['type'], ['text', 'textarea'], true) ? ' data-count' : '';

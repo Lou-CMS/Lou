@@ -21,10 +21,10 @@ $target = static function (array $r) use ($e, $statusName): string {
 ?>
 <p class="back-link"><a href="<?= $self ?>?r=redirects">← <?= $t('Redirects') ?></a></p>
 <div class="page-head"><h1><?= $t('Import redirects') ?></h1></div>
+<p class="lead"><?= $t('Bring in redirects from a spreadsheet, for example the addresses of an earlier website. You see what would change before anything is saved.') ?></p>
 
 <?php if ($import === null): ?>
 <section class="widget settings-section">
-  <p><?= $t('Bring in redirects from a spreadsheet, for example the addresses of an earlier website. You see what would change before anything is saved.') ?></p>
   <form method="post" action="<?= $self ?>?r=redirects-import" enctype="multipart/form-data" class="stack">
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
     <?= Lou\Admin\FileDrop::html($t('Spreadsheet (.xlsx or .csv)'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => 'file', 'accept' => '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'required' => true]) ?>
@@ -36,7 +36,9 @@ $target = static function (array $r) use ($e, $statusName): string {
     </fieldset>
     <button class="btn btn-primary" type="submit"><?= $t('Check the file') ?></button>
   </form>
+</section>
 
+<section class="widget settings-section">
   <h2><?= $t('What the file looks like') ?></h2>
   <p class="muted"><?= $t('One redirect per row: the old address, the new address, and optionally a status. The first row may hold the column names.') ?></p>
   <table class="table">
@@ -49,7 +51,7 @@ $target = static function (array $r) use ($e, $statusName): string {
   </table>
   <p class="muted"><?= $t('Tip: export the current list first and edit it. That file is already in the right format.') ?></p>
 
-  <details class="tech">
+  <details class="fold fold-small">
     <summary><?= $t('Technical details') ?></summary>
     <ul>
       <li><?= $t('Columns: <strong>From</strong>, <strong>To</strong>, <strong>Status</strong>, found by their names in the first row (also Source/Target, Old/New, Old URL/New URL, Code). Without names, columns A, B and C are used. Other columns, like the export’s Note, are ignored.') ?></li>

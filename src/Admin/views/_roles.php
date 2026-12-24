@@ -2,7 +2,7 @@
 /** @var Lou\Admin\I18n $t */
 /** @var callable $roleName */
 ?>
-<details class="fold"><summary><h2><?= $t('What can each role do?') ?></h2></summary>
+<?= Lou\Admin\FoldCard::open('roles', $t('What can each role do?'), $e(implode(', ', [$roleName('contributor'), $roleName('editor'), $roleName('admin')]))) ?>
 <dl class="dl">
   <dt><?= $e($roleName('contributor')) ?></dt>
   <dd><?= $t('Edits pages and site details in their own draft and submits the changes for review. Can’t publish, and can’t see form submissions or newsletter subscribers, which hold personal data.') ?></dd>
@@ -21,4 +21,4 @@
   <li><?= $t('Every change on this page is written to the audit log. From the command line: <code>php lou user</code> with list, add, invite or remove.') ?></li>
 </ul>
 </details>
-</details>
+<?= Lou\Admin\FoldCard::close() ?>

@@ -660,7 +660,7 @@ test('admin: long or rarely used sections are native <details> accordions', func
     $get = fn (string $r) => $admin->handle(admin_req('GET', $r, [], ['headers' => ['accept' => 'text/html']]))->body;
     $a = $get('assistants');
     check(substr_count($a, '<details class="fold"') === 5 && substr_count($a, '<details class="fold" open>') === 1, 'one accordion per client (chat apps open)');
-    check(substr_count($a, '<details class="fold fold-section"') === 3, 'then a card each for tokens, app credentials and technical details');
+    check(substr_count($a, '<details class="widget settings-section fold-card"') === 3, 'then a card each for tokens, app credentials and technical details');
     contains($a, 'data-fold-all="#clients"');
     contains($get('theme'), '<summary>How it works</summary>');
     $edit = $get('edit');
@@ -865,7 +865,7 @@ test('admin: admins choose what a backup includes and what a restore puts back',
 
     $page = $admin->handle(admin_req('GET', 'backup-new', [], $html))->body;
     contains($page, '<li><a href="/_lou/admin.php?r=backup-new" aria-current="page"><span>Create backup</span></a></li>');
-    contains($page, '<legend>What to include</legend>');
+    contains($page, '<h2 id="parts">What to include</h2>');
     contains($page, 'name="parts[]" value="content" checked>');
     contains($page, 'name="parts[]" value="media" checked>');
     contains($page, 'name="parts[]" value="history">', 'edit history is left out unless ticked');

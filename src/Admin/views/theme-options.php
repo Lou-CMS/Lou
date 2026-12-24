@@ -46,6 +46,6 @@ use Lou\Content\Collection;
   </fieldset>
   <?php endforeach ?>
   <p class="muted"><?= $t('Saving puts the changes in your draft. Nothing changes on the live site until they are published on the Review page.') ?></p>
-  <p><button class="btn btn-primary" type="submit"><?= $t('Save theme options') ?></button></p>
+  <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
 </form>
 <?php endif ?>

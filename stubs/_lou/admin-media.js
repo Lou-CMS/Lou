@@ -439,6 +439,8 @@
       if (usedCurrent) return;
       forget();
       file.value = '';
+      var box = file.closest('[data-file-drop]');
+      if (box && box.showName) box.showName();
       if (media.value && media.dataset.url) choose(media.dataset.url, false);
       else render();
     });

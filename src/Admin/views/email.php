@@ -60,7 +60,7 @@ $sender = $mail['from_name'] !== '' ? $e($mail['from_name']) . ' &lt;' . $e($mai
       <p class="muted"><?= $t('Outside the web root in <code>var/secrets.json</code>, readable only by the site\'s own user (mode 0600).') ?></p>
     </details>
     </details>
-    <p><button class="btn btn-primary" type="submit"><?= $t('Save email settings') ?></button></p>
+    <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
   </form>
 <?= FoldCard::close() ?>
 

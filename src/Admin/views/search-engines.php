@@ -5,10 +5,10 @@ use Lou\Admin\CopyField;
 
 ?>
 <div class="page-head"><h1><?= $t('Search engines') ?></h1></div>
+<p class="lead"><?= $t('Search engines find the site through its sitemap. Add the site to their webmaster tools once and submit the sitemap address below. They then come back by themselves.') ?></p>
 
 <?php $ix = $indexNow->settings(); $sitemapUrl = rtrim($current, '/') . '/sitemap.xml'; ?>
 <section class="widget settings-section" id="search-engines">
-  <p class="muted"><?= $t('Search engines find the site through its sitemap. Add the site to their webmaster tools once and submit the sitemap address below. They then come back by themselves.') ?></p>
   <?= CopyField::value('sitemap-url', $sitemapUrl, $t('Sitemap address'), $t('Copy')) ?>
   <ul class="engine-links">
     <li><a href="https://search.google.com/search-console" target="_blank" rel="noopener">Google Search Console</a> <span class="muted"><?= $t('Google doesn’t use IndexNow, so add the site and the sitemap here.') ?></span></li>
