@@ -10,7 +10,7 @@ foreach ($timezones as $tz) {
 }
 $sampleAt = (new DateTimeImmutable('@' . $sample))->setTimezone(new DateTimeZone($prefs->timezone ?: 'UTC'));
 ?>
-<div class="page-head"><h1><?= $t('Profile') ?></h1><span class="muted"><?= $e($user) ?> · <?= $e($roleName($role)) ?></span></div>
+<div class="page-head"><h1><?= $t('Profile') ?></h1><?php if (empty($desktop)): ?><span class="muted"><?= $e($user) ?> · <?= $e($roleName($role)) ?></span><?php endif ?></div>
 
 <?php if ($totpRequired && !$totpOn): ?>
   <div class="notice notice-warn"><strong><?= $t('This site requires two-step login.') ?></strong> <a href="#two-step"><?= $t('Set it up below') ?></a> <?= $t('to use the rest of the admin.') ?></div>

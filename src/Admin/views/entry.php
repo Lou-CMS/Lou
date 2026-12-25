@@ -95,7 +95,7 @@ $vis = $visibility;
         <button class="link" type="submit" form="visibility-form" name="visibility" value="hidden" title="<?= $t('Takes it off the site but keeps it here, so it can be shown again with one click.') ?>"><?= $t('Hide') ?></button>
         <?php endif ?>
       </div>
-      <?php if ($published && $lastPublish !== null): ?><p class="muted small"><?= $t('Published {!time} by {name}', ['time' => $time((string) ($lastPublish['live_at'] ?? $lastPublish['at'])), 'name' => (string) $lastPublish['by']]) ?></p><?php endif ?>
+      <?php if ($published && $lastPublish !== null): ?><p class="muted small"><?= $t('Published {!time} by {name}', ['time' => $time((string) ($lastPublish['live_at'] ?? $lastPublish['at'])), 'name' => $who((string) $lastPublish['by'])]) ?></p><?php endif ?>
       <?php if ($changed): ?><p class="small"><a href="<?= $self ?>?r=review"><?= $published ? $t('Changed in your draft') : $t('In your draft') ?></a></p><?php endif ?>
     </section>
     <?php endif ?>

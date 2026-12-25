@@ -525,14 +525,20 @@ final class AdminApp
             ?: (I18n::negotiate($this->req->header('accept-language')) ?? 'en'));
     }
 
-    /** Translated plain text (see I18n): escape it where it is output. */
-    /** A draft owner in plain words: "user:bence" → "bence", "llm:Claude" → "Claude (assistant)". */
+    /**
+     * Who did something, in plain words: a draft owner ("user:bence" → "bence", "llm:Claude" → "Claude (assistant)")
+     * or a user name. The one account of Lou Desktop is shown as the app: nobody picked its name.
+     */
     private function who(string $owner): string
     {
-        return str_starts_with($owner, 'llm:')
-            ? $this->tr('{name} (assistant)', ['name' => substr($owner, 4)]) : (string) preg_replace('/^user:/', '', $owner);
+        if (str_starts_with($owner, 'llm:')) {
+            return $this->tr('{name} (assistant)', ['name' => substr($owner, 4)]);
+        }
+        $name = (string) preg_replace('/^user:/', '', $owner);
+        return $name === Desktop::USER && $this->app->isDesktop() ? 'Lou Desktop' : $name;
     }
 
+    /** Translated plain text (see I18n): escape it where it is output. */
     private function tr(string $message, array $vars = []): string
     {
         return $this->i18n()->plain($message, $vars);
