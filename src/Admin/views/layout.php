@@ -138,7 +138,7 @@ $shell = !empty($user) && empty($flow);
     <?php else: ?><?= $t('Ask an admin to rebuild it under Updates.') ?><?php endif ?></div>
 <?php endif ?>
 <?php if ($shell && !empty($activeJob) && $route !== 'job'): /** @var Lou\Build\Job $activeJob */ ?>
-  <?php $jobVars = ['user' => $activeJob->by(), 'percent' => $activeJob->percent()]; $rebuild = $activeJob->kind() === Lou\Build\Job::REBUILD ?>
+  <?php $jobVars = ['user' => $who($activeJob->by()), 'percent' => $activeJob->percent()]; $rebuild = $activeJob->kind() === Lou\Build\Job::REBUILD ?>
   <?php if ($activeJob->paused()): ?>
   <div class="notice notice-warn"><strong><?= $rebuild ? $t('A rebuild started by {user} isn\'t finished ({percent}%).', $jobVars) : $t('A publish started by {user} isn\'t finished ({percent}%).', $jobVars) ?></strong>
     <?= $t('The live site is unchanged until it is done.') ?>

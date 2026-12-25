@@ -19,7 +19,7 @@ asort($targets);
 <div class="alert">
   <form method="post" action="<?= $self ?>?r=redirects-import-undo" class="inline" data-confirm="<?= $t('Put the redirects back as they were before importing {file}?', ['file' => $undo['name']]) ?>">
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-    <?= $t('{name} imported <strong>{file}</strong> {!when}.', ['name' => $undo['by'], 'file' => $undo['name'], 'when' => $time($undo['at'])]) ?>
+    <?= $t('{name} imported <strong>{file}</strong> {!when}.', ['name' => $who((string) $undo['by']), 'file' => $undo['name'], 'when' => $time($undo['at'])]) ?>
     <button class="btn btn-link" type="submit"><?= $t('Undo the import') ?></button>
   </form>
 </div>

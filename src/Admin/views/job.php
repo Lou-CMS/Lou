@@ -18,7 +18,7 @@ $pages = $job->pages();
   </form>
   <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
     <ul>
-      <li><?= $t('Job <code>{id}</code>, started by {user} {!time}.', ['id' => $job->id, 'user' => $job->by(), 'time' => $time($job->started())]) ?></li>
+      <li><?= $t('Job <code>{id}</code>, started by {user} {!time}.', ['id' => $job->id, 'user' => $who($job->by()), 'time' => $time($job->started())]) ?></li>
       <li><?= $t('Pages built: {done} of {total}.', ['done' => $pages['done'], 'total' => $pages['total']]) ?></li>
       <li><?= $t('Each request works for up to {seconds} seconds, then the next one carries on. Time spent so far: {spent} s.', ['seconds' => $budget, 'spent' => $job->seconds()]) ?></li>
     </ul>

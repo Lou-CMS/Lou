@@ -165,6 +165,26 @@ test('desktop admin: no login screen, every request is the desktop administrator
     check($session->get('csrf') === $csrf, 'same session (CSRF token kept)');
 });
 
+test('desktop admin: the internal account name is never shown', function () {
+    [$admin, $session, $app] = desktop_admin();
+    $html = ['headers' => ['accept' => 'text/html']];
+    $admin->handle(admin_req('GET', 'dashboard', [], $html));
+    $admin->handle(admin_req('POST', 'custom-css', ['css' => "body { color: #333; }\n", '_csrf' => (string) $session->get('csrf')]));
+    $admin->handle(admin_req('POST', 'submit', ['summary' => 'Darker text', '_csrf' => (string) $session->get('csrf')]));
+    $rev = (string) \Lou\Content\Workspace::staging($app)->meta()['rev'];
+    $r = $admin->handle(admin_req('POST', 'publish', ['rev' => $rev, '_csrf' => (string) $session->get('csrf')], $html));
+    check($r->status < 400, 'published: ' . $r->body);
+    $dash = $admin->handle(admin_req('GET', 'dashboard', [], $html))->body;
+    contains($dash, '<h1>Dashboard</h1>');
+    check(!str_contains($dash, 'Hello,') && !str_contains($dash, 'Visitors see'), 'no greeting by account name, nothing about visitors');
+    $history = $admin->handle(admin_req('GET', 'history', [], $html))->body;
+    contains($history, 'Darker text');
+    contains($history, 'by Lou Desktop');
+    foreach (['dashboard' => $dash, 'history' => $history, 'profile' => $admin->handle(admin_req('GET', 'profile', [], $html))->body] as $page => $body) {
+        check(preg_match('/(by|>)\s*desktop\b/', $body) === 0, "$page doesn't show the account name");
+    }
+});
+
 test('desktop admin: server-only screens answer 404 and are not in the menu', function () {
     [$admin, $session] = desktop_admin();
     foreach (['login', 'users', 'security', 'mcp', 'maintenance', 'updates', 'share-links', 'email', 'spam-protection', 'assistants'] as $route) {

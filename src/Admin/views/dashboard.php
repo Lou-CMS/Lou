@@ -32,7 +32,7 @@ if (!empty($updateAvailable)) {
 }
 ?>
 <div class="page-head">
-  <h1><?= $t('Hello, {name}', ['name' => $user]) ?></h1>
+  <h1><?= empty($desktop) ? $t('Hello, {name}', ['name' => $user]) : $t('Dashboard') ?></h1>
 </div>
 
 <section class="card publish-card">
@@ -49,7 +49,7 @@ if (!empty($updateAvailable)) {
       <p class="muted"><?= $t('Site changes (such as redirects) are not live yet') ?></p>
       <?php else: ?>
       <h2><?= $t('Everything is published') ?></h2>
-      <p class="muted"><?= $t('Visitors see the latest version of the site.') ?></p>
+      <p class="muted"><?= empty($desktop) ? $t('Visitors see the latest version of the site.') : $t('The copy on this computer has all your changes.') ?></p>
       <?php endif ?>
     </div>
     <?php if ($pending): ?><a class="btn btn-primary" href="<?= $self ?>?r=review"><?= $canPublish ? $t('Review and publish') : $t('Review and submit') ?></a><?php endif ?>
@@ -60,7 +60,7 @@ if (!empty($updateAvailable)) {
     <li><strong><i class="state-dot<?= $stagingOpen ? ' state-dot-warn' : '' ?>"></i> <?= $t('Waiting for review') ?></strong>
       <span><?= $stagingOpen ? $t('{n} change|{n} changes', ['n' => $staged]) : $t('Nothing') ?></span></li>
     <li><strong><i class="state-dot<?= $unpublished && !$stagingOpen ? ' state-dot-warn' : ' state-dot-ok' ?>"></i> <?= $t('Live') ?></strong>
-      <span><?= $last !== null ? $t('Published {!time} by {name}', ['time' => $time((string) ($last['live_at'] ?? $last['at'])), 'name' => $last['by']])
+      <span><?= $last !== null ? $t('Published {!time} by {name}', ['time' => $time((string) ($last['live_at'] ?? $last['at'])), 'name' => $who($last['by'])])
           : ($live ? $t('Published {!time}', ['time' => $time($live['at'])]) : $t('The live site has not been published from the admin yet.')) ?></span></li>
   </ol>
 </section>
@@ -93,7 +93,7 @@ if (!empty($updateAvailable)) {
       <ul class="rows feed">
         <?php foreach ($history as $h): $first = $h['submissions'][0] ?? null; ?>
         <li><div><a href="<?= $self ?>?r=history-entry&amp;id=<?= $e($h['id']) ?>"><?= $first && $first['summary'] !== '' ? $e(mb_strimwidth($first['summary'], 0, 80, '…')) : $t('{n} change|{n} changes', ['n' => ChangeGroups::count(array_map('strval', array_keys($h['files'])))]) ?></a>
-          <small class="muted"><?= $t('{!time} by {name}', ['time' => $time($h['at']), 'name' => $h['by']]) ?><?= $first && $who($first['by']) !== $h['by'] ? $t(', from {name}', ['name' => $who($first['by'])]) : '' ?></small></div>
+          <small class="muted"><?= $t('{!time} by {name}', ['time' => $time($h['at']), 'name' => $who($h['by'])]) ?><?= $first && $who($first['by']) !== $who($h['by']) ? $t(', from {name}', ['name' => $who($first['by'])]) : '' ?></small></div>
           <?php if (!History::isLive($h)): ?><span class="badge badge-warn"><?= $t('Not live yet') ?></span><?php endif ?></li>
         <?php endforeach ?>
       </ul>

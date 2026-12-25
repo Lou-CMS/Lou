@@ -28,12 +28,12 @@ $n = ChangeGroups::count(array_map('strval', array_keys($entry['files'])));
     endif ?>
   </div>
 </div>
-<p class="lead muted"><?= $t('Published {!time} by {name}', ['time' => $time($entry['at']), 'name' => $entry['by']]) ?>
+<p class="lead muted"><?= $t('Published {!time} by {name}', ['time' => $time($entry['at']), 'name' => $who($entry['by'])]) ?>
   <?php if (History::isLive($entry) && isset($entry['live_at']) && strtotime($entry['live_at']) - strtotime($entry['at']) > 60): /* later than its publish: it waited (paused or cancelled) */ ?> · <?= $t('Live since {!time}.', ['time' => $time($entry['live_at'])]) ?><?php endif ?></p>
 <?php if (!History::isLive($entry)): ?>
   <div class="notice notice-warn"><strong><?= $t('Not live yet.') ?></strong> <?= $t('The publish was not finished, so the live site doesn\'t show these changes yet. They go live with the next publish or rebuild.') ?></div>
 <?php endif ?>
-<?php if (count($entry['submissions']) > 1 || ($first !== null && ($who($first['by']) !== $entry['by'] || str_contains(trim($first['summary']), "\n")))): ?>
+<?php if (count($entry['submissions']) > 1 || ($first !== null && ($who($first['by']) !== $who($entry['by']) || str_contains(trim($first['summary']), "\n")))): ?>
 <ul class="notes">
   <?php foreach ($entry['submissions'] as $sub): ?>
   <li><strong><?= $e($who($sub['by'])) ?></strong> <small class="muted"><?= $time($sub['at']) ?></small><?php if ($sub['summary'] !== ''): ?><span class="note pre"><?= $e($sub['summary']) ?></span><?php endif ?></li>

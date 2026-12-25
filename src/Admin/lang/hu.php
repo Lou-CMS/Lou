@@ -2503,6 +2503,7 @@ return [
     'Someone who may publish will look them over.' => 'Valaki, aki közzétehet, átnézi őket.',
     'The live site is not up to date' => 'Az élő oldal nem naprakész',
     'Everything is published' => 'Minden közzé van téve',
+    'The copy on this computer has all your changes.' => 'Az ezen a gépen lévő példányban minden módosításod benne van.',
     'Visitors see the latest version of the site.' => 'A látogatók az oldal legfrissebb változatát látják.',
     '{n} change, only you see it|{n} changes, only you see them' => '{n} módosítás, csak te látod',
     'No changes' => 'Nincs módosítás',

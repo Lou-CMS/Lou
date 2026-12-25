@@ -3,6 +3,14 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Changed
+
+- Lou Desktop: the Dashboard no longer greets you as "desktop", and publishes, theme uploads and imports are "by Lou
+  Desktop" instead of that internal user name. The Dashboard says what is up to date on this computer, not what
+  visitors see.
+
 ## 0.15.1
 
 ### New

@@ -13,7 +13,7 @@
   <?php if ($themeOptions): ?><p><?= $t('This theme has {!options}, such as its colours.', ['options' => '<a href="' . $self . '?r=theme-options">' . $t('options') . '</a>']) ?></p><?php endif ?>
   <p><?= $t('For small style changes that stay when the theme changes, use {!css}.', ['css' => '<a href="' . $self . '?r=custom-css">' . $t('Custom CSS') . '</a>']) ?></p>
   <?php if ($last): ?>
-    <p><?= $t('Last theme upload: <strong>{name}</strong>, {!time}, by {who}.', ['name' => $last['name'] !== '' ? $last['name'] : '?', 'time' => $time((string) $last['at']), 'who' => (string) ($last['actor'] ?? '?')]) ?></p>
+    <p><?= $t('Last theme upload: <strong>{name}</strong>, {!time}, by {who}.', ['name' => $last['name'] !== '' ? $last['name'] : '?', 'time' => $time((string) $last['at']), 'who' => $who((string) ($last['actor'] ?? '?'))]) ?></p>
   <?php else: ?>
     <p class="muted"><?= $t('No theme has been uploaded here yet. The site uses the theme it was installed with.') ?></p>
   <?php endif ?>
@@ -43,7 +43,7 @@
       <tbody>
       <?php foreach ($themes as $th): $inUse = $th['id'] === $activeId; ?>
         <tr><td><strong><?= $e($th['name']) ?></strong><?php if ($inUse): ?> <span class="badge"><?= $t('In use') ?></span><?php endif ?></td>
-          <td><?= $time((string) $th['at']) ?><?php if (!empty($th['by'])): ?> <span class="muted">· <?= $e($th['by']) ?></span><?php endif ?></td>
+          <td><?= $time((string) $th['at']) ?><?php if (!empty($th['by'])): ?> <span class="muted">· <?= $e($who((string) $th['by'])) ?></span><?php endif ?></td>
           <td class="cell-actions">
             <form method="post" action="<?= $self ?>?r=theme-download" class="inline">
               <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $e($th['id']) ?>">
