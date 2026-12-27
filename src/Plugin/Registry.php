@@ -37,6 +37,8 @@ final class Registry
     private array $cli = [];
     /** @var array<string, callable> plugin id => fn(Context): list<string> */
     private array $usage = [];
+    /** @var array<string, array<string, array{label: string, default: bool|string, choices: array<string, string>}>> plugin id => options */
+    private array $siteOptions = [];
     /** @var array<string, callable> plugin id => fn(Context): array<string, list<string>> (CSP directive => sources) */
     private array $csp = [];
     /** @var array<string, callable> */
@@ -164,6 +166,18 @@ final class Registry
         $this->guides[$this->id()] = $file;
     }
 
+    /**
+     * Settings kept with the site (site/plugin-options.json), which assistants may change too, through draft and Review:
+     * name => ['label' => …, 'default' => true] for on/off, or ['label' => …, 'default' => 'dark', 'choices' => ['dark' =>
+     * 'Dark', …]]. Only for looks: secrets, limits and where visitors' data goes stay in Context::settings(). Labels are
+     * English and translated like the plugin's other texts. Read them with Context::siteOptions().
+     * @param array<string, mixed> $options
+     */
+    public function siteOptions(array $options): void
+    {
+        $this->siteOptions[$this->id()] = SiteOptions::declare($options);
+    }
+
     /** Extra keys for describe_site: fn(Context): array. */
     public function describe(callable $fn): void
     {
@@ -287,6 +301,12 @@ final class Registry
     public function describers(): array
     {
         return $this->describe;
+    }
+
+    /** @return array<string, array<string, array{label: string, default: bool|string, choices: array<string, string>}>> plugin id => siteOptions() */
+    public function siteOptionDefs(): array
+    {
+        return $this->siteOptions;
     }
 
     /** @return array<string, callable> plugin id => fn(Context): array<string, list<string>> */

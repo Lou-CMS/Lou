@@ -20,6 +20,7 @@ use Lou\Content\Workspace;
 use Lou\Db\Database;
 use Lou\LouException;
 use Lou\Plugin\Plugins;
+use Lou\Plugin\SiteOptions;
 use Lou\Problems\ProblemLog;
 use Lou\Support\Fs;
 use Lou\Support\JsonMerge;
@@ -414,6 +415,12 @@ final class Tools
     private function write(Workspace $s, string $path, string $content): string
     {
         PathPolicy::checkAssistantWrite(PathPolicy::normalise($path));
+        if (PathPolicy::normalise($path) === SiteOptions::FILE && SiteOptions::check($content) === []) {
+            $problems = SiteOptions::undeclared($this->app, SiteOptions::read($s->app()->siteDir), $content);
+            if ($problems !== []) {
+                throw new LouException('Rejected:', $problems);
+            }
+        }
         $s->write($path, $content);
         $notes = PathPolicy::normalise($path) === CustomCss::FILE ? CustomCss::warnings($content) : [];
         return "Saved $path to your draft. Call build_preview to check the result."
@@ -731,6 +738,7 @@ final class Tools
             'templates'     => $templates,
             // what the enabled plugins add (Forms: the forms and their fields), and their part of the guide
             ...$this->pluginDescription($app),
+            'plugin_options' => (object) SiteOptions::describe($this->app, $app),
             'site_error'    => $siteError,
             'draft'         => $s->hasChanges() ? ['files' => $s->changes(), 'conflicts' => $s->conflicts()] : null,
             'staging'       => Workspace::staging($this->app)->exists() ? Workspace::staging($this->app)->meta()['submissions'] : null,
@@ -836,6 +844,10 @@ final class Tools
                                        "choices": {"blue": {"label", "colours"?: ["#fff"], "font"?: "Charter, serif"}}}}}. The first
                                        choice is the default; the layout reads the pick with $v->option('colours').
         - theme-options.json         : what this site picked, e.g. {"colours": "green"}
+        - plugin-options.json        : plugin settings you may change, e.g. {"lightbox": {"loop": false}}; plugin_options in
+                                       describe_site lists them with their value now and the allowed ones. Read the file first
+                                       and keep the rest of it. Other plugin settings, and turning plugins on or off, are for
+                                       administrators in the admin.
         - custom.css                 : site-wide CSS (Admin → Theme → Custom CSS), linked on every page after the theme's own
                                        stylesheets, also in previews. Not part of the theme: theme switches keep it. Good for
                                        small design tweaks; plain CSS only, no HTML tags. Files from other sites are blocked by

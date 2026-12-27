@@ -2533,8 +2533,12 @@ return [
     'Only pages with such pictures load the script and its styles. Without JavaScript a click opens the picture file.' => 'Csak az ilyen képeket tartalmazó lapok töltik be a szkriptet és a stílusait. JavaScript nélkül a kattintás a képfájlt nyitja meg.',
     'For the site’s own colours, set <code>--lightbox-bg</code> and <code>--lightbox-text</code> on <code>:root</code> (Theme → Custom CSS). They win over the background chosen here.' => 'Az oldal saját színeihez add meg a <code>--lightbox-bg</code> és a <code>--lightbox-text</code> értékét a <code>:root</code> elemen (Téma → Egyedi CSS). Ezek felülírják az itt választott hátteret.',
     'Button names come from the site’s texts <code>lightbox.close</code>, <code>lightbox.prev</code>, <code>lightbox.next</code>, <code>lightbox.label</code> and <code>lightbox.open</code>. English, Hungarian and German are built in.' => 'A gombok neve az oldal szövegeiből jön: <code>lightbox.close</code>, <code>lightbox.prev</code>, <code>lightbox.next</code>, <code>lightbox.label</code> és <code>lightbox.open</code>. Az angol, a magyar és a német be van építve.',
+    'A change to the plugin settings is waiting for review.' => 'A bővítmények beállításainak egy módosítása jóváhagyásra vár.',
+    'Your draft changes the plugin settings. Open the preview on the Review page to see them, then publish them.' => 'A piszkozatod módosítja a bővítmények beállításait. Nézd meg az előnézetet a Jóváhagyás oldalon, majd tedd közzé.',
+    'Stored in <code>site/plugin-options.json</code>. AI assistants can change these settings too. Their changes go through Review like yours.' => 'A <code>site/plugin-options.json</code> fájlban tárolódik. Az MI-asszisztensek is módosíthatják ezeket a beállításokat. Az ő módosításaik is jóváhagyásra kerülnek, mint a tieid.',
 
     // Review
+    'Plugin settings' => 'Bővítmények beállításai',
     'Company details and footer' => 'Cégadatok és lábléc',
     'Buttons, labels and messages' => 'Gombok, feliratok és üzenetek',
     '{field}, {language}' => '{field}, {language}',

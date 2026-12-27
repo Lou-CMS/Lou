@@ -835,6 +835,7 @@ final class AdminApp
             'doneAt' => fn (string $query, string $message): Response => $this->doneAt($query, $message),
             'rebuild' => $this->rebuildLive(...),
             'time'   => fn (): int => $this->time(),
+            'draft'  => fn (): Workspace => $this->draft(),
             'render' => fn (string $file, array $vars): string => $this->renderView($file, $this->viewVars('', $file, $vars)),
         ]);
     }

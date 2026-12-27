@@ -15,6 +15,7 @@ Pictures open full screen, side by side like a phone's gallery (swipe, drag, arr
 - `gallery()` goes on an element: every picture inside opens, except those in a link or button.
 - All pictures of a page are one series. `group: 'kitchen'` (or `gallery('kitchen')`) makes a separate one.
 - The layout must print `<?= $v->scripts() ?>` before `</body>`. The styles load by themselves; add no script or stylesheet.
-- Colours: `:root { --lightbox-bg: #fff; --lightbox-text: #111 }`. Other looks are admin settings (the Lightbox page).
+- Colours: `:root { --lightbox-bg: #fff; --lightbox-text: #111 }`. Other looks (background, counter, captions, loop, slide) are in
+  `plugin-options.json`, see `plugin_options` in `describe_site`. If it lists none, only an admin can change them (the Lightbox page).
 - Words: strings `lightbox.close`, `.prev`, `.next`, `.label`, `.open`; English, Hungarian and German are built in.
 - In the editor these print plain pictures, so clicking one there edits it.

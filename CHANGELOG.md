@@ -9,9 +9,14 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 - Lightbox 1.1.0: a setting on the Lightbox page turns off the slide for the arrow buttons and arrow keys, so they show
   the next picture at once. A swipe or drag still slides.
+- Assistants can change a plugin's look settings, starting with Lightbox 1.2.0 (background, counter, descriptions, loop,
+  slide). Their changes go through the draft, the preview and Review. Each plugin says which of its settings are open;
+  secrets, limits and where messages go stay with administrators.
 
 ### Changed
 
+- Saving the Lightbox page puts the change in your draft, to preview and publish on Review, instead of changing the live
+  site at once. What you saved before stays.
 - Lou Desktop: the Dashboard no longer greets you as "desktop", and publishes, theme uploads and imports are "by Lou
   Desktop" instead of that internal user name. The Dashboard says what is up to date on this computer, not what
   visitors see.

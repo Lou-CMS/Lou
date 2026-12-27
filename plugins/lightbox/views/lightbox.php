@@ -3,6 +3,7 @@
 /** @var callable $e */
 /** @var Lou\Admin\I18n $t */
 /** @var Lou\Plugin\Lightbox\Options $options */
+/** @var ?array{values: array<string, bool|string>, drafted: bool, staged: bool} $draft null: saving goes live at once (Lou up to 0.15.1) */
 /** @var list<string> $usage */
 use Lou\Admin\CopyField;
 
@@ -23,6 +24,12 @@ $backgrounds = [
 </div>
 <?php endif ?>
 
+<?php if ($draft && $draft['staged']): ?>
+<div class="alert"><?= $t('A change to the plugin settings is waiting for review.') ?> <a href="<?= $self ?>?r=review#staging"><?= $t('Go to Review') ?></a></div>
+<?php endif ?>
+<?php if ($draft && $draft['drafted']): ?>
+<div class="alert"><?= $t('Your draft changes the plugin settings. Open the preview on the Review page to see them, then publish them.') ?> <a href="<?= $self ?>?r=review#draft"><?= $t('Go to Review') ?></a></div>
+<?php endif ?>
 <form method="post" action="<?= $self ?>?r=lightbox" class="card stack">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset class="plain"><legend><?= $t('Background') ?></legend>
@@ -45,12 +52,13 @@ $backgrounds = [
         <span><?= $t('Slide to the next picture with the arrows too') ?><br><small class="muted"><?= $t('Off: the arrow buttons and arrow keys show the next picture at once. A swipe always slides.') ?></small></span></label></li>
     </ul>
   </fieldset>
-  <p class="muted"><?= $t('Saving rebuilds the live site straight away.') ?></p>
+  <p class="muted"><?= $draft ? $t('Saving puts the changes in your draft. Nothing changes on the live site until they are published on the Review page.') : $t('Saving rebuilds the live site straight away.') ?></p>
   <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
 </form>
 
 <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
   <ul>
+    <?php if ($draft): ?><li><?= $t('Stored in <code>site/plugin-options.json</code>. AI assistants can change these settings too. Their changes go through Review like yours.') ?></li><?php endif ?>
     <?php if ($usage): ?><li><?= $t('Used in: {files}', ['files' => implode(', ', $usage)]) ?></li><?php endif ?>
     <li><?= $t('Only pages with such pictures load the script and its styles. Without JavaScript a click opens the picture file.') ?></li>
     <li><?= $t('For the site’s own colours, set <code>--lightbox-bg</code> and <code>--lightbox-text</code> on <code>:root</code> (Theme → Custom CSS). They win over the background chosen here.') ?></li>

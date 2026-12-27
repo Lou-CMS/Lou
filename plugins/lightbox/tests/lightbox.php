@@ -81,20 +81,40 @@ test('lightbox: gallery() marks an element, the site can change the words, and t
     contains($edit, 'data-lou-field="photos.0"');
 });
 
-test('lightbox: the settings page saves, rebuilds the pages, and is for admins only', function () {
-    [$admin, , $app] = admin_setup();
+test('lightbox: the settings page saves to the draft, Review names the change, and is for admins only', function () {
+    [$admin, , $app, $db] = admin_setup();
     lightbox_site($app->root, '<?= $v->lightbox->image("photos.0") ?>');
+    Settings::update($app, static function (array $s): array {   // saved with an older Lou
+        $s['plugins']['lightbox']['settings'] = ['background' => 'light', 'counter' => true, 'captions' => false, 'loop' => true, 'slide' => true];
+        return $s;
+    });
     Plugins::forget($app);
+    (new Builder($app))->build();
+    $live = static fn (): array => lightbox_options((string) file_get_contents("$app->root/public/en/services/index.html"));
+    check($live()['background'] === 'light', 'a value saved before still counts');
     $html = ['headers' => ['accept' => 'text/html']];
     $page = $admin->handle(admin_req('GET', 'lightbox', [], $html));
     check($page->status === 200, "status $page->status");
     contains($page->body, 'photos.php');
+    contains($page->body, 'value="light" checked');
     check(!str_contains($page->body, 'No page uses the lightbox yet'), 'it is used');
-    $r = $admin->handle(admin_req('POST', 'lightbox', ['background' => 'light', 'captions' => '1'], $html));
+
+    $file = draft_site($app) . '/plugin-options.json';
+    $r = $admin->handle(admin_req('POST', 'lightbox', ['background' => 'light', 'counter' => '1', 'loop' => '1'], $html));
     check($r->status === 303 || $r->status === 302, "status $r->status");
-    check(Settings::read($app)['plugins']['lightbox'] === ['enabled' => true, 'settings' => ['background' => 'light', 'counter' => false, 'captions' => true, 'loop' => false, 'slide' => false]], 'saved');
-    $o = lightbox_options((string) file_get_contents("$app->root/public/en/services/index.html"));
-    check($o['background'] === 'light' && $o['captions'] === true && $o['counter'] === false && $o['loop'] === false && $o['slide'] === false, 'in the live page');
+    check(json_decode((string) file_get_contents($file), true) === ['lightbox' => ['slide' => false]], 'only what changed, in the draft');
+    check($live()['slide'] === true && !is_file("$app->siteDir/plugin-options.json"), 'not live yet');
+    $draft = \Lou\Content\Workspace::draft($app, 'user:bence')->app();
+    $site = Site::load($draft);
+    check(lightbox_options((new View($site, $site->page('services', 'en'), View::MODE_PREVIEW))->render())['slide'] === false, 'the preview shows it');
+    contains($admin->handle(admin_req('GET', 'lightbox', [], $html))->body, 'Your draft changes the plugin settings.');
+    $review = $admin->handle(admin_req('GET', 'review', [], $html))->body;
+    contains($review, 'Lightbox: Slide to the next picture with the arrows too');
+
+    check(submit_and_publish($admin, $app)->status < 400, 'published');
+    check($live()['slide'] === false && $live()['background'] === 'light', 'live');
+    $admin->handle(admin_req('POST', 'lightbox', ['background' => 'light', 'counter' => '1', 'loop' => '1', 'slide' => '1'], $html));
+    check(!is_file($file), 'back to what it was: no file');
     check(Options::from(['background' => '"><script>'])->background === 'dark', 'an unknown background is the default');
 
     [$editor, , $app2] = admin_setup('editor');
@@ -112,4 +132,52 @@ test('lightbox: disabling is refused while a template uses it', function () {
     } catch (LouException $e) {
         contains($e->getMessage(), 'photos.php');
     }
+});
+
+test('lightbox: assistants change its options in their draft, and nothing else', function () {
+    [, , $app, $db] = admin_setup();
+    lightbox_site($app->root, '<?= $v->lightbox->image("photos.0") ?>');
+    Plugins::forget($app);
+    $tools = new \Lou\Bridge\Tools($app, $db, 'Acme bot');
+    $write = static fn (array $d): string => (string) $tools->call('write_site_file', ['path' => 'plugin-options.json', 'content' => (string) json_encode($d)]);
+    $o = json_decode((string) json_encode($tools->call('describe_site', [])), true);
+    $o = is_string($o) ? json_decode($o, true) : $o;
+    check($o['plugin_options']['lightbox']['background'] === ['label' => 'Background', 'value' => 'dark', 'allowed' => ['dark', 'light', 'auto']], json_encode($o['plugin_options']));
+    check(array_keys($o['plugin_options']) === ['lightbox'], 'no other plugin has open settings');
+    foreach ([['lightbox' => ['background' => 'pink']], ['lightbox' => ['slide' => 'no']], ['lightbox' => ['enabled' => false]],
+        ['forms' => ['destinations' => 'x']], ['lightbox' => ['background' => 'https://example.com']], ['lightbox' => 'dark'], ['x']] as $bad) {
+        try {
+            $write($bad);
+        } catch (LouException) {
+            continue;
+        }
+        check(false, 'refused: ' . json_encode($bad));
+    }
+    contains($write(['lightbox' => ['slide' => false]]), 'Saved plugin-options.json');
+    $o = json_decode((string) json_encode($tools->call('describe_site', [])), true);
+    $o = is_string($o) ? json_decode($o, true) : $o;
+    check($o['plugin_options']['lightbox']['slide']['value'] === false, 'the draft\'s value');
+    check(!is_file("$app->siteDir/plugin-options.json"), 'the live site is untouched');
+    check(\Lou\Backup\Backup::partOf('plugin-options.json') === 'design', 'design in backups');
+
+    // the options of a plugin that is off stay, are ignored, and don't stop a build
+    file_put_contents("$app->siteDir/plugin-options.json", '{"gone": {"x": true}, "lightbox": {"loop": false, "old": "y"}}');
+    $other = new \Lou\Bridge\Tools($app, $db, 'Other bot');
+    contains((string) $other->call('write_site_file', ['path' => 'plugin-options.json', 'content' => '{"gone": {"x": true}, "lightbox": {"loop": true, "old": "y"}}']), 'Saved');
+    (new Builder($app))->build();
+    check(lightbox_options((string) file_get_contents("$app->root/public/en/services/index.html"))['loop'] === false, 'the site\'s value');
+});
+
+test('plugins: site options need a label and a default that fits', function () {
+    foreach ([['a' => []], ['a' => ['label' => 'A']], ['a' => ['label' => 'A', 'default' => 'x']], ['a' => ['label' => 'A', 'default' => true, 'choices' => ['x' => 'X']]],
+        ['A b' => ['label' => 'A', 'default' => true]]] as $bad) {
+        try {
+            \Lou\Plugin\SiteOptions::declare($bad);
+        } catch (LouException) {
+            continue;
+        }
+        check(false, 'refused: ' . json_encode($bad));
+    }
+    check(\Lou\Plugin\SiteOptions::declare(Options::DEFINITIONS) !== [], 'Lightbox\'s are fine');
+    check((new Options())->toArray() === array_map(static fn (array $d) => $d['default'], Options::DEFINITIONS), 'the same defaults in both places');
 });
