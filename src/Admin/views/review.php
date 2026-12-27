@@ -192,7 +192,9 @@ $oneStep = $canPublish && (!$open || (!$problems && !$conflicts));
       <?php if ($oneStep): ?>
       <button class="btn btn-primary" type="submit"><?= $t('Publish {changes}', ['changes' => $changesN($nMine + $nStaged)]) ?></button>
       <?php if ($open): ?><p class="muted"><?= $t('That includes what is waiting for review.') ?></p><?php endif ?>
+      <?php if (empty($desktop)): // Lou Desktop: one person ?>
       <button class="btn" type="submit" formaction="<?= $self ?>?r=submit"><?= $t('Send to someone for review') ?></button>
+      <?php endif ?>
       <p class="muted"><?= $t('A backup is made first, and you can undo a publish under {!history}.', ['history' => '<a href="' . $self . '?r=history">' . $t('History') . '</a>']) ?></p>
       <?php else: ?>
       <button class="btn btn-primary" type="submit"><?= $t('Send for review') ?></button>
@@ -226,7 +228,7 @@ $oneStep = $canPublish && (!$open || (!$problems && !$conflicts));
       <?php endif ?>
     </section>
   <?php endif ?>
-  <?php if ($mine): ?>
+  <?php if ($mine && empty($desktop)): // Lou Desktop: nobody else can open a link to this computer ?>
     <section class="card stack" data-share hidden>
       <h2><?= $t('Show it first') ?></h2>
       <p class="muted"><?= $t('A private link to the site with your changes, for people without an account.') ?></p>

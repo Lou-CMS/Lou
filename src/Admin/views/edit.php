@@ -39,6 +39,7 @@ $langLinks = (string) ob_get_clean();
     </div>
     <div class="ed-group ed-out">
       <p id="status" class="ed-status" role="status" aria-live="polite" data-state="<?= $changes > 0 ? 'saved' : 'none' ?>"><?= $changes > 0 ? $t('Saved in your draft') : $t('No changes yet') ?></p>
+      <?php if (empty($desktop)): // Lou Desktop: nobody else can open a link to this computer ?>
       <details class="more" data-popup id="share-box">
         <summary class="btn" title="<?= $t('Share') ?>"><?= $ico('M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 10.5l6.8-4M8.6 13.5l6.8 4') ?> <span class="ed-word"><?= $t('Share') ?></span></summary>
         <div class="more-menu ed-share">
@@ -51,6 +52,7 @@ $langLinks = (string) ob_get_clean();
           <p id="share-note" class="muted" role="status" aria-live="polite"></p>
         </div>
       </details>
+      <?php endif ?>
       <a class="btn<?= $changes > 0 ? ' btn-primary' : '' ?>" id="review" href="<?= $self ?>?r=review" title="<?= $t('Review and submit') ?>"><span class="label-long"><?= $review ?></span><span class="label-short"><?= $t('Review') ?></span><span class="ed-count"<?= $changes > 0 ? '' : ' hidden' ?>><?= $changes ?></span></a>
       <button class="btn ed-more" type="button" id="panel-toggle" aria-expanded="false" aria-controls="ed-panel" aria-label="<?= $t('Page options') ?>" title="<?= $t('Page options') ?>"><?= $ico('M4 6h16M4 12h16M4 18h16') ?></button>
     </div>

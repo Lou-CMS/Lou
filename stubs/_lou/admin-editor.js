@@ -600,6 +600,8 @@
       }
     });
   }
-  document.getElementById('share').addEventListener('click', function () { share(false); });
-  document.getElementById('share-live').addEventListener('click', function () { share(true); });
+  if (document.getElementById('share-box')) {   // not in Lou Desktop
+    document.getElementById('share').addEventListener('click', function () { share(false); });
+    document.getElementById('share-live').addEventListener('click', function () { share(true); });
+  }
 })();

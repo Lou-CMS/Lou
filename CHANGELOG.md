@@ -3,6 +3,14 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Fixed
+
+- Lou Desktop: Review and the page editor no longer offer preview links, which nobody else could open (Review showed
+  "Not found" is not valid JSON). Review doesn't offer to send changes to someone else, and Custom code doesn't link to
+  the Security settings, which the app doesn't have.
+
 ## 0.16.0
 
 ### New

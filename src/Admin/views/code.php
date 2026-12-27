@@ -56,11 +56,11 @@ $used = static fn (string $snippet): array => $snippet !== '' ? [$t('In use'), '
     match ($cspMode) { CustomCode::CSP_OFF => [$t('Off'), 'err'], CustomCode::CSP_REPORT => [$t('Report only'), 'warn'], default => [$t('Strict'), 'ok'] },
     $cspBlocked || (bool) $problems) ?>
   <?php if ($cspMode === Lou\Build\CustomCode::CSP_STRICT): ?>
-    <p class="muted"><?= $t('The site\'s strict security policy blocks code from other sites unless it is allowed. Lou allows what this code needs by itself (see the technical details below). If a tool still doesn\'t work, the policy can be relaxed in the security settings.') ?> <a href="<?= $self ?>?r=security"><?= $t('Security settings') ?></a></p>
+    <p class="muted"><?= $t('The site\'s strict security policy blocks code from other sites unless it is allowed. Lou allows what this code needs by itself (see the technical details below).') ?><?php if (empty($desktop)): ?> <?= $t('If a tool still doesn\'t work, the policy can be relaxed in the security settings.') ?> <a href="<?= $self ?>?r=security"><?= $t('Security settings') ?></a><?php endif ?></p>
   <?php elseif ($cspMode === Lou\Build\CustomCode::CSP_REPORT): ?>
-    <div class="alert"><?= $t('The security policy only reports problems in the browser console right now, nothing is blocked.') ?> <a href="<?= $self ?>?r=security"><?= $t('Security settings') ?></a></div>
+    <div class="alert"><?= $t('The security policy only reports problems in the browser console right now, nothing is blocked.') ?><?php if (empty($desktop)): ?> <a href="<?= $self ?>?r=security"><?= $t('Security settings') ?></a><?php endif ?></div>
   <?php else: ?>
-    <div class="alert alert-error"><?= $t('The security policy is off, so this code (and anything it loads) runs without restrictions.') ?> <a href="<?= $self ?>?r=security"><?= $t('Security settings') ?></a></div>
+    <div class="alert alert-error"><?= $t('The security policy is off, so this code (and anything it loads) runs without restrictions.') ?><?php if (empty($desktop)): ?> <a href="<?= $self ?>?r=security"><?= $t('Security settings') ?></a><?php endif ?></div>
   <?php endif ?>
 
     <div class="stack">
