@@ -1,7 +1,7 @@
 /* Opens pictures full screen in a <dialog>: links marked data-lightbox, and every picture inside data-lightbox-gallery.
    Like a phone's gallery: the pictures sit side by side on a strip (previous, current, next). A drag moves the strip, so
    the next picture comes in beside the current one, and letting go slides it the rest of the way, or back. Buttons and
-   arrow keys do the same; Esc or a click beside the picture closes it.
+   arrow keys slide too, or switch at once when the slide option is off; Esc or a click beside the picture closes it.
    Without this script the links simply open the picture. */
 (() => {
   'use strict';
@@ -125,8 +125,12 @@
     track.style.transform = `translateX(${x}px)`;
   };
   let finish = null;   // ends the slide that is running
-  const slide = (dir) => {   // dir: 1 next, -1 previous
+  const slide = (dir, instant = false) => {   // dir: 1 next, -1 previous
     if (finish || !many()) return;
+    if (instant) {   // the buttons and keys with the slide option off: no movement, the next picture is just there
+      if (near(dir) !== null) { turn(dir); place(0, false); }
+      return;
+    }
     if (near(dir) === null) { place(0, true); return; }
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     finish = () => {
@@ -162,12 +166,13 @@
   });
   window.addEventListener('resize', () => { if (dialog.open && !finish && !drag) place(0, false); });
   close.addEventListener('click', () => dialog.close());
-  prev.addEventListener('click', () => slide(-1));
-  next.addEventListener('click', () => slide(1));
+  const tap = opt.slide === false;   // older pages have no slide option: they slide
+  prev.addEventListener('click', () => slide(-1, tap));
+  next.addEventListener('click', () => slide(1, tap));
   dialog.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     e.preventDefault();
-    slide(e.key === 'ArrowLeft' ? -1 : 1);
+    slide(e.key === 'ArrowLeft' ? -1 : 1, tap);
   });
 
   // pinched in, one finger moves around the picture instead of turning to the next one

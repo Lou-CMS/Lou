@@ -2370,7 +2370,9 @@ a page are one series. In the editor all three print plain pictures.
   rules win. The viewer uses the picture's `srcset`.
 - **Settings** (Lightbox page, admins; `plugins.lightbox.settings`):
   `background` (`dark`, `light`, `auto` = the visitor's device), `counter`,
-  `captions` (the alt text under the picture), `loop`. They are written into
+  `captions` (the alt text under the picture), `loop`, `slide` (off: the
+  arrow buttons and keys change the picture at once; a swipe always slides).
+  They are written into
   the pages (`data-lightbox-options`), so saving rebuilds the live site.
 - **Site files:** colours `--lightbox-bg` and `--lightbox-text` win over
   `background`; words are the strings `lightbox.close|prev|next|label|open`

@@ -30,6 +30,7 @@ final class AdminPages
             'counter'    => $on('counter'),
             'captions'   => $on('captions'),
             'loop'       => $on('loop'),
+            'slide'      => $on('slide'),
         ])->toArray();
         $this->a->plugin->saveSettings($options, $this->a->rebuildLive(...));   // the settings are in the pages
         $this->a->db->audit('admin', 'lightbox-settings', (string) json_encode($options), $this->a->user());

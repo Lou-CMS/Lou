@@ -15,6 +15,8 @@ final class Options
         public readonly bool $counter = true,
         public readonly bool $captions = false,
         public readonly bool $loop = true,
+        /** false: the arrow buttons and arrow keys change the picture at once; a swipe always slides */
+        public readonly bool $slide = true,
     ) {
     }
 
@@ -26,12 +28,13 @@ final class Options
             (bool) ($s['counter'] ?? true),
             (bool) ($s['captions'] ?? false),
             (bool) ($s['loop'] ?? true),
+            (bool) ($s['slide'] ?? true),
         );
     }
 
-    /** @return array{background: string, counter: bool, captions: bool, loop: bool} */
+    /** @return array{background: string, counter: bool, captions: bool, loop: bool, slide: bool} */
     public function toArray(): array
     {
-        return ['background' => $this->background, 'counter' => $this->counter, 'captions' => $this->captions, 'loop' => $this->loop];
+        return ['background' => $this->background, 'counter' => $this->counter, 'captions' => $this->captions, 'loop' => $this->loop, 'slide' => $this->slide];
     }
 }

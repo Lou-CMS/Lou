@@ -41,6 +41,8 @@ $backgrounds = [
         <span><?= $t('Show the picture’s description under it') ?><br><small class="muted"><?= $t('The description you give a picture when you add it.') ?></small></span></label></li>
       <li><label class="choice"><input type="checkbox" name="loop" value="1"<?= $checked($options->loop) ?>>
         <span><?= $t('After the last picture, start again from the first') ?></span></label></li>
+      <li><label class="choice"><input type="checkbox" name="slide" value="1"<?= $checked($options->slide) ?>>
+        <span><?= $t('Slide to the next picture with the arrows too') ?><br><small class="muted"><?= $t('Off: the arrow buttons and arrow keys show the next picture at once. A swipe always slides.') ?></small></span></label></li>
     </ul>
   </fieldset>
   <p class="muted"><?= $t('Saving rebuilds the live site straight away.') ?></p>
