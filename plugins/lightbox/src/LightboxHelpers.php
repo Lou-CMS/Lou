@@ -83,7 +83,7 @@ final class LightboxHelpers
         $this->configured = true;
         // browsers keep scripts for long, so a new version of the plugin gets a new address
         $this->v->needScript($this->ctx->app->endpoint('lightbox.js') . '?v=' . $this->ctx->plugin->version);
-        $data = Options::from($this->ctx->settings())->toArray();
+        $data = Options::of($this->ctx, $this->v->site->app)->toArray();
         foreach (array_keys(self::STRINGS['en']) as $key) {
             $data['text'][$key] = $this->string($key);
         }

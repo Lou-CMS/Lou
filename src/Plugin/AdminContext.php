@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lou\Plugin;
 
 use Lou\App;
+use Lou\Content\Workspace;
 use Lou\Db\Database;
 use Lou\Http\Request;
 use Lou\Http\Response;
@@ -15,7 +16,7 @@ use Lou\Http\Response;
  */
 final class AdminContext
 {
-    /** @param array<string, \Closure> $fn the admin's helpers: user, role, tr, page, render, done, doneAt, time */
+    /** @param array<string, \Closure> $fn the admin's helpers: user, role, tr, page, render, done, doneAt, time, draft */
     public function __construct(
         public readonly Context $plugin,
         public readonly Request $req,
@@ -100,6 +101,44 @@ final class AdminContext
     public function rebuildLive(array $before = [], array $after = []): void
     {
         ($this->fn['rebuild'])($before, $after);
+    }
+
+    /**
+     * The plugin's site options (Registry::siteOptions()) as the signed-in user's draft has them, and whether that draft
+     * or the changes waiting for review change plugin options.
+     * @return array{values: array<string, bool|string>, drafted: bool, staged: bool}
+     */
+    public function siteOptions(): array
+    {
+        $d = $this->draft();
+        $d->rebase();
+        return ['values' => $this->plugin->siteOptions($d->app()),
+            'drafted' => in_array(SiteOptions::FILE, $d->changedFiles(), true),
+            'staged'  => in_array(SiteOptions::FILE, Workspace::staging($this->app())->changedFiles(), true)];
+    }
+
+    /** Saves site options to the user's draft, to be published on Review. Unknown options and values are refused. @param array<string, bool|string> $values */
+    public function saveSiteOptions(array $values): bool
+    {
+        $d = $this->draft();
+        $d->open();
+        $before = SiteOptions::read($d->siteDir());
+        $new = SiteOptions::choose($before, $this->plugin, $values);
+        ksort($before);
+        $changed = $new != $before;
+        if ($changed) {
+            $new === [] ? $d->delete(SiteOptions::FILE)
+                : $d->write(SiteOptions::FILE, json_encode($new, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+        }
+        if (!$d->hasChanges()) {
+            $d->discard();
+        }
+        return $changed;
+    }
+
+    private function draft(): Workspace
+    {
+        return ($this->fn['draft'])();
     }
 
     public function time(): int

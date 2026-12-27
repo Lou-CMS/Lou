@@ -9,7 +9,8 @@ use Lou\Plugin\Registry;
 
 /**
  * Lightbox: pictures that open full screen, side by side like a phone's gallery. Templates choose the pictures
- * ($v->lightbox->image(), ->img() and ->gallery()); how the viewer looks is a server setting (the Lightbox page).
+ * ($v->lightbox->image(), ->img() and ->gallery()); how the viewer looks is chosen on the Lightbox page, or by an
+ * assistant, and published on Review.
  * Pages without such pictures load nothing.
  */
 final class Plugin implements \Lou\Plugin\Plugin
@@ -22,6 +23,9 @@ final class Plugin implements \Lou\Plugin\Plugin
         $r->adminRoute('GET', 'lightbox', AdminPages::class, 'admin');
         $r->adminRoute('POST', 'lightbox', AdminPages::class, 'admin');
         $r->menuItem('lightbox', 'Lightbox', 'image', 'admin');
+        if (method_exists($r, 'siteOptions')) {   // Lou after 0.15.1; before, they are server settings only admins change
+            $r->siteOptions(Options::DEFINITIONS);
+        }
         $r->guide(__DIR__ . '/guide.md');
         $r->usage(static fn (Context $c): array => Usage::templates($c->app->siteDir . '/templates'));
     }

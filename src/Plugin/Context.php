@@ -69,6 +69,22 @@ final class Context
         }, $then);
     }
 
+    /** What this plugin declared with Registry::siteOptions(). @return array<string, array{label: string, default: bool|string, choices: array<string, string>}> */
+    public function siteOptionDefs(): array
+    {
+        return $this->plugins->registry()->siteOptionDefs()[$this->plugin->id] ?? [];
+    }
+
+    /**
+     * The values of the plugin's site options (see SiteOptions). $site is the site being built or shown: template helpers
+     * pass $v->site->app, so a preview shows its draft's values. Without it, the live site's.
+     * @return array<string, bool|string>
+     */
+    public function siteOptions(?App $site = null): array
+    {
+        return SiteOptions::values($this->siteOptionDefs(), $this->settings(), SiteOptions::read(($site ?? $this->app)->siteDir)[$this->plugin->id] ?? null);
+    }
+
     public function problems(): ProblemLog
     {
         return ProblemLog::for($this->app);

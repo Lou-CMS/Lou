@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lou\Content;
 
 use Lou\Bridge\PathPolicy;
+use Lou\Plugin\SiteOptions;
 use Lou\Support\Diff;
 use Lou\Support\Html;
 
@@ -73,6 +74,14 @@ final class ChangeList
             $kind = in_array($path, $c['added'], true) ? 'added' : (in_array($path, $c['deleted'], true) ? 'deleted' : 'changed');
             [$old, $new] = PathPolicy::isBinary($path) ? [null, null] : $w->versions($path);
             $item = self::item($path, $kind, $old, $new, $diffs[$path] ?? null, $tr, $names);
+            if ($path === SiteOptions::FILE) {
+                // also when the file is new or gone: what counts is the settings it changes, not the file
+                $fields = SiteOptions::changes($w->app(), $old, $new, static fn (string $text, array $vars): string => self::say($tr, $text, $vars));
+                if ($fields !== null) {
+                    $item = ['kind' => 'changed', 'fields' => array_slice($fields, 0, self::FIELDS_SHOWN), 'rest' => array_slice($fields, self::FIELDS_SHOWN),
+                        'more' => max(0, count($fields) - self::FIELDS_SHOWN), 'lines' => null] + $item;
+                }
+            }
             if (preg_match('#^content/entries/([^/]+)/([^/]+)/shared\.json$#', $path, $m)) {
                 // name the entry by its title (from a language file), since shared.json has none
                 foreach ([$w->app()->config['default_language'], ...$w->app()->config['languages']] as $l) {
@@ -217,7 +226,7 @@ final class ChangeList
             str_starts_with($path, 'collections/'), str_starts_with($path, 'taxonomies/'), str_starts_with($path, 'fields/'), str_starts_with($path, 'page-types/') => 'menu',
             str_starts_with($path, 'content/')                                  => 'text',
             in_array($path, ['menu.json', 'config.php', 'redirects.json', 'code.json'], true) => 'menu',
-            str_starts_with($path, 'templates/'), in_array($path, ['custom.css', 'theme-options.json'], true), (bool) preg_match('#^assets/(css|js|fonts?)/#', $path) => 'design',
+            str_starts_with($path, 'templates/'), in_array($path, ['custom.css', 'theme-options.json', SiteOptions::FILE], true), (bool) preg_match('#^assets/(css|js|fonts?)/#', $path) => 'design',
             str_starts_with($path, 'assets/'), $path === 'media.json'           => 'images',
             default                                                             => 'other',
         };
@@ -269,6 +278,7 @@ final class ChangeList
             $path === 'code.json'      => self::say($tr, 'Custom code (analytics, tracking)'),
             $path === 'custom.css'     => self::say($tr, 'Custom CSS (every page)'),
             $path === 'theme-options.json' => self::say($tr, 'Theme options (colours, typography…)'),
+            $path === SiteOptions::FILE => self::say($tr, 'Plugin settings'),
             $path === 'templates/theme.json' => self::say($tr, 'The theme\'s list of options'),
             $path === 'media.json'     => self::say($tr, 'Media folders'),
             $path === 'templates/layout.php'           => self::say($tr, 'Template: layout (every page)'),

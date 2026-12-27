@@ -61,6 +61,7 @@ lou/                      ← repository / install root (NOT web-accessible)
 │   ├── redirects.json    ← old URL → page id / URL, maintained automatically
 │   ├── code.json         ← admin code for <head> / before </body> (analytics), optional
 │   ├── theme-options.json ← what was picked of the theme's options (Theme → Options), optional
+│   ├── plugin-options.json ← plugin settings kept with the site (8.6), optional
 │   ├── custom.css        ← site-wide CSS after the theme's (Theme → Custom CSS), optional
 │   ├── content/
 │   │   ├── site/<lang>.json      ← global content per language: company info, footer
@@ -2270,6 +2271,20 @@ Plugin code gets a `Context` (the install, its own settings, the database,
 mailer and outside services) or an `AdminContext`, never the admin or the
 builder.
 
+**Site options.** A plugin's settings are the server's
+(`plugins.<id>.settings`), out of assistants' reach, unless it declares them
+with `Registry::siteOptions()`: name => label, default and, unless it is
+on/off, a fixed list of choices (no free text). That is only for looks, never
+for secrets, limits or where data goes. Their values are in
+`site/plugin-options.json` (`{"lightbox": {"slide": false}}`) and go through
+draft, preview, Review and History. The site's value wins, then one saved in
+`plugins.<id>.settings` before, then the default. The plugin's page saves to
+the draft with `AdminContext::saveSiteOptions()`; template helpers read them
+with `Context::siteOptions($v->site->app)`, so previews show the draft's.
+Assistants see them in `describe_site` (`plugin_options`) and write the file;
+values no enabled plugin declares are refused, but ones already there may stay
+and are ignored by builds (`Lou\Plugin\SiteOptions`).
+
 **Enabling and disabling** (admins only; Settings → Plugins or
 `php lou plugin enable|disable <id>`) save the setting and rebuild the live
 site; a failed rebuild puts the setting back. Disabling is refused while the
@@ -2368,12 +2383,12 @@ a page are one series. In the editor all three print plain pictures.
   asked for with `?v=<plugin version>`. Only pages with such pictures load
   them; the script adds the stylesheet first in `<head>`, so the site's own
   rules win. The viewer uses the picture's `srcset`.
-- **Settings** (Lightbox page, admins; `plugins.lightbox.settings`):
+- **Settings** (Lightbox page, admins; assistants; site options, see above):
   `background` (`dark`, `light`, `auto` = the visitor's device), `counter`,
   `captions` (the alt text under the picture), `loop`, `slide` (off: the
   arrow buttons and keys change the picture at once; a swipe always slides).
-  They are written into
-  the pages (`data-lightbox-options`), so saving rebuilds the live site.
+  They are written into the pages (`data-lightbox-options`). On Lou up to
+  0.15.1 they are server settings and saving rebuilds the live site.
 - **Site files:** colours `--lightbox-bg` and `--lightbox-text` win over
   `background`; words are the strings `lightbox.close|prev|next|label|open`
   (English, Hungarian and German built in).
@@ -2567,7 +2582,8 @@ without approval.
 ### Guardrails
 
 - The bridge can only write inside `site/`: `templates/`, `content/`, `collections/`, `taxonomies/`,
-  `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css`, `theme-options.json`. Paths must be
+  `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css`, `theme-options.json`,
+  `plugin-options.json` (8.6). Paths must be
   ASCII, with no dotfiles and no `..`. PHP is only allowed in `templates/`
   and `config.php`. Text files only (php, json, css, js, svg, txt, md,
   html), images via `upload_site_image`. Max 512 KB per file, valid UTF-8.

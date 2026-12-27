@@ -9,6 +9,7 @@ use Lou\Build\CustomCode;
 use Lou\Build\CustomCss;
 use Lou\Content\ThemeOptions;
 use Lou\LouException;
+use Lou\Plugin\SiteOptions;
 use Lou\Support\Html;
 
 /** Which files under site/ the LLM bridge may read and write. */
@@ -48,8 +49,8 @@ final class PathPolicy
             throw new LouException("Text files must be one of: " . implode(', ', self::TEXT_EXT) . ' (use upload_site_image for images)');
         }
         $top = explode('/', $path)[0];
-        if (!in_array($top, ['templates', 'content', 'assets', 'collections', 'taxonomies', 'fields', 'page-types', 'config.php', 'menu.json', 'redirects.json', CustomCode::FILE, CustomCss::FILE, ThemeOptions::FILE], true)) {
-            throw new LouException("Files must be under templates/, content/, assets/, collections/, taxonomies/, fields/ or page-types/, or be config.php, menu.json, redirects.json, code.json, custom.css, theme-options.json");
+        if (!in_array($top, ['templates', 'content', 'assets', 'collections', 'taxonomies', 'fields', 'page-types', 'config.php', 'menu.json', 'redirects.json', CustomCode::FILE, CustomCss::FILE, ThemeOptions::FILE, SiteOptions::FILE], true)) {
+            throw new LouException("Files must be under templates/, content/, assets/, collections/, taxonomies/, fields/ or page-types/, or be config.php, menu.json, redirects.json, code.json, custom.css, theme-options.json, plugin-options.json");
         }
     }
 
@@ -157,6 +158,9 @@ final class PathPolicy
         }
         if ($path === ThemeOptions::FILE || $path === ThemeOptions::DEFINITION) {
             return ThemeOptions::check($path, $content);
+        }
+        if ($path === SiteOptions::FILE) {
+            return SiteOptions::check($content);
         }
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         return match ($ext) {
