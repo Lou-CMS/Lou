@@ -2528,6 +2528,8 @@ return [
     'Show the picture’s description under it' => 'Látszódjon a kép leírása a kép alatt',
     'The description you give a picture when you add it.' => 'Az a leírás, amelyet a kép hozzáadásakor adsz meg.',
     'After the last picture, start again from the first' => 'Az utolsó kép után kezdje újra az elsőtől',
+    'Slide to the next picture with the arrows too' => 'A nyilakkal is csússzon át a következő képre',
+    'Off: the arrow buttons and arrow keys show the next picture at once. A swipe always slides.' => 'Kikapcsolva a nyílgombok és a nyílbillentyűk azonnal a következő képet mutatják. Húzáskor mindig csúszik.',
     'Only pages with such pictures load the script and its styles. Without JavaScript a click opens the picture file.' => 'Csak az ilyen képeket tartalmazó lapok töltik be a szkriptet és a stílusait. JavaScript nélkül a kattintás a képfájlt nyitja meg.',
     'For the site’s own colours, set <code>--lightbox-bg</code> and <code>--lightbox-text</code> on <code>:root</code> (Theme → Custom CSS). They win over the background chosen here.' => 'Az oldal saját színeihez add meg a <code>--lightbox-bg</code> és a <code>--lightbox-text</code> értékét a <code>:root</code> elemen (Téma → Egyedi CSS). Ezek felülírják az itt választott hátteret.',
     'Button names come from the site’s texts <code>lightbox.close</code>, <code>lightbox.prev</code>, <code>lightbox.next</code>, <code>lightbox.label</code> and <code>lightbox.open</code>. English, Hungarian and German are built in.' => 'A gombok neve az oldal szövegeiből jön: <code>lightbox.close</code>, <code>lightbox.prev</code>, <code>lightbox.next</code>, <code>lightbox.label</code> és <code>lightbox.open</code>. Az angol, a magyar és a német be van építve.',

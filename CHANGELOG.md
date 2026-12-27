@@ -5,6 +5,11 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### New
+
+- Lightbox 1.1.0: a setting on the Lightbox page turns off the slide for the arrow buttons and arrow keys, so they show
+  the next picture at once. A swipe or drag still slides.
+
 ### Changed
 
 - Lou Desktop: the Dashboard no longer greets you as "desktop", and publishes, theme uploads and imports are "by Lou

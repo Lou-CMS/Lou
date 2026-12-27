@@ -61,7 +61,7 @@ test('lightbox: pictures link to the full file, with the script and settings onc
     check(substr_count($html, 'aria-label="Open the picture full screen"') === 1, 'a picture without a description still has a name');
     check(preg_match_all('#<script src="/_lou/lightbox\.js\?v=\d+\.\d+\.\d+" defer></script>#', $html) === 1, 'one script tag');
     $o = lightbox_options($html);
-    check($o['background'] === 'dark' && $o['counter'] === true && $o['captions'] === false && $o['loop'] === true, 'defaults');
+    check($o['background'] === 'dark' && $o['counter'] === true && $o['captions'] === false && $o['loop'] === true && $o['slide'] === true, 'defaults');
     check($o['text']['close'] === 'Close', 'English words');
     check(lightbox_options((string) file_get_contents("$root/public/szolgaltatasok/index.html"))['text']['close'] === 'Bezárás', 'Hungarian words');
     check(!str_contains((string) file_get_contents("$root/public/en/index.html"), 'lightbox'), 'nothing on other pages');
@@ -92,9 +92,9 @@ test('lightbox: the settings page saves, rebuilds the pages, and is for admins o
     check(!str_contains($page->body, 'No page uses the lightbox yet'), 'it is used');
     $r = $admin->handle(admin_req('POST', 'lightbox', ['background' => 'light', 'captions' => '1'], $html));
     check($r->status === 303 || $r->status === 302, "status $r->status");
-    check(Settings::read($app)['plugins']['lightbox'] === ['enabled' => true, 'settings' => ['background' => 'light', 'counter' => false, 'captions' => true, 'loop' => false]], 'saved');
+    check(Settings::read($app)['plugins']['lightbox'] === ['enabled' => true, 'settings' => ['background' => 'light', 'counter' => false, 'captions' => true, 'loop' => false, 'slide' => false]], 'saved');
     $o = lightbox_options((string) file_get_contents("$app->root/public/en/services/index.html"));
-    check($o['background'] === 'light' && $o['captions'] === true && $o['counter'] === false && $o['loop'] === false, 'in the live page');
+    check($o['background'] === 'light' && $o['captions'] === true && $o['counter'] === false && $o['loop'] === false && $o['slide'] === false, 'in the live page');
     check(Options::from(['background' => '"><script>'])->background === 'dark', 'an unknown background is the default');
 
     [$editor, , $app2] = admin_setup('editor');
