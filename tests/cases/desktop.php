@@ -208,6 +208,33 @@ test('desktop admin: server-only screens answer 404 and are not in the menu', fu
     check(str_contains($health, 'Nothing leaves this computer.') && !str_contains($health, 'this server'), 'Site health speaks of this computer, not a server');
 });
 
+test('desktop admin: no page leads to a server-only screen or offers a preview link', function () {
+    [$admin, $session] = desktop_admin();
+    $html = ['headers' => ['accept' => 'text/html']];
+    $admin->handle(admin_req('GET', 'dashboard', [], $html));
+    $admin->handle(admin_req('POST', 'custom-css', ['css' => "body { color: #333; }\n", '_csrf' => (string) $session->get('csrf')]));   // a change for Review
+    $opened = [];
+    foreach (array_keys((new ReflectionClass(AdminApp::class))->getConstant('ROUTES')) as $key) {
+        [$method, $route] = explode(' ', $key);
+        if ($method !== 'GET' || in_array($route, Desktop::SERVER_ONLY, true)) {
+            continue;
+        }
+        $r = $admin->handle(admin_req('GET', $route, $route === 'edit' ? ['page' => 'home', 'lang' => 'en'] : [], $html));
+        if ($r->status !== 200 || !str_contains($r->body, '<html')) {
+            continue;   // needs an id, or is no page
+        }
+        $opened[] = $route;
+        preg_match_all('/\?r=([a-z0-9-]+)/', $r->body, $m);
+        $bad = array_values(array_unique(array_intersect($m[1], Desktop::SERVER_ONLY)));
+        check($bad === [], "$route links to " . implode(', ', $bad));
+        check(!str_contains($r->body, 'data-share') && !str_contains($r->body, 'id="share-box"'), "$route offers no link others can't open");
+    }
+    check(array_diff(['edit', 'review', 'code', 'dashboard', 'pages', 'settings', 'theme', 'site-health'], $opened) === [], 'opened: ' . implode(', ', $opened));
+    $review = $admin->handle(admin_req('GET', 'review', [], $html))->body;
+    check(str_contains($review, 'Publish 1 change'), 'Review had a change to show');
+    check(!str_contains($review, 'Send to someone for review'), 'there is nobody else to send it to');
+});
+
 test('desktop admin: the same routes stay on a server install', function () {
     [$admin] = admin_setup();
     foreach (['users', 'security', 'mcp', 'maintenance', 'updates'] as $route) {
