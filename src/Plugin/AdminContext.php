@@ -9,7 +9,6 @@ use Lou\Content\Workspace;
 use Lou\Db\Database;
 use Lou\Http\Request;
 use Lou\Http\Response;
-use Lou\Support\Fs;
 
 /**
  * What a plugin's admin page gets (Registry::adminRoute(), menuItem() counts, dashboard()): the request, the signed-in
@@ -128,9 +127,8 @@ final class AdminContext
         ksort($before);
         $changed = $new != $before;
         if ($changed) {
-            $file = $d->siteDir() . '/' . SiteOptions::FILE;
-            $new === [] ? @unlink($file) : Fs::writeJson($file, $new);
-            $d->touch();
+            $new === [] ? $d->delete(SiteOptions::FILE)
+                : $d->write(SiteOptions::FILE, json_encode($new, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
         }
         if (!$d->hasChanges()) {
             $d->discard();
