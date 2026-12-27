@@ -729,6 +729,15 @@ Deploy options:
   and won't disable or remove them. The top bar has two site links there: the
   local copy, and the published site. The second is the site address in
   Settings, unless a plugin knows a better one (`Registry::publishedAt()`).
+  There is no Review: one person needs no draft and approval steps. The Publish
+  page in its place (`views/desktop-publish.php`, still `r=review`) lists every
+  change since the last publish, the person's own and what an assistant or a
+  backup put on staging, with one preview of the whole site and one Publish
+  button. The app's plugin adds the places the site goes to
+  (`Registry::publishPlaces()`): Lou publishes to this computer's copy first,
+  then hands over once (`Job::takePlaces()`). With no changes, only a place
+  that is behind is sent. Texts that speak of Review are reworded in one place
+  (`I18n::DESKTOP`).
 
 ### 6.1 Renames and redirects
 

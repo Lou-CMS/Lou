@@ -5,10 +5,14 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### Changed
+
+- Lou Desktop: one Publish page in the place of Review. It lists every change, your own and an assistant's, with one
+  preview of the whole site, next to the places the site goes to, and one button publishes to all of them.
+
 ### Fixed
 
-- Lou Desktop: Review and the page editor no longer offer preview links, which nobody else could open (Review showed
-  "Not found" is not valid JSON). Review doesn't offer to send changes to someone else, and Custom code doesn't link to
+- Lou Desktop: the page editor no longer offers preview links, which nobody else could open. Custom code doesn't link to
   the Security settings, which the app doesn't have.
 
 ## 0.16.0

@@ -5,6 +5,9 @@
  *
  * @var Lou\Admin\I18n $t
  * @var int $staged
+ * @var int $toPublish
+ * @var bool $desktop
+ * @var list<string> $publishMatch
  * @var bool $updateAvailable
  * @var list<array<string, mixed>> $pluginMenu items from Lou\Plugin\Registry::menuItem()
  * @var int $newProblems
@@ -38,7 +41,10 @@ return [
         ['route' => 'media', 'label' => $t->plain('Library'), 'match' => ['media-item']],
         ['route' => 'media-cleanup', 'label' => $t->plain('Clean up')],
     ]],
-    ['route' => 'review', 'label' => $t->plain('Review'), 'icon' => 'check', 'count' => $staged, 'title' => $t->plain('{n} waiting for review', ['n' => $staged])],
+    // Lou Desktop: one Publish page for the changes and the places they go to, so the badge counts them all
+    !empty($desktop)
+        ? ['route' => 'review', 'label' => $t->plain('Publish'), 'icon' => 'upload', 'match' => $publishMatch ?? [], 'count' => $toPublish, 'title' => $t->plain('{n} change|{n} changes', ['n' => $toPublish])]
+        : ['route' => 'review', 'label' => $t->plain('Review'), 'icon' => 'check', 'count' => $staged, 'title' => $t->plain('{n} waiting for review', ['n' => $staged])],
     ['route' => 'history', 'label' => $t->plain('History'), 'icon' => 'clock', 'match' => ['history-entry']],
     // what enabled plugins add (Forms: submissions with an unread badge, subscribers), between two lines
     ...(!empty($pluginMenu) ? ['-', ...$pluginMenu] : []),

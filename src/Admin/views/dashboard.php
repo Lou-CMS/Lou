@@ -57,8 +57,10 @@ if (!empty($updateAvailable)) {
   <ol class="publish-steps">
     <li><strong><i class="state-dot<?= $drafted ? ' state-dot-warn' : '' ?>"></i> <?= $t('Your draft') ?></strong>
       <span><?= $drafted ? $t('{n} change, only you see it|{n} changes, only you see them', ['n' => $drafted]) : $t('No changes') ?></span></li>
+    <?php if (empty($desktop)): // Lou Desktop: nobody reviews ?>
     <li><strong><i class="state-dot<?= $stagingOpen ? ' state-dot-warn' : '' ?>"></i> <?= $t('Waiting for review') ?></strong>
       <span><?= $stagingOpen ? $t('{n} change|{n} changes', ['n' => $staged]) : $t('Nothing') ?></span></li>
+    <?php endif ?>
     <li><strong><i class="state-dot<?= $unpublished && !$stagingOpen ? ' state-dot-warn' : ' state-dot-ok' ?>"></i> <?= $t('Live') ?></strong>
       <span><?= $last !== null ? $t('Published {!time} by {name}', ['time' => $time((string) ($last['live_at'] ?? $last['at'])), 'name' => $who($last['by'])])
           : ($live ? $t('Published {!time}', ['time' => $time($live['at'])]) : $t('The live site has not been published from the admin yet.')) ?></span></li>

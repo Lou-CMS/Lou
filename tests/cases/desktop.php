@@ -11,6 +11,7 @@ use Lou\Build\Builder;
 use Lou\Build\IndexNow;
 use Lou\Build\Maintenance;
 use Lou\Build\StaticExport;
+use Lou\Content\Workspace;
 use Lou\Db\Database;
 use Lou\LouException;
 use Lou\Support\Fs;
@@ -230,9 +231,123 @@ test('desktop admin: no page leads to a server-only screen or offers a preview l
         check(!str_contains($r->body, 'data-share') && !str_contains($r->body, 'id="share-box"'), "$route offers no link others can't open");
     }
     check(array_diff(['edit', 'review', 'code', 'dashboard', 'pages', 'settings', 'theme', 'site-health'], $opened) === [], 'opened: ' . implode(', ', $opened));
-    $review = $admin->handle(admin_req('GET', 'review', [], $html))->body;
-    check(str_contains($review, 'Publish 1 change'), 'Review had a change to show');
-    check(!str_contains($review, 'Send to someone for review'), 'there is nobody else to send it to');
+    contains($admin->handle(admin_req('GET', 'review', [], $html))->body, 'Publish 1 change');   // there was something to show
+});
+
+test('desktop admin: one Publish page lists every change, whoever made it, and publishes them together', function () {
+    [$admin, $session, $app] = desktop_admin();
+    $html = ['headers' => ['accept' => 'text/html']];
+    $get = static fn (string $r): string => $admin->handle(admin_req('GET', $r, [], $html))->body;
+    $post = static fn (string $r, array $p = []): \Lou\Http\Response => $admin->handle(admin_req('POST', $r, $p + ['_csrf' => (string) $session->get('csrf')], $html));
+    $page = $get('review');
+    contains($page, '<h1>Publish</h1>');
+    contains($page, 'No new changes');
+    check(!str_contains($page, 'Preview the whole site') && preg_match('/form="publish-form" disabled>Publish</', $page) === 1, 'nothing to preview or publish');
+
+    $post('custom-css', ['css' => "body { color: #333; }\n"]);
+    // an assistant's change waits on staging, as over MCP
+    $llm = Workspace::draft($app, 'llm:Claude');
+    $llm->open();
+    $home = '/content/pages/home/en.json';
+    $title = static fn (string $t): string => json_encode(['title' => $t] + json_decode((string) file_get_contents($llm->siteDir() . $home), true));
+    Fs::write($llm->siteDir() . $home, $title('Robot title'));
+    $files = $llm->apply();
+    Workspace::staging($app)->addSubmission('llm:Claude', 'A better title', $files);
+    $page = $get('review');
+    contains($page, '<h2>2 changes</h2>');
+    contains($page, 'Publish 2 changes');
+    contains($page, 'A better title');
+    check(preg_match('#<a href="[^"]*r=review" aria-current="page">.*?<span>Publish</span><span class="count" title="2 changes">2</span>#s', $page) === 1, 'the menu says Publish and counts both');
+    foreach (['Review', 'Send for review', 'waiting for review', 'Your draft'] as $gone) {
+        check(!str_contains(strip_tags($page), $gone), "no \"$gone\" on the page");
+    }
+    // the whole site with both changes, in one preview
+    preg_match('#action="[^"]*r=draft-preview".*?name="path" value="/"#s', $page, $m);
+    check($m !== [], 'Preview the whole site opens the home page');
+    $r = $post('draft-preview', ['path' => '/']);
+    check($r->status === 303 && preg_match('#/p/([^/]+)/$#', (string) $r->headers['Location'], $m) === 1, 'the preview opens');
+    $dir = $app->outputDir() . '/' . trim((string) $app->config['endpoint_dir'], '/') . "/p/$m[1]";
+    check(str_contains((string) file_get_contents("$dir/en/index.html"), 'Robot title') && is_file("$dir/custom.css"), 'with the changes of both');
+
+    preg_match('/name="draft_rev" value="([^"]+)"/', $page, $d);
+    preg_match('/name="rev" value="([^"]+)"/', $page, $s);
+    $r = $post('publish', ['draft' => '1', 'draft_rev' => $d[1], 'rev' => $s[1], 'summary' => 'Both']);
+    contains($r->body, 'The live site is updated.');
+    check(str_contains((string) file_get_contents($app->siteDir . $home), 'Robot title') && is_file("$app->siteDir/custom.css"), 'both are published');
+
+    // Undo all changes takes back everything the page lists
+    $post('custom-css', ['css' => "body { color: #444; }\n"]);
+    $llm->open();
+    Fs::write($llm->siteDir() . $home, $title('Another title'));
+    Workspace::staging($app)->addSubmission('llm:Claude', '', $llm->apply());
+    contains($get('review'), '<h2>2 changes</h2>');
+    $post('revert');
+    contains($page = $get('review'), 'All changes were undone.');
+    contains($page, 'No new changes');
+});
+
+test('desktop admin: a plugin\'s places are on the Publish page and get the site once it is published', function () {
+    [, $session, $app] = desktop_admin();
+    $src = plugin_fixture('places', 'LouLocal\\Places');
+    Fs::write("$src/views/part.php", '<p>A part</p>');
+    file_put_contents("$src/Plugin.php", str_replace('    $r->endpoint(', <<<'PHP'
+    $r->publishPlaces(
+            static fn (\Lou\Plugin\AdminContext $a, array $what): string => $a->render('part') . '<p id="places">' . json_encode($what) . '</p>',
+            static fn (\Lou\Plugin\AdminContext $a): array => (array) ($a->req->post['places'] ?? []),
+            static function (\Lou\Plugin\AdminContext $a, array $places): array { $GLOBALS['sent'][] = $places; return ['query' => 'r=history', 'message' => 'Off it goes']; },
+        );
+        $r->endpoint(
+PHP, (string) file_get_contents("$src/Plugin.php")));
+    Fs::write("$app->root/.env.php", "<?php return ['profile' => 'desktop', 'local_plugins' => true, 'app_plugins' => ['places']];\n");
+    $app = new App($app->root);
+    (new Lou\Plugin\Store($app))->installZip(Lou\Plugin\Package::build($src, temp_dir(), null));
+    plugin_manager($app)->enable('places');
+    (new Builder($app))->build();
+    $admin = new AdminApp($app, new Database($app->databaseFile()), $session);
+    $html = ['headers' => ['accept' => 'text/html']];
+    $get = static fn (string $r): string => $admin->handle(admin_req('GET', $r, [], $html))->body;
+    $post = static fn (string $r, array $p = []): \Lou\Http\Response => $admin->handle(admin_req('POST', $r, $p + ['_csrf' => (string) $session->get('csrf')], $html));
+    $GLOBALS['sent'] = [];
+    contains($get('review'), '<p id="places">{"changes":0,"ready":true}</p>');
+
+    // no changes: straight to the places, without a build
+    $build = file_get_contents("$app->varDir/live.json");
+    $r = $post('publish', ['places' => ['a']]);
+    check($r->status === 303 && str_ends_with((string) $r->headers['Location'], '?r=history') && $GLOBALS['sent'] === [['a']], 'sent at once');
+    check(file_get_contents("$app->varDir/live.json") === $build, 'and not built again');
+    contains($get('history'), 'Off it goes');
+
+    // a change: published here first, then handed over, in the build's last request
+    $post('custom-css', ['css' => "body { color: #333; }\n"]);
+    contains($page = $get('review'), '{"changes":1,"ready":true}');
+    contains($page, 'Saved to your draft.');   // the plugin's part doesn't take the notice of the page
+    preg_match('/name="draft_rev" value="([^"]+)"/', $page, $d);
+    $first = \Lou\Build\Job::$first;
+    \Lou\Build\Job::$first = 0.0;
+    try {
+        $r = $post('publish', ['draft' => '1', 'draft_rev' => $d[1], 'places' => ['a', 'b']]);
+    } finally {
+        \Lou\Build\Job::$first = $first;
+    }
+    $job = \Lou\Build\Job::active($app);
+    check($job !== null && count($GLOBALS['sent']) === 1, 'nothing is sent while it still builds');
+    $post('job-step', ['job' => $job->id]);
+    $r = $admin->handle(admin_req('GET', 'job', [], $html + ['query' => ['job' => $job->id]]));
+    check($r->status === 303 && $GLOBALS['sent'] === [['a'], ['a', 'b']] && is_file("$app->siteDir/custom.css"), 'then to the ticked places');
+    check($admin->handle(admin_req('GET', 'job', [], $html + ['query' => ['job' => $job->id]]))->status === 200 && count($GLOBALS['sent']) === 2, 'opening the result again sends nothing');
+    unset($GLOBALS['sent']);
+});
+
+test('desktop admin: no text speaks of Review, in any language', function () {
+    $keys = array_keys(require dirname(__DIR__, 2) . '/src/Admin/lang/hu.php');
+    foreach (['en' => '/\bReview\b(?! \{n\} change| them)/', 'hu' => '/Jóváhagyás(?! után)/u'] as $lang => $word) {
+        $desktop = \Lou\Admin\I18n::load($lang, true);
+        foreach ($keys as $key) {
+            check(preg_match($word, $desktop->plain($key)) === 0, "$lang: " . $desktop->plain($key));
+        }
+        check(\Lou\Admin\I18n::load($lang)->plain('Review') === ['en' => 'Review', 'hu' => 'Jóváhagyás'][$lang], "a server keeps its Review ($lang)");
+    }
+    check(\Lou\Admin\I18n::load('en', true)->js()['Review'] === 'Publish' && \Lou\Admin\I18n::load('en')->js() === [], 'the editor\'s script too');
 });
 
 test('desktop admin: the same routes stay on a server install', function () {
