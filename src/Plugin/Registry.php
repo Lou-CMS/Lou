@@ -43,6 +43,8 @@ final class Registry
     private array $csp = [];
     /** @var array<string, callable> */
     private array $publishedAt = [];
+    /** @var ?array{plugin: string, view: callable, choose: callable, send: callable, match: list<string>} */
+    private ?array $publishPlaces = null;
     /** @var array<string, string> extension point => the plugin that offers it */
     private array $points = [];
     /** @var array<string, list<array{plugin: string, value: mixed}>> */
@@ -202,6 +204,20 @@ final class Registry
         $this->publishedAt[$this->id()] = $fn;
     }
 
+    /**
+     * Lou Desktop only: the places its Publish page (views/desktop-publish.php) sends the site to. One plugin has them.
+     * @param callable $view fn(AdminContext, array{changes: int, ready: bool} $what): string, the places and the Publish button as
+     *        escaped HTML; their fields belong to the page's form with form="publish-form". ready: the changes can be published
+     * @param callable $choose fn(AdminContext): list<string>, the places ticked in the request that publishes
+     * @param callable $send fn(AdminContext, list<string> $places): array{query: string, message: string}, called once this
+     *        computer's copy of the site has the changes: starts sending it, and says where to go and what to say there
+     * @param list<string> $match the plugin's admin routes that mark Publish in the menu as current
+     */
+    public function publishPlaces(callable $view, callable $choose, callable $send, array $match = []): void
+    {
+        $this->publishPlaces = ['plugin' => $this->id(), 'view' => $view, 'choose' => $choose, 'send' => $send, 'match' => array_values($match)];
+    }
+
     /** A command for `php lou <name>`: fn(Context, list<string> $args): int (the exit code). */
     public function cli(string $name, string $help, callable $run): void
     {
@@ -319,6 +335,12 @@ final class Registry
     public function publishedAddresses(): array
     {
         return $this->publishedAt;
+    }
+
+    /** @return ?array{plugin: string, view: callable, choose: callable, send: callable, match: list<string>} */
+    public function placesToPublish(): ?array
+    {
+        return $this->publishPlaces;
     }
 
     /** @return array<string, array{plugin: string, help: string, run: callable}> */

@@ -56,9 +56,28 @@ trait JobRoutes
                 return $rev;
             }
         }
-        $job = Job::start($this->app, Job::PUBLISH, (string) $this->user(), ['rev' => $rev, 'force' => $this->req->input('force') === '1']);
+        $params = ['rev' => $rev, 'force' => $this->req->input('force') === '1'];
+        $to = $this->app->isDesktop() ? $this->plugins()->registry()->placesToPublish() : null;
+        if ($to !== null) {
+            $params['places'] = ($to['choose'])($this->adminContext($to['plugin']));
+            if (!$s->exists() && !$this->unpublished()) {
+                return $this->sendToPlaces($params['places']);   // nothing new here, only a place that is behind
+            }
+        }
+        $job = Job::start($this->app, Job::PUBLISH, (string) $this->user(), $params);
         $job->run(Job::budget(Job::$first), $this->db);
         return $this->jobPage($job);
+    }
+
+    /** Lou Desktop: this computer's copy has the changes, the plugin that knows the places takes over. @param list<string> $places */
+    private function sendToPlaces(array $places): Response
+    {
+        $to = $this->plugins()->registry()->placesToPublish();
+        if ($to === null) {   // switched off since
+            return $this->done('review', $this->tr('The changes are published.'));
+        }
+        $next = ($to['send'])($this->adminContext($to['plugin']), $places);
+        return $this->doneAt($next['query'], $next['message']);
     }
 
     /** Rebuild the live site and previews with the code on disk (after an update). */
@@ -132,6 +151,9 @@ trait JobRoutes
             }
             if ($job->kind() === Job::REBUILD) {
                 return $this->page($this->tr('Rebuilt'), 'message', ['message' => $this->tr('The site was rebuilt with Lou {version} ({n} pages).', ['version' => App::VERSION, 'n' => $r['result']['pages']])]);
+            }
+            if ($this->app->isDesktop() && ($places = $job->takePlaces()) !== null) {
+                return $this->sendToPlaces($places);
             }
             if (!empty($r['git_error'])) {
                 $r['result']['warnings'][] = $this->tr('The Git commit failed: {error}', ['error' => $r['git_error']]);

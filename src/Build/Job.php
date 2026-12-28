@@ -65,6 +65,7 @@ final class Job
     /**
      * Start a job. Refused while another one is unfinished.
      * @param array<string, mixed> $params publish: rev (the staging revision reviewed), force (overwrite conflicts);
+     *     and places (Lou Desktop: where to send the site afterwards, see takePlaces());
      *     rebuild: settings (Settings::diff() of the change it is for, taken back when the build fails or is cancelled)
      */
     public static function start(App $app, string $kind, string $by, array $params = []): self
@@ -204,6 +205,21 @@ final class Job
     public function after(): ?array
     {
         return $this->data['then'] ?? null;
+    }
+
+    /**
+     * Lou Desktop: the places to send this publish to, given out once: opening the result again must not send again.
+     * @return ?list<string> null when they were taken before
+     */
+    public function takePlaces(): ?array
+    {
+        $places = $this->data['params']['places'] ?? null;
+        if (!is_array($places) || !empty($this->data['places_taken'])) {
+            return null;
+        }
+        $this->data['places_taken'] = true;
+        $this->save();
+        return array_values(array_filter($places, 'is_string'));
     }
 
     /** Whether this rebuild is for a settings change. */

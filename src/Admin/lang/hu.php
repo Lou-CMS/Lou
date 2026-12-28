@@ -2649,4 +2649,17 @@ return [
     'Tap a text or an image on the page, or pick one here.' => 'Koppints egy szövegre vagy képre az oldalon, vagy válassz itt egyet.',
     'Tap a text or an image on the page. A text is saved when you tap outside it; an image can be replaced or described.' => 'Koppints az oldalon egy szövegre vagy képre. A szöveg mentődik, ha mellé koppintasz; a képet lecserélheted, vagy leírást adhatsz hozzá.',
     'Repeating parts (cards, columns, gallery images…) and paragraphs in longer texts show a small toolbar when you tap them: duplicate, move or delete. Duplicate an image, then tap the copy to upload a new file.' => 'Az ismétlődő részekre (kártyák, oszlopok, galériaképek…) és a hosszabb szövegek bekezdéseire koppintva egy kis eszköztár jelenik meg: másolat, áthelyezés vagy törlés. Képnél készíts másolatot, majd a másolatra koppintva tölts fel új fájlt.',
+
+    // Lou Desktop's Publish page
+    'Publish' => 'Közzététel',
+    'No new changes' => 'Nincs új módosítás',
+    'Changes you make to the site are listed here until you publish them.' => 'Itt jelennek meg az oldalon végzett módosításaid, amíg közzé nem teszed őket.',
+    'Edit pages' => 'Oldalak szerkesztése',
+    'Preview the whole site' => 'A teljes oldal előnézete',
+    'Undo all changes since the last publish?' => 'Visszavonod az összes módosítást az utolsó közzététel óta?',
+    'Undo all changes' => 'Összes visszavonása',
+    'Put it online' => 'Közzététel a weben',
+    'Your choices are saved. Publish when you are ready.' => 'A választásaidat elmentettük. Ha készen állsz, tedd közzé.',
+    'All changes were undone.' => 'Minden módosítás visszavonva.',
+    'The changes are published.' => 'A módosítások közzétéve.',
 ];

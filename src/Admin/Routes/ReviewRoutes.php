@@ -49,6 +49,9 @@ trait ReviewRoutes
             return $this->conflictPage($d);
         }
         $files = $this->submitDraft($d, $this->req->input('summary'), $this->req->input('force') === '1', $ready);
+        if ($this->app->isDesktop()) {   // only the conflict screen comes here: nobody else to send it to
+            return $this->done('review', $this->tr('Your choices are saved. Publish when you are ready.'));
+        }
         return $this->done('review', $this->tr('Submitted {n} change for review.|Submitted {n} changes for review.', ['n' => ChangeGroups::count($files)])
             . ($ready ? ' ' . $this->tr('The preview is ready.') : ''));
     }
@@ -85,7 +88,7 @@ trait ReviewRoutes
             throw \Lou\Build\Job::busy($job);
         }
         $s = Workspace::staging($this->app);
-        if ($s->exists() && ($s->validate() || $s->conflicts())) {
+        if ($s->exists() && ($s->validate() || ($s->conflicts() && $this->req->input('force') !== '1'))) {
             throw new LouException($this->tr('What is waiting for review can\'t be published yet. Settle that first.'));
         }
         $d->rebase();
@@ -98,7 +101,7 @@ trait ReviewRoutes
         return (string) $s->meta()['rev'];
     }
 
-    /** One page of the person's draft as visitors would see it, in a new tab. */
+    /** The person's draft as visitors would see it, in a new tab, at one of its pages or the home page. */
     private function rPostDraftPreview(): Response
     {
         $p = (new Previews($this->app))->stable('review', 'draft:' . $this->owner(), $this->user(), 3600);
@@ -122,9 +125,12 @@ trait ReviewRoutes
         $files = array_filter((array) ($this->req->post['files'] ?? []), 'is_string');
         $undone = ChangeGroups::count(array_values(array_intersect($this->draft()->changedFiles(), $files)));
         $files ? $this->draft()->revert($files) : $this->draft()->discard();
+        if (!$files && $this->app->isDesktop()) {   // "Undo all changes" lists what an assistant sent too
+            Workspace::staging($this->app)->discard();
+        }
         $this->rebuildDraftPreviews();
         $this->db->audit('editor', 'revert', $files ? implode(', ', $files) : 'all', $this->user());
-        return $this->done('review', $files ? $this->tr('Undid {n} change in your draft.|Undid {n} changes in your draft.', ['n' => $undone]) : $this->tr('Your draft was discarded.'));
+        return $this->done('review', $files ? $this->tr('Undid {n} change in your draft.|Undid {n} changes in your draft.', ['n' => $undone]) : ($this->app->isDesktop() ? $this->tr('All changes were undone.') : $this->tr('Your draft was discarded.')));
     }
 
     private function rGetReview(): Response
@@ -157,7 +163,22 @@ trait ReviewRoutes
         // templates on staging (or live) that still use helpers which moved into a plugin
         $vars['deprecated'] = \Lou\Plugin\Deprecations::find($this->app, Workspace::staging($this->app)->exists() ? Workspace::staging($this->app)->app()->siteDir : null);
         $vars['pictures'] = $this->pictureExists(...);
+        if ($this->app->isDesktop()) {
+            return $this->desktopPublishPage($s, $vars);
+        }
         return $this->page($this->tr('Review'), 'review', $vars);
+    }
+
+    /** Lou Desktop: the same changes on its one Publish page, next to the places the site goes to. @param array<string, mixed> $vars */
+    private function desktopPublishPage(Workspace $s, array $vars): Response
+    {
+        $vars['count'] = $this->toPublish();
+        $vars['paths'] = $vars['open'] ? $this->pagePaths($s, $vars['items']) : [];
+        $vars['ready'] = $vars['open'] ? !$vars['problems'] : ($vars['count'] > 0 || $this->unpublished());
+        $to = $this->plugins()->registry()->placesToPublish();
+        $vars['places'] = $to === null ? null
+            : (string) ($to['view'])($this->adminContext($to['plugin']), ['changes' => $vars['count'], 'ready' => empty($vars['problems'])]);
+        return $this->page($this->tr('Publish'), 'desktop-publish', $vars);
     }
 
     /**

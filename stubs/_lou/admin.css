@@ -496,7 +496,7 @@ fieldset.plain>small{display:block}
 del+ins{margin-left:.25rem}
 .image-change{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.4rem 0 0}.fields .image-change{margin:0}
 .image-change .thumb{width:5.25rem;height:3.5rem;object-fit:cover;margin:0}
-@media(min-width:64rem){.review-cols{grid-template-columns:minmax(0,1fr) 19.5rem}.review-side{position:sticky;top:4rem}}
+@media(min-width:64rem){.review-cols{grid-template-columns:minmax(0,1fr) 19.5rem}.review-cols.with-places{grid-template-columns:minmax(0,1fr) 24rem}.review-side{position:sticky;top:4rem}}
 button.link{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer}button.link:hover{text-decoration:underline}
 .change-note{margin:.15rem 0 0;font-size:13px}
 .change-diff>pre.diff-lines{margin:.3rem 0 .2rem;padding:.5rem .65rem;max-height:26rem;overflow:auto;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius)}

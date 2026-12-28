@@ -17,6 +17,7 @@ $icons = [
     'gear'    => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
     'brush'   => '<path d="M14.5 4.5l5 5L11 18l-5-5z"/><path d="M6 13c-2 0-3 1.5-3 3.5S2 20 2 20s3 .5 5-1 1.5-3 1.5-3"/>',
     'download' => '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 19h16"/>',
+    'upload'  => '<path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 19h16"/>',
     'ext'     => '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/>',
     'menu'    => '<path d="M4 6h16M4 12h16M4 18h16"/>',
     'stack'   => '<rect x="4" y="3" width="16" height="6" rx="1"/><rect x="4" y="11" width="16" height="6" rx="1"/><path d="M6 21h12"/>',
@@ -59,7 +60,9 @@ $shell = !empty($user) && empty($flow);
   <?php else: ?>
   <a class="topbar-site" href="<?= $e($siteLink) ?>" target="_blank" rel="noopener"><?= $e($siteName) ?> <?= $svg('ext') ?><span class="sr"><?= $t('(opens the live site)') ?></span></a>
   <?php endif ?>
-  <?php if ($drafted): ?>
+  <?php if (!empty($desktop) && $toPublish): // one count, whoever made the changes ?>
+    <a class="topbar-status" href="<?= $self ?>?r=review" title="<?= $t('Visitors don’t see these changes yet') ?>"><?= $t('{n} change|{n} changes', ['n' => $toPublish]) ?></a>
+  <?php elseif ($drafted): ?>
     <a class="topbar-status" href="<?= $self ?>?r=review" title="<?= $t('Visitors don’t see these changes yet') ?>"><span class="hide-sm"><?= $t('Draft') ?>:&nbsp;</span><?= $t('{n} change|{n} changes', ['n' => $drafted]) ?></a>
   <?php elseif ($staged): $waiting = $t('{n} waiting for review', ['n' => $staged]); /* phones: only the count, like the menu's badge */ ?>
     <a class="topbar-status" href="<?= $self ?>?r=review" title="<?= $waiting ?>" aria-label="<?= $waiting ?>"><span class="hide-sm"><?= $waiting ?></span><span class="count" aria-hidden="true"><?= (int) $staged ?></span></a>

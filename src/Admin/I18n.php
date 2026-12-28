@@ -62,18 +62,50 @@ final class I18n
         'Restore my text', 'Keep the saved version',
     ];
 
+    /**
+     * Lou Desktop has one person and no review: the Review page is its Publish page (views/desktop-publish.php), so the
+     * texts that speak of it say so. The longest match counts, and a match is not looked at again.
+     */
+    private const DESKTOP = [
+        'en' => [
+            'Review and publish' => 'Publish', 'Review and submit' => 'Publish', 'Review {n} change' => 'Review {n} change',
+            'Review them again' => 'Review them again', 'Review' => 'Publish',
+            'submit it on the Review page' => 'publish it on the Publish page', 'submit them on the Review page' => 'publish them on the Publish page',
+            'Submit it under Review' => 'Publish it', 'submit everything together under Review' => 'publish everything together on the Publish page',
+            'Build the preview under Review' => 'Build the preview on the Publish page', 'submit them under Review yourself' => 'they wait in your draft',
+            'then submit it' => 'then publish it',
+            'they are submitted for review at once and the preview is built' => 'they go to the Publish page at once',
+            'Back to Review' => 'Back to Publish', 'Back to review' => 'Back to Publish', 'Submit with these choices' => 'Use these choices',
+            'Go to Review' => 'Go to Publish', 'to Review' => 'to the Publish page', 'on Review' => 'on the Publish page', 'in Review' => 'on the Publish page',
+            'through Review' => 'through the Publish page', 'Send it to Review' => 'Put it on the Publish page', 'the Review preview' => 'the preview',
+            'waiting for review: Review asks you what to do when you submit' => 'waiting to be published: you are asked what to do when you publish', 'waiting for review' => 'waiting to be published',
+            'waits for review' => 'waits to be published',
+        ],
+        'hu' => [
+            'Jóváhagyás és közzététel' => 'Közzététel', 'Ellenőrzés és beküldés' => 'Közzététel',
+            'küldd be a Jóváhagyás oldalon' => 'tedd közzé a Közzététel oldalon', 'jóváhagyásra kerül' => 'a Közzététel oldalra kerül',
+            'küldj be mindent együtt a Jóváhagyás oldalon' => 'tegyél közzé mindent együtt a Közzététel oldalon',
+            'a Jóváhagyás oldalon, majd küldd be' => 'a Közzététel oldalon, majd tedd közzé', 'a Jóváhagyás oldalon küldd be őket' => 'a Közzététel oldalon teheted közzé őket',
+            'sem került jóváhagyásra' => 'sem került a Közzététel oldalra', 'Jóváhagyásra teszed' => 'A Közzététel oldalra teszed',
+            'Azonnali beküldés jóváhagyásra' => 'Azonnal a Közzététel oldalra', 'Beküldés ezekkel a választásokkal' => 'Ezekkel a választásokkal',
+            'beküldéskor a Jóváhagyás oldal megkérdezi' => 'közzétételkor kiválaszthatod', 'jóváhagyásra vár' => 'közzétételre vár',
+            'jóváhagyáshoz' => 'közzétételhez', 'Jóváhagyáshoz' => 'Közzétételhez', 'Jóváhagyásnál' => 'Közzétételnél',
+            'jóváhagyásra' => 'közzétételre', 'Jóváhagyásra' => 'Közzétételre', 'jóváhagyási' => 'közzétételi', 'Jóváhagyás' => 'Közzététel',
+        ],
+    ];
+
     /** @param array<string, string> $messages */
-    private function __construct(public readonly string $lang, private readonly array $messages)
+    private function __construct(public readonly string $lang, private readonly array $messages, private readonly bool $desktop)
     {
     }
 
-    public static function load(string $lang): self
+    public static function load(string $lang, bool $desktop = false): self
     {
         if (!isset(self::LANGUAGES[$lang])) {
             $lang = 'en';
         }
         $file = __DIR__ . "/lang/$lang.php";
-        return new self($lang, $lang !== 'en' && is_file($file) ? (array) require $file : []);
+        return new self($lang, $lang !== 'en' && is_file($file) ? (array) require $file : [], $desktop);
     }
 
     /** The best admin language for an Accept-Language header, or null if none fits. */
@@ -123,21 +155,27 @@ final class I18n
         return $this->lang === 'en' || isset($this->messages[$message]);
     }
 
-    /** @return array<string, string> the translations admin.js needs (empty for English) */
+    /** @return array<string, string> the texts admin.js needs that differ from the English in it */
     public function js(): array
     {
         $out = [];
         foreach (self::JS as $key) {
-            if (isset($this->messages[$key])) {
-                $out[$key] = $this->messages[$key];
+            if (isset($this->messages[$key]) || $this->text($key) !== $key) {
+                $out[$key] = $this->text($key);
             }
         }
         return $out;
     }
 
-    private function render(string $message, array $vars, bool $html): string
+    private function text(string $message): string
     {
         $text = $this->messages[$message] ?? $message;
+        return $this->desktop ? strtr($text, self::DESKTOP[$this->lang] ?? []) : $text;
+    }
+
+    private function render(string $message, array $vars, bool $html): string
+    {
+        $text = $this->text($message);
         if (str_contains($text, '|') && array_key_exists('n', $vars)) {
             $forms = explode('|', $text, 2);
             $text = (int) $vars['n'] === 1 ? $forms[0] : $forms[1];

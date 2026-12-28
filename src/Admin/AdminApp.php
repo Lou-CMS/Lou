@@ -522,7 +522,7 @@ final class AdminApp
     private function i18n(): I18n
     {
         return $this->i18n ??= I18n::load($this->prefs()->lang ?: $this->siteAdminLanguage()
-            ?: (I18n::negotiate($this->req->header('accept-language')) ?? 'en'));
+            ?: (I18n::negotiate($this->req->header('accept-language')) ?? 'en'), $this->app->isDesktop());
     }
 
     /**
@@ -836,7 +836,8 @@ final class AdminApp
             'rebuild' => $this->rebuildLive(...),
             'time'   => fn (): int => $this->time(),
             'draft'  => fn (): Workspace => $this->draft(),
-            'render' => fn (string $file, array $vars): string => $this->renderView($file, $this->viewVars('', $file, $vars)),
+            // a part of a page: the notice is for the page around it
+            'render' => fn (string $file, array $vars): string => $this->renderView($file, $this->viewVars('', $file, $vars + ['flash' => null])),
         ]);
     }
 
@@ -1036,6 +1037,12 @@ final class AdminApp
         return $maintenance !== null ? $maintenance['siteUrl'] : $site . '/';
     }
 
+    /** Lou Desktop: how many changes the next publish has, the draft's and staging's together. */
+    private function toPublish(): int
+    {
+        return ChangeGroups::count(array_values(array_unique([...$this->draft()->changedFiles(), ...Workspace::staging($this->app)->changedFiles()])));
+    }
+
     /**
      * Lou Desktop's second link in the top bar, next to the one to the local copy: the site visitors see. A plugin may
      * know better than Settings (Registry::publishedAt()); '' while the site has no address at all.
@@ -1203,14 +1210,18 @@ final class AdminApp
             // Theme → Options is in the menu when the theme offers any
             'themeOptions' => $this->role() === 'admin' && is_file($this->app->siteDir . '/' . \Lou\Content\ThemeOptions::DEFINITION),
             'updateCheckDue'  => $this->role() === 'admin' && !$this->app->isDesktop() && $this->updater()->autoCheckDue($this->time()),
-            'flash'       => $this->takeFlash(),
+            'flash'       => array_key_exists('flash', $vars) ? null : $this->takeFlash(),
             'maintenance' => $maintenance = ($this->session->get('user') && !$this->app->isDesktop() ? $this->maintenanceBar() : null),
             'siteLink'    => $this->session->get('user') && !$this->oauthFlow ? $this->siteLink($maintenance) : null,
-            'customCode'  => $this->session->get('user') && in_array($view, ['edit', 'review'], true) && $this->customCodeInUse(),
+            'customCode'  => $this->session->get('user') && in_array($view, ['edit', 'review', 'desktop-publish'], true) && $this->customCodeInUse(),
             // the top bar's MCP status: admins always (they can switch it), editors while it is on (they approve connections)
             'mcpState'    => Users::atLeast($this->role(), 'editor') && !$this->app->isDesktop() ? $this->mcp()->state() : null,
             // Lou Desktop: no login, no server-only screens (Desktop::SERVER_ONLY)
             'desktop'     => $this->app->isDesktop(),
+            // Lou Desktop: everything that waits to be published, the person's own and what an assistant sent, each once
+            'toPublish' => $this->app->isDesktop() && $this->session->get('user') ? $this->toPublish() : 0,
+            // the plugin's own publishing pages belong to Publish in the menu
+            'publishMatch' => $this->app->isDesktop() ? ($this->plugins()->registry()->placesToPublish()['match'] ?? []) : [],
             'publishedLink' => $this->app->isDesktop() && $this->session->get('user') ? $this->publishedLink() : '',
             // each collection gets its own section in the side menu (views/_menu.php)
             'collectionMenu' => $this->session->get('user') && empty($this->oauthFlow) ? $this->collectionMenu() : [],
