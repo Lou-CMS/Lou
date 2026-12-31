@@ -167,7 +167,7 @@ test('scheduled backups: copies are sent, retried, pruned by what was sent, and 
     $config = new Config($c);
     $t = sb_at('2026-12-02 03:05');
     $config->save(['on' => true, 'since' => $t - 86400, 'schedule' => (new Schedule(zone: 'Europe/Budapest'))->toArray(), 'keep' => 1, 'parts' => ['content']]);
-    $config->savePlace(['id' => 'aaaaaaaa', 'type' => 'sftp', 'name' => 'NAS', 'keep' => 2, 'host' => 'nas.example.com', 'user' => 'me']);
+    $config->savePlace(['id' => '12345678', 'type' => 'sftp', 'name' => 'NAS', 'keep' => 2, 'host' => 'nas.example.com', 'user' => 'me']);
     $config->savePlace(['id' => 'bbbbbbbb', 'type' => 'dropbox', 'name' => 'Dropbox', 'keep' => 2, 'app_key' => 'k']);   // not connected yet
     $place = new SbPlace();
     $place->files['holiday.jpg'] = 1;
@@ -182,35 +182,35 @@ test('scheduled backups: copies are sent, retried, pruned by what was sent, and 
     $place->down = true;
     $down = $t + 3 * 86400;
     $run($down);
-    $copy = array_values((new State($config->dir()))->copiesOf('aaaaaaaa'))[0];
+    $copy = array_values((new State($config->dir()))->copiesOf('12345678'))[0];
     check($copy['status'] === 'waiting' && $copy['tries'] === 1 && $copy['vars']['host'] === 'nas.example.com', 'waiting, with the reason');
     check(!(new Runner($c, $down + 60))->hasWork() && (new Runner($c, $down + 601))->hasWork(), 'tried again after ten minutes');
     foreach ([700, 700 + 3700, 700 + 3700 + 10900, 700 + 3700 + 10900 + 21700] as $later) {
         $run($down + $later);
     }
-    $copy = array_values((new State($config->dir()))->copiesOf('aaaaaaaa'))[0];
+    $copy = array_values((new State($config->dir()))->copiesOf('12345678'))[0];
     check($copy['status'] === 'failed' && $copy['tries'] === 5, 'given up');
     contains(implode('', array_map('file_get_contents', glob($app->varDir . '/logs/*') ?: [])), 'backup-not-sent');
 
     $place->down = false;
     $run($t + 4 * 86400);
-    $copies = array_column((new State($config->dir()))->copiesOf('aaaaaaaa'), 'status');
+    $copies = array_column((new State($config->dir()))->copiesOf('12345678'), 'status');
     check($copies === ['sent', 'sent'] && count($place->files) === 3, 'the next one arrives and the failure is forgotten: ' . implode(',', $copies));
 
     // a run the server cut off in the middle of an upload
     State::locked($config->dir(), static function (State $s) use ($app, $t): void {
         $f = sb_files($app)[0];
-        $s->data['copies']["aaaaaaaa|$f"] = ['place' => 'aaaaaaaa', 'file' => $f, 'size' => 1, 'made' => $t + 5 * 86400, 'status' => 'sending', 'tries' => 1, 'next' => $t + 5 * 86400];
+        $s->data['copies']["12345678|$f"] = ['place' => '12345678', 'file' => $f, 'size' => 1, 'made' => $t + 5 * 86400, 'status' => 'sending', 'tries' => 1, 'next' => $t + 5 * 86400];
         $s->save();
     });
     $config->save(['on' => false]);
     $run($t + 5 * 86400 + 10);
-    check(array_values((new State($config->dir()))->copiesOf('aaaaaaaa'))[0]['status'] === 'sent', 'goes on in the next round');
+    check(array_values((new State($config->dir()))->copiesOf('12345678'))[0]['status'] === 'sent', 'goes on in the next round');
 
-    $config->removePlace('aaaaaaaa');
+    $config->removePlace('12345678');
     $files = $place->files;
     $run($t + 6 * 86400);
-    check((new State($config->dir()))->copiesOf('aaaaaaaa') === [] && $place->files === $files, 'a removed place is forgotten, its copies stay');
+    check((new State($config->dir()))->copiesOf('12345678') === [] && $place->files === $files, 'a removed place is forgotten, its copies stay');
 });
 
 test('scheduled backups: S3 requests are signed like Amazon\'s own library does', function () {
@@ -405,10 +405,10 @@ test('scheduled backups: the Dashboard says when backups fail, are late or don\'
     $config = new Config($c);
     $config->save(['on' => true, 'since' => time() - 5 * 86400, 'schedule' => (new Schedule('day', gmdate('H:i', time() - 7 * 3600)))->toArray()]);
     contains($dash($admin), 'A scheduled backup is late');
-    $config->savePlace(['id' => 'aaaaaaaa', 'type' => 'webdav', 'name' => 'Office NAS', 'keep' => 1]);
+    $config->savePlace(['id' => '87654321', 'type' => 'webdav', 'name' => 'Office NAS', 'keep' => 1]);
     State::locked($config->dir(), static function (State $s): void {
         $s->data['slot'] = time();
-        $s->data['copies']['aaaaaaaa|x.zip'] = ['place' => 'aaaaaaaa', 'file' => 'x.zip', 'made' => 1, 'status' => 'failed', 'tries' => 5, 'next' => 0, 'error' => 'The storage is full.', 'vars' => []];
+        $s->data['copies']['87654321|x.zip'] = ['place' => '87654321', 'file' => 'x.zip', 'made' => 1, 'status' => 'failed', 'tries' => 5, 'next' => 0, 'error' => 'The storage is full.', 'vars' => []];
         $s->save();
     });
     contains($dash($admin), 'Backups are not arriving at: Office NAS');

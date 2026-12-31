@@ -39,6 +39,7 @@ final class AdminPages
         $cron = (int) ($state->data['cron'] ?? 0);
         $places = [];
         foreach ($this->config->places() as $id => $p) {
+            $id = (string) $id;   // PHP turns an id of digits only into a number as an array key
             $copies = array_values($state->copiesOf($id));
             $sent = array_values(array_filter($copies, static fn (array $c): bool => $c['status'] === 'sent'));
             $latest = $copies[0] ?? null;
@@ -291,7 +292,7 @@ final class AdminPages
         $missed = (new Runner($a->plugin, $a->time()))->missed($state);
         $names = [];
         foreach ($config->places() as $id => $p) {
-            $latest = array_values($state->copiesOf($id))[0] ?? null;
+            $latest = array_values($state->copiesOf((string) $id))[0] ?? null;
             if ($latest !== null && ($latest['status'] === 'failed' || ($latest['status'] === 'waiting' && $latest['tries'] > 1))) {
                 $names[] = (string) $p['name'];
             }

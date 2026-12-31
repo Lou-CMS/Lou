@@ -57,7 +57,7 @@ $blocked = $on && !$byItself && $cron === null && !$desktop;   // nothing on thi
 <table class="table list table-stack">
   <thead><tr><th><?= $t('Place') ?></th><th><?= $t('Last copy') ?></th><th><?= $t('Status') ?></th><th><span class="sr"><?= $t('Actions') ?></span></th></tr></thead>
   <tbody>
-  <?php foreach ($places as $id => $p): ?>
+  <?php foreach ($places as $id => $p): $id = (string) $id; ?>
     <tr>
       <td><strong><?= $e($p['place']['name']) ?></strong><br><small class="muted"><?php if ($p['place']['name'] !== Places::NAMES[$p['place']['type']]): ?><?= $e(Places::NAMES[$p['place']['type']]) ?> · <?php endif ?><?= $e(Places::where($p['place'])) ?></small></td>
       <td><?= $p['last'] !== null ? $time(gmdate('c', (int) $p['last']['at'])) . '<br><small class="muted">' . $t('{n} copy kept there|{n} copies kept there', ['n' => $p['sent']]) . '</small>' : $t('None yet') ?></td>

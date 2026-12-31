@@ -59,7 +59,7 @@ final class Config
         return max(1, (int) ($this->c->settings()['keep'] ?? self::KEEP));
     }
 
-    /** @return array<string, array<string, mixed>> id => place */
+    /** @return array<array-key, array<string, mixed>> id => place. An id of digits only comes back as a number: cast it. */
     public function places(): array
     {
         $out = [];

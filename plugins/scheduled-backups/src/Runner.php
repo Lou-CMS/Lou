@@ -119,6 +119,7 @@ final class Runner
         $s->data = ['slot' => $slot ?? (int) ($s->data['slot'] ?? 0), 'tries' => 0, 'retry' => 0,
             'last' => ['at' => $this->time(), 'file' => $name, 'size' => (int) filesize($file)]] + $s->data;
         foreach ($this->config->places() as $id => $place) {
+            $id = (string) $id;   // PHP turns an id of digits only into a number as an array key
             if (Places::ready($place, $this->config)) {
                 $s->data['copies']["$id|$name"] = ['place' => $id, 'file' => $name, 'size' => (int) filesize($file), 'made' => $this->time(),
                     'status' => 'waiting', 'tries' => 0, 'next' => 0];
