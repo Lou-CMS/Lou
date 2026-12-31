@@ -1353,6 +1353,17 @@ with the key's name.
   last 24 hours, `admin.js` asks for one in the background
   (`var/update-check.json`), so no page waits for GitHub and there is no
   cron; a new version shows as a badge on Dashboard and Updates.
+  *Update emails* (`Lou\Setup\UpdateNotice`, `update_email` in
+  `var/settings.json`, off until an admin enters an address) sends one email
+  per new release through the site's mailer, in the admin language, with the
+  release text and never the admin's address. The subject says when the
+  release fixes security problems: its changelog section has a `### Security`
+  heading or a `- Security: …` line. With an address set, the daily check also
+  runs after form posts and MCP requests, only where PHP can send the response
+  first (FPM, LiteSpeed), and with `php lou update --notify` from cron.
+  `var/update-email.json` remembers the version; a failed send is noted as
+  `update-email-failed` and tried again an hour later. Installs that follow
+  main or are updated with Git get no emails.
 - **Email** (Settings → Email, admins): sender, "write to a log file" or
   SMTP, and a test email. The SMTP password goes into `var/secrets.json`
   and is never shown again. SMTP settings in `.env.php` still work until

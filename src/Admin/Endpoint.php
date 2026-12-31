@@ -72,7 +72,7 @@ final class Endpoint
 
     /**
      * After the response: previews a publish or a submit marked out of date (Previews::afterResponse), then a due
-     * problem report email. Errors only go to the problem log.
+     * problem report email and the email about a new Lou version. Errors only go to the problem log.
      */
     public static function after(App $app, string $root): void
     {
@@ -86,5 +86,7 @@ final class Endpoint
         }
         // a report email that is due (Dashboard → Site health → Reporting), after the person's page is out
         \Lou\Problems\Reporter::sendDue($root);
+        // the email about a new Lou version (Dashboard → Updates → Update emails)
+        \Lou\Setup\UpdateNotice::afterResponse($root);
     }
 }

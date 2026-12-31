@@ -5,6 +5,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### New
+
+- Update emails: enter an address under Dashboard → Updates, and Lou emails it once about each new version, with what's
+  new. The subject says when a release fixes security problems. With an address set, the daily check also runs after form
+  messages and assistants' requests, not only while an admin has the admin open. For quiet sites there is
+  `php lou update --notify` for cron.
+
 ### Changed
 
 - Lou Desktop: one Publish page in the place of Review. It lists every change, your own and an assistant's, with one

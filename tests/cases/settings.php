@@ -100,7 +100,7 @@ test('settings: parallel changes from several processes all survive', function (
 test('settings: site/config.php can\'t set server settings, including ones added later', function () {
     $root = install();
     check(App::serverOnly() !== [] && array_intersect(App::serverOnly(), App::SITE_ALLOWED) === [], 'server-only and site-allowed keys are apart');
-    foreach (['problems', 'admin_bar', 'indexnow', 'mcp', 'csp', 'admin_slug'] as $k) {
+    foreach (['problems', 'update_email', 'admin_bar', 'indexnow', 'mcp', 'csp', 'admin_slug'] as $k) {
         check(in_array($k, App::serverOnly(), true), "$k is server-only");
     }
     $site = require "$root/site/config.php";

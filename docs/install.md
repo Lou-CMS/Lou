@@ -70,7 +70,8 @@ Then fill in:
 
 **Admin → Dashboard → Updates** (admins only):
 
-- **Check for updates** asks GitHub for the latest release. Lou also checks by itself once a day, but only while an admin has the admin open: the page asks for it in the background, so nothing waits for GitHub, and there is no cron job. A new version shows as a badge on **Dashboard → Updates**.
+- **Check for updates** asks GitHub for the latest release. Lou also checks by itself once a day, while an admin has the admin open: the page asks for it in the background, so nothing waits for GitHub, and no cron job is needed. A new version shows as a badge on **Dashboard → Updates**.
+- **Update emails** sends one email per new version to the address you enter, through the site's own email settings. With an address set, the daily check also runs after form messages and assistants' requests (on PHP-FPM and LiteSpeed, which can answer first and check afterwards). A site that can go days without any of these needs a daily cron job: `0 7 * * * php ~/lou/lou update --notify >/dev/null`. Installs updated with Git or following main get no emails.
 - **Update to x.y.z** downloads the zip, verifies it, swaps in the new code and asks for one rebuild.
 - **Upload a release** does the same with a zip you downloaded yourself, for servers that can't reach GitHub. It can also go back to an older version.
 - **Rebuild the live site** builds every page again from what is already published, at any time: after an update, after changing files over FTP, or when something looks out of date. The Dashboard has the same button. On the command line it is `php lou build`.

@@ -93,11 +93,12 @@ function i18n_keys(): array
             $keys[stripcslashes($lit)] = basename($f);
         }
     }
-    // the Site health page's sentences and hints (ProblemLog::SAY, ::HINT), and the report email (Reporter)
+    // the Site health page's sentences and hints (ProblemLog::SAY, ::HINT), the report email (Reporter) and the update email (UpdateNotice)
     foreach ([...array_values(Lou\Problems\ProblemLog::SAY), ...array_values(Lou\Problems\ProblemLog::HINT)] as $text) {
         $keys[$text] = 'ProblemLog.php';
     }
-    preg_match_all('/\$t->plain\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'/', (string) file_get_contents(dirname(__DIR__, 2) . '/src/Problems/Reporter.php'), $m);
+    preg_match_all('/\$t->plain\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'/', file_get_contents(dirname(__DIR__, 2) . '/src/Problems/Reporter.php')
+        . file_get_contents(dirname(__DIR__, 2) . '/src/Setup/UpdateNotice.php'), $m);
     foreach ($m[1] as $lit) {
         $keys[stripcslashes($lit)] = 'Reporter.php';
     }

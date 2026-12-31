@@ -15,6 +15,7 @@ use Lou\LouException;
 use Lou\Setup\Deployer;
 use Lou\Setup\Release;
 use Lou\Setup\Requirements;
+use Lou\Setup\UpdateNotice;
 use Lou\Setup\Updater;
 use Lou\View;
 
@@ -500,6 +501,17 @@ try {
 
         case 'update':
             $updater = new Updater($app);
+            if (isset($opt['notify'])) {   // for cron: check, and email the address on Dashboard → Updates about a new version
+                if (UpdateNotice::address($app) === '') {
+                    throw new LouException('No address for update emails: enter one in the admin under Dashboard → Updates → Update emails');
+                }
+                if ($updater->blocked() === null && $updater->channel() !== 'main') {
+                    $c = $updater->check();
+                    $sent = UpdateNotice::sendDue($app, $updater);
+                    echo "Installed: {$c['current']}, latest release: {$c['version']}" . ($sent ? ' (email sent)' : '') . "\n";
+                }
+                break;
+            }
             if (($why = $updater->blocked()) !== null) {
                 throw new LouException($why);
             }
@@ -723,7 +735,7 @@ try {
                                               on the server since the last deploy. --pull (for cron): git pull
                                               first (the client repo with --site, plus its submodules) and do
                                               nothing when there is nothing new
-              update [--check] [--zip=FILE] [--force] [--no-build]
+              update [--check|--notify] [--zip=FILE] [--force] [--no-build]
                                               Update Lou from the latest GitHub release (or a release zip), then
                                               build. Content, var/ and .env.php are kept. --check: only report
               release [--version=X] [--out=DIR] [--unsigned] [--commit=SHA] [--same-as=X.Y.Z]

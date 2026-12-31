@@ -7,6 +7,8 @@ namespace Lou\Admin\Routes;
 use Lou\App;
 use Lou\Http\Response;
 use Lou\LouException;
+use Lou\Settings;
+use Lou\Setup\UpdateNotice;
 use Lou\Setup\Updater;
 use Lou\Support\Fs;
 
@@ -40,7 +42,21 @@ trait UpdateRoutes
             'jobWaiting' => \Lou\Build\Job::active($this->app),
             // official plugins with a newer version in the last fetched plugin list (Settings → Plugins updates them)
             'pluginUpdates' => $this->pluginUpdates(),
+            'emails'     => ['address' => UpdateNotice::address($this->app), 'sent' => UpdateNotice::lastSent($this->app), 'saved' => isset($this->req->query['saved'])],
+            'mailReady'  => $this->mailReady(),
         ]);
+    }
+
+    /** Update emails: the address a new Lou version is emailed to ('' = off). */
+    private function rPostUpdateEmail(): Response
+    {
+        $email = trim($this->req->input('email'));
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new LouException($this->tr('Enter a valid email address, or leave it empty to send no emails.'));
+        }
+        Settings::put($this->app, 'update_email', $email !== '' ? $email : null);
+        $this->db->audit('admin', 'settings', 'update emails ' . ($email !== '' ? 'on' : 'off'), $this->user());
+        return Response::redirect($this->self() . '?r=updates&saved=1#update-emails');
     }
 
     private function rPostUpdateCheck(): Response
