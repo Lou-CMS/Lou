@@ -417,8 +417,8 @@ final class Collections
 
     private function makeEntry(Collection $col, string $id, string $lang, array $d, array $shared, string $rel): Entry
     {
-        if ($unknown = array_diff(array_keys($d), self::ENTRY_KEYS)) {
-            $this->notes[] = "$rel: unknown key " . implode(', ', $unknown) . ' (fields go under "fields")';
+        if ($unknown = Keys::unknown($d, self::ENTRY_KEYS)) {
+            $this->notes[] = "$rel: unknown key " . implode(', ', $unknown) . ' (it is ignored; fields go under "fields")';
         }
         $slug = (string) ($d['slug'] ?? $id);
         if (!preg_match(self::ID_RE, $slug)) {

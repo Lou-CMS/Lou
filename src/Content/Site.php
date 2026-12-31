@@ -14,6 +14,11 @@ use Lou\Support\Fs;
 final class Site
 {
     private const ID_RE = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+    /** Keys a page's language file may have (site/content/pages/<id>/<lang>.json). Any other is a build warning. */
+    public const PAGE_KEYS = ['slug', 'title', 'menu_label', 'description', 'template', 'parent', 'fields', 'order', 'list',
+        'visibility', 'seo_title', 'noindex', 'share_image', 'search', 'sitemap'];
+    /** Keys of a page's "list" (the entries it lists). */
+    public const LIST_KEYS = ['collection', 'term', 'per_page', 'sort', 'where'];
 
     /** @var array<string, array<string, Page>> pages[id][lang] */
     private array $pages = [];
@@ -517,6 +522,13 @@ final class Site
 
     private function makePage(string $id, string $lang, array $d, string $file): Page
     {
+        $rel = "content/pages/$id/$lang.json";
+        if ($unknown = Keys::unknown($d, self::PAGE_KEYS)) {
+            $this->warnings[] = "$rel: unknown key " . implode(', ', $unknown) . ' (it is ignored; a page\'s own values go under "fields")';
+        }
+        if (is_array($d['list'] ?? null) && ($unknown = Keys::unknown($d['list'], self::LIST_KEYS))) {
+            $this->warnings[] = "$rel: unknown key in \"list\": " . implode(', ', $unknown) . ' (it is ignored; known: ' . implode(', ', self::LIST_KEYS) . ')';
+        }
         $slug = (string) ($d['slug'] ?? $id);
         $special = in_array($id, [Page::HOME, Page::NOT_FOUND], true);
         if (!$special && !preg_match(self::ID_RE, $slug)) {

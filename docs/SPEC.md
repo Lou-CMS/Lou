@@ -132,6 +132,10 @@ site/content/pages/about/hu.json
   the page out of the site search (6.4).
 - `"visibility"`: `"unlisted"` or `"hidden"` (missing = live), see
   *Visibility* below.
+- Any other key at the top of a page file is ignored, and the build reports
+  it as a warning that names the key it most likely meant (`"tempalte"`,
+  did you mean `"template"`?). The same goes for a key Lou doesn't know
+  inside `"list"`, and for an entry's language file.
 - `home` is a reserved id that builds to the language root.
 - Nested pages: `"parent": "services"` in the JSON. The URL becomes
   `/services-slug/child-slug/`, built from each language's slugs.

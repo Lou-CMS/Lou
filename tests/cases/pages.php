@@ -250,3 +250,33 @@ test('menu: assistants read the menu with get_menu and replace it with save_menu
     $res = call_tool($mcp, $token, 'save_menu', ['menu' => ['home', 'nope']]);
     check(!empty($res['isError']), 'unknown pages are refused');
 });
+
+test('pages: a key Lou does not know in a page file is a build warning that names the likely key', function () {
+    $root = install();
+    $app = new App($root);
+    check(!str_contains(implode("\n", Site::load($app)->warnings()), 'unknown key'), 'the example site has none');
+    foreach (glob(dirname(__DIR__, 2) . '/starters/*/content/pages/*/*.json') ?: [] as $file) {
+        check(Lou\Content\Keys::unknown(Fs::readJson($file), Site::PAGE_KEYS) === [], "$file has only known keys");
+    }
+
+    editJson("$root/site/content/pages/about/en.json", fn ($d) => ['tempalte' => 'page', 'Title' => 'x', 'colour' => 'red', 7 => 'x'] + $d);
+    Fs::writeJson("$root/site/collections/news.json", ['label' => ['en' => 'News', 'hu' => 'Hírek'], 'fields' => ['body' => 'rich']]);
+    editJson("$root/site/content/pages/home/hu.json", fn ($d) => ['list' => ['collection' => 'news', 'perpage' => 5]] + $d);
+    $site = Site::load($app);
+    $warnings = implode("\n", $site->warnings());
+    contains($warnings, 'content/pages/about/en.json: unknown key "tempalte" (did you mean "template"?), "Title" (did you mean "title"?), "colour", "7" (it is ignored');
+    contains($warnings, 'content/pages/home/hu.json: unknown key in "list": "perpage" (did you mean "per_page"?)');
+    check(substr_count($warnings, 'unknown key') === 2, 'one warning per file, none for the other pages');
+    check($site->page('about', 'en')?->template !== '', 'the page still loads');
+
+    // every key Lou reads from a page is on the list: a page that uses them all has no warning
+    editJson("$root/site/content/pages/about/en.json", function ($d) {
+        unset($d['tempalte'], $d['Title'], $d['colour'], $d[7]);
+        return $d + ['order' => 3, 'seo_title' => 'About', 'noindex' => false, 'share_image' => '', 'search' => true, 'sitemap' => true];
+    });
+    editJson("$root/site/content/pages/home/hu.json", function ($d) {
+        unset($d['list']);
+        return $d;
+    });
+    check(!str_contains(implode("\n", Site::load($app)->warnings()), 'unknown key'), 'the known keys pass');
+});
