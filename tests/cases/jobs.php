@@ -407,3 +407,12 @@ test('jobs: enabling a plugin on a bigger site is a rebuild with a progress page
     $bence->handle(admin_req('POST', 'job-cancel', ['job' => $job->id]));
     check(Settings::read($app)['plugins']['newsletter']['enabled'] === false, 'off again');
 });
+
+test('cli: a relative --root is written into the endpoint files as a full path', function () {
+    $root = install();
+    $lou = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/lou');
+    contains((string) shell_exec('cd ' . escapeshellarg($root) . " && $lou build --root=. 2>&1"), 'Built ');
+    $stub = (string) file_get_contents((new App($root))->outputDir() . '/_lou/admin.php');
+    contains($stub, var_export((string) realpath($root), true), 'the web server runs this file from another folder');
+    check(!str_contains($stub, "'.'"), 'no relative root: ' . $stub);
+});
