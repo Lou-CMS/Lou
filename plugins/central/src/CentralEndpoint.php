@@ -110,11 +110,21 @@ final class CentralEndpoint implements Endpoint
         try {
             return Response::json(200, ['ok' => true] + (new Work($ctx))->step($step, $m['run'], self::text($m['version'] ?? null, 40)));
         } catch (LouException $e) {
-            return self::refuse(409, 'failed', ['text' => Redact::line(Redact::text($e->getMessage(), $ctx->app->root), 300)]);
+            return self::refuse(409, 'failed', ['text' => self::reason($e, $ctx->app->root)]);
         } catch (\Throwable $e) {
             $ctx->problems()->exception('plugin:central', $e);
             return self::refuse(500, 'failed', ['text' => 'Something went wrong. The site’s Site health page has the details.']);
         }
+    }
+
+    /**
+     * Why a step failed, without paths and personal data. It only goes into a JSON answer (with nosniff), never a page.
+     * @psalm-taint-escape html
+     * @psalm-taint-escape has_quotes
+     */
+    private static function reason(LouException $e, string $root): string
+    {
+        return Redact::line(Redact::text($e->getMessage(), $root), 300);
     }
 
     /** @param array<string, mixed> $more */
