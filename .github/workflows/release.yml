@@ -1,6 +1,6 @@
 name: Release
 # Publishes lou-X.Y.Z.zip on the GitHub releases page. The zip is what people install and update
-# from without Git (see docs/install.md). Two ways in:
+# from without Git (see docs/releasing.md). Two ways in:
 # - Automatic: merge a change of App::VERSION in src/App.php to main. If there is no vX.Y.Z tag yet,
 #   this workflow tests, builds, creates the tag on that commit and publishes the release. Pushes to
 #   main that leave the version alone, or set one that is already tagged, stop after the first step.

@@ -716,7 +716,7 @@ Deploy options:
   `<next>-main.<UTC time>`, newest build wins; never a release, and never a
   build of the commit already installed). Zips record their commit
   (`App::COMMIT`); a main build of a released commit records that release
-  (`App::SAME_AS_RELEASE`), shown as "same as release X.Y.Z". See `docs/install.md`.
+  (`App::SAME_AS_RELEASE`), shown as "same as release X.Y.Z". See `docs/releasing.md`.
 - **Client site design from a zip (fallback, no Git).** Admin → Theme
   takes a zip of a client repository (Admin → Updates only updates Lou
   itself). The Theme page also shows the last upload (from the audit log)
