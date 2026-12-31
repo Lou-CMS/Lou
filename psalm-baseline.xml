@@ -1036,16 +1036,18 @@
       <code><![CDATA[['git', '-C', $this->root, ...$args]]]></code>
     </TaintedShell>
   </file>
-  <file src="src/View.php">
-    <TaintedFile>
-      <code><![CDATA[md5_file($file)]]></code>
-      <code><![CDATA[md5_file($file)]]></code>
-    </TaintedFile>
+  <file src="src/Template/Scope.php">
     <TaintedInclude>
       <code><![CDATA[$__file]]></code>
       <code><![CDATA[$__file]]></code>
       <code><![CDATA[$__file]]></code>
     </TaintedInclude>
+  </file>
+  <file src="src/View.php">
+    <TaintedFile>
+      <code><![CDATA[md5_file($file)]]></code>
+      <code><![CDATA[md5_file($file)]]></code>
+    </TaintedFile>
     <TaintedSSRF>
       <code><![CDATA[md5_file($file)]]></code>
       <code><![CDATA[md5_file($file)]]></code>

@@ -191,7 +191,7 @@ trait BackupRoutes
     {
         $file = $this->req->files['backup'] ?? null;
         if (!is_array($file) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK || !$this->isUploaded((string) $file['tmp_name'])) {
-            throw new LouException($this->tr('Upload a backup .zip'));
+            throw new LouException($this->tr('Upload a backup (.zip) or a Lou Desktop site (.lou)'));
         }
         $password = $this->req->input('password') ?: null;
         $staging = Workspace::staging($this->app);

@@ -4,12 +4,25 @@ declare(strict_types=1);
 
 namespace Lou\Bridge;
 
+use Lou\Template\Item;
+use Lou\Template\PageInfo;
+use Lou\Template\SiteInfo;
+
 /**
  * Static check for PHP written by an LLM (templates, site/config.php). Template PHP runs on the server
  * at build time, so only a small, safe subset is allowed:
  *   - functions from an allowlist (string, array, math, date, escaping); no callables, no I/O
- *   - method/property access only on $v (the View helper) and on plain variables holding arrays/scalars,
- *     and never through ->app (Lou's internals: config, server paths)
+ *   - method/property access only on $v (the View helper), and only the members listed below: the helpers of
+ *     Lou\View meant for templates, what Template\PageInfo ($v->page, $v->site->page()) and Template\SiteInfo
+ *     ($v->site) have, and an enabled plugin's helpers ($v->forms->fields()). Lou's own machinery (the build,
+ *     config, server paths) can't be reached from $v, and what isn't listed is refused all the same
+ *   - on any other variable only the helpers of a list item, as calls: foreach ($v->entries() as $post) and then
+ *     $post->title(), $post->text('lead') (the public methods of Template\Item). A variable can hold nothing
+ *     else that has methods
+ *   - $v itself is only ever used as $v->…: it can't be assigned, looped into, passed on or printed. The same
+ *     goes for a plugin's helpers ($v->forms->fields() is a call; $v->forms alone is refused), and there is no
+ *     try/catch: a template never holds an object from inside Lou. What it may hold ($v->page, a page from
+ *     $v->site->page()) has only texts and lists in it, private properties included (Template\Held)
  *   - no namespace-relative names (namespace\system() would call \system())
  *   - no pipe operator (PHP 8.5+): 'x' |> 'system' calls a function without naming it in a call
  *   - no eval, include/require, backticks, variable functions/variables, static calls, `new`, superglobals
@@ -37,6 +50,21 @@ final class TemplateGuard
         'list', 'array', 'unset', 'print', 'echo',
     ];
 
+    /**
+     * The members of Lou\View a template may use (lower case). A public member of Lou\View that isn't here is
+     * refused, so a new helper has to be added to this list on purpose (a test compares the two).
+     */
+    public const VIEW = [
+        'layout', 'content', 'partial', 'field', 'has', 'text', 'html', 'raw', 'editable', 'item', 'image', 'img', 'markup',
+        'video', 'file', 'filesize', 'filetype', 'embed', 'scripts', 'search', 'searchresults', 'lang', 'title',
+        'description', 'metatitle', 'head', 'e', 'global', 'editableglobal', 'hasglobal', 'globalimage', 't', 'url',
+        'absoluteurl', 'feed', 'option', 'asset', 'menu', 'children', 'entries', 'pagination', 'terms', 'term', 'entry',
+        'related', 'prev', 'next', 'date', 'dateof', 'alternates', 'seolinks', 'mode', 'page', 'site',
+    ];
+
+    /** The helpers of Lou\View that return one list item (Template\Item) or null: $v->next()?->title(). */
+    private const ONE_ITEM = ['entry', 'prev', 'next', 'term'];
+
     private const SUPERGLOBALS = ['$_GET', '$_POST', '$_SERVER', '$_COOKIE', '$_FILES', '$_ENV', '$_REQUEST', '$_SESSION', '$GLOBALS'];
 
     /** @return list<string> */
@@ -63,6 +91,9 @@ final class TemplateGuard
                 T_GLOBAL, T_STATIC, T_FUNCTION, T_FN, T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM, T_DECLARE, T_NAMESPACE, T_USE,
                 T_DOUBLE_COLON, T_EXIT, T_THROW, T_DOLLAR_OPEN_CURLY_BRACES])) {
                 $bad("'" . $t->text . "'");
+            } elseif ($t->is([T_TRY, T_CATCH, T_FINALLY])) {
+                // a caught error is an object from inside Lou (its trace names server paths, and more)
+                $bad("'" . $t->text . "' (a template can't catch errors: a failing helper stops the build with its message)");
             } elseif ($t->is(T_NAME_RELATIVE)) {
                 // namespace\foo resolves to \foo in a template, so it would slip past the function list
                 $bad("namespace-relative name '" . $t->text . "'");
@@ -89,15 +120,31 @@ final class TemplateGuard
                     $bad("function $name()");
                 }
             } elseif ($t->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR])) {
-                // property/method access must hang off a chain rooted at $v
-                if (!self::rootedAtView($significant, $i)) {
-                    $bad('-> on anything other than $v');
+                // property/method access must hang off a chain rooted at $v, and name a member meant for templates
+                $chain = self::chain($significant, $i);
+                $after = $significant[$i + 2] ?? null;
+                // $post->title(): a helper of a list item, on a variable that holds one (foreach ($v->entries() as $post))
+                $onItem = $chain === null && $prev !== null && $prev->is(T_VARIABLE) && !in_array($prev->text, ['$v', '$this'], true);
+                if ($onItem && $next !== null && $next->is(T_STRING)) {
+                    if (!in_array(strtolower($next->text), self::itemHelpers(), true) || $after?->text !== '(') {
+                        $bad("->{$next->text} on {$prev->text} (a list item has helpers such as {$prev->text}->title(), ->url(), ->text('field'); nothing else has ->)");
+                    }
+                } elseif ($chain === null) {
+                    $bad('-> on anything other than $v or a list item');
                 }
                 if ($next !== null && !$next->is(T_STRING)) {
                     $bad('dynamic property or method names');
                 } elseif ($next !== null && strtolower($next->text) === 'app') {
                     $bad('->app (Lou\'s configuration and server paths)');
+                } elseif ($next !== null && $chain !== null) {
+                    $why = self::member($chain, $next->text, $after !== null && $after->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]), $after?->text === '(');
+                    if ($why !== null) {
+                        $bad($why);
+                    }
                 }
+            } elseif ($t->is(T_VARIABLE) && $t->text === '$v' && !($next !== null && $next->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]))) {
+                // $v = …, foreach (… as $v), [$v], print_r($v): $v would stop being the View, or hand all of it on
+                $bad('$v on its own (use it only as $v->…)');
             } elseif ($t->is(T_STRING) && in_array(strtolower($t->text), ['assert', 'create_function'], true)) {
                 $bad($t->text);
             } elseif ($t->is([T_FILE, T_DIR, T_LINE, T_CLASS_C, T_FUNC_C, T_METHOD_C, T_NS_C, T_TRAIT_C])) {
@@ -120,9 +167,16 @@ final class TemplateGuard
             || $prev->is([T_CONSTANT_ENCAPSED_STRING, T_END_HEREDOC, T_VARIABLE]);
     }
 
-    /** Walk back over `->name`, `?->name`, `(...)` and `[...]` to find the chain's root variable. */
-    private static function rootedAtView(array $tokens, int $i): bool
+    /**
+     * The member names between $v and the `->` at $i, nearest last: [] right after $v, ['site'] in $v->site->…,
+     * ['site', 'page'] in $v->site->page('a', 'en')?->…. Null when the chain doesn't start at $v. Walks back over
+     * `->name`, `?->name`, `(...)` and `[...]`.
+     * @param list<\PhpToken> $tokens
+     * @return list<string>|null
+     */
+    private static function chain(array $tokens, int $i): ?array
     {
+        $names = [];
         $j = $i - 1;
         while ($j >= 0) {
             $t = $tokens[$j];
@@ -142,11 +196,88 @@ final class TemplateGuard
                 continue;
             }
             if ($t->is(T_STRING) && $j > 0 && $tokens[$j - 1]->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR])) {
+                array_unshift($names, strtolower($t->text));
                 $j -= 2;
                 continue;
             }
-            return $t->is(T_VARIABLE) && $t->text === '$v';
+            return $t->is(T_VARIABLE) && $t->text === '$v' ? $names : null;
         }
-        return false;
+        return null;
+    }
+
+    /**
+     * Why $name may not follow the chain (see chain()), or null when it may. $arrow: another -> comes right after it;
+     * $call: a ( does.
+     * @param list<string> $chain
+     */
+    private static function member(array $chain, string $name, bool $arrow, bool $call = false): ?string
+    {
+        $n = strtolower($name);
+        if (str_starts_with($n, '__')) {
+            return "->$name (magic methods)";
+        }
+        $internal = "->$name (Lou's own machinery, not a template helper)";
+        if ($chain === []) {
+            if ($n === 'site' && !$arrow) {
+                return '$v->site on its own (templates may use $v->site->page() and $v->site->globals())';
+            }
+            if (in_array($n, self::VIEW, true)) {
+                return null;
+            }
+            if (self::viewHas($name)) {
+                return $internal;
+            }
+            // a name Lou\View doesn't have is a plugin's helpers ($v->forms), looked up when the template runs. They
+            // are an object from inside Lou, so a template calls them where it stands and never keeps or passes them
+            return $arrow ? null : '$v->' . $name . " on its own (a plugin's helpers are called as \$v->" . $name . '->helper())';
+        }
+        return match (true) {
+            // $v->site and $v->page are small read-only objects made for templates: all they have is allowed
+            $chain === ['site'] => in_array($n, self::members(SiteInfo::class), true) ? null : $internal,
+            $chain === ['page'], $chain === ['site', 'page'] => in_array($n, self::members(PageInfo::class), true) ? null : $internal,
+            // $v->next()?->title(): the helpers that return one list item (or null)
+            count($chain) === 1 && in_array($chain[0], self::ONE_ITEM, true)
+                => $call && in_array($n, self::itemHelpers(), true) ? null : "->$name after \$v->" . $chain[0] . '() (a list item has helpers such as ->title(), ->url(), ->text(\'field\'))',
+            // $v->forms->fields(): one call into a plugin's helpers, which are written for templates
+            count($chain) === 1 && !in_array($chain[0], self::VIEW, true) && !self::viewHas($chain[0])
+                => $call ? null : "->$name after \$v->" . $chain[0] . " without calling it (a plugin's helpers are methods: \$v->" . $chain[0] . "->$name())",
+            default => "->$name after \$v->" . implode('->', $chain) . ' (helpers return text and lists, not objects)',
+        };
+    }
+
+    /**
+     * The public members of a class made for templates (Template\SiteInfo, Template\PageInfo), lower case.
+     * @param class-string $class
+     * @return list<string>
+     */
+    public static function members(string $class): array
+    {
+        static $cache = [];
+        if (!isset($cache[$class])) {
+            $r = new \ReflectionClass($class);
+            $names = [];
+            foreach ([...$r->getMethods(\ReflectionMethod::IS_PUBLIC), ...$r->getProperties(\ReflectionProperty::IS_PUBLIC)] as $m) {
+                if (!str_starts_with($m->getName(), '__') && !$m->isStatic()) {
+                    $names[] = strtolower($m->getName());
+                }
+            }
+            $cache[$class] = array_values(array_unique($names));
+        }
+        return $cache[$class];
+    }
+
+    /**
+     * What a template may call on a list item (Template\Item): its public methods, without the array form's own.
+     * @return list<string>
+     */
+    public static function itemHelpers(): array
+    {
+        return array_values(array_filter(self::members(Item::class), static fn (string $n): bool => !str_starts_with($n, 'offset')));
+    }
+
+    private static function viewHas(string $name): bool
+    {
+        return method_exists(\Lou\View::class, $name) || property_exists(\Lou\View::class, $name)
+            || property_exists(\Lou\View::class, strtolower($name));
     }
 }

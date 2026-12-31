@@ -847,6 +847,65 @@ test('admin: a restored backup goes to Review, and unsafe backups are refused', 
     check(file_get_contents($home) === $before, 'site/ still untouched');
 });
 
+test('admin: a Lou Desktop site (.lou) can be restored like a backup', function () {
+    [$admin, , $app] = admin_setup();
+    $html = ['headers' => ['accept' => 'text/html']];
+    contains($admin->handle(admin_req('GET', 'backup-restore', [], $html))->body, 'accept=".zip,.lou"');
+
+    // what Lou Desktop saves: site/ and its own .lou/, no manifest
+    $lou = static function (array $change, bool $app_state = true) use ($app): string {
+        $file = temp_dir() . '/My site.lou';
+        $zip = new ZipArchive();
+        $zip->open($file, ZipArchive::CREATE);
+        $zip->addEmptyDir('site');
+        if ($app_state) {
+            $zip->addFromString('.lou/site.json', '{"id": "0123456789abcdef"}');
+            $zip->addFromString('.lou/targets.json', '[]');
+        }
+        foreach (Fs::files($app->siteDir) as $rel) {
+            $zip->addFromString("site/$rel", $change[$rel] ?? (string) file_get_contents("{$app->siteDir}/$rel"));
+        }
+        foreach (array_diff_key($change, array_flip(Fs::files($app->siteDir))) as $rel => $data) {
+            $zip->addFromString("site/$rel", $data);
+        }
+        $zip->close();
+        return $file;
+    };
+    $upload = static fn (string $file) => $admin->handle(admin_req('POST', 'restore', [], $html, ['backup' => ['tmp_name' => $file, 'name' => basename($file), 'error' => UPLOAD_ERR_OK]]));
+    $home = 'content/pages/home/en.json';
+    $before = (string) file_get_contents("{$app->siteDir}/$home");
+    $edited = str_replace('"title"', '"title" ', $before);
+
+    $r = $upload($lou([$home => $edited]));
+    check($r->status === 303 && str_contains($r->headers['Location'], 'r=review'), 'goes to Review: ' . $r->status);
+    $staging = \Lou\Content\Workspace::staging($app);
+    check($staging->changedFiles() === [$home], json_encode($staging->changedFiles()));
+    check(!is_dir($staging->siteDir() . '/.lou') && file_get_contents("{$app->siteDir}/$home") === $before, 'nothing of the app itself, and nothing live yet');
+    check(str_starts_with($staging->meta()['submissions'][0]['summary'], 'Restore from My site.lou'), 'summary');
+    $admin->handle(admin_req('POST', 'reject'));
+
+    // the same checks as a backup
+    contains($upload($lou(['templates/page.php' => "<?php ('sys' . 'tem')('id') ?>"]))->body, 'was not restored');
+    contains($upload($lou(['assets/.htaccess' => 'x']))->body, 'was not restored');
+    contains($upload($lou(['../outside.txt' => 'x']))->body, 'Unsafe path');
+    contains($upload($lou([], false))->body, 'not a Lou backup');
+    $pages = temp_dir() . '/website.zip';
+    $zip = new ZipArchive();
+    $zip->open($pages, ZipArchive::CREATE);
+    $zip->addFromString('index.html', '<!doctype html>');
+    $zip->close();
+    contains($upload($pages)->body, 'only the finished pages');
+    try {
+        \Lou\Setup\SiteArchive::extract($pages, temp_dir() . '/site', temp_dir());
+        check(false, 'an export can\'t seed a site');
+    } catch (Lou\LouException $e) {
+        contains($e->getMessage(), 'only the finished pages');
+    }
+    Fs::write($app->envFile(), "<?php return ['restore_limits' => ['files' => 1]];");
+    contains($upload($lou([]))->body, 'too many files');
+    check(!$staging->exists(), 'nothing on staging');
+});
+
 test('admin: admins choose what a backup includes and what a restore puts back', function () {
     [$admin, , $app] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];

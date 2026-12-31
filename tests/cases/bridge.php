@@ -66,9 +66,135 @@ test('bridge: template guard allows view helpers and blocks code execution', fun
         '<?= __FILE__ ?>', '<?= __DIR__ ?>', '<?= __LINE__ ?>', '<?= PHP_VERSION ?>', '<?= \\PHP_OS ?>', '<?= PHP_BINARY ?>',
         // Lou's internals: config and server paths could be printed into public pages
         '<?= $v->e($v->site->app->root) ?>', '<?= $v->e(implode(",", array_keys($v->site->app->config))) ?>', '<?= $v->e($v->site?->app->varDir) ?>',
+        // only the members meant for templates: nothing else that can be reached from $v
+        '<?php $v->site->collections() ?>', '<?php $v->site->embeds()->origins() ?>', '<?php $v->site->warn("x") ?>', '<?php $v->Site->Collections() ?>',
+        '<?php $v->render() ?>', '<?php $v->needScript("/x.js") ?>', '<?php $v->__get("forms") ?>', '<?php $v->page->withVisibility("live") ?>',
+        '<?php $v->entries("news")->x ?>', '<?php $v->forms->fields("contact")->x() ?>', '<?php $v->site->page("a", "en")?->fields["a"]->x ?>',
+        // $v stays the View: it is only ever used as $v->…
+        '<?php $v = $v->site; $v->warn("x") ?>', '<?php foreach ([1] as $v) { } ?>', '<?php foreach ([1] as $k => $v): endforeach ?>',
+        '<?php [$v] = [1] ?>', '<?php $w = $v ?>', '<?php $a = (array) $v ?>', '<?php $a = (array) $v->site ?>', '<?= "$v->site" ?>',
+        '<?php try { } catch (Exception $v) { } ?>', '<?php unset($v) ?>', '<?php sort($v) ?>', '<?= $v->partial("a", ["site" => $v->site]) ?>',
+        // nor does a template keep an object from inside Lou: a plugin's helpers are called where they stand, and errors aren't caught
+        '<?php $f = $v->forms ?>', '<?php foreach ((array) $v->forms as $a) { } ?>', '<?php foreach ($v->forms as $a) { } ?>',
+        '<?= $v->partial("a", ["f" => $v->forms]) ?>', '<?php $c = $v->forms->ctx ?>', '<?= count([$v->lightbox]) ?>',
+        '<?php try { $v->text("a"); } catch (Throwable $e) { $t = (array) $e; } ?>', '<?php try { } finally { } ?>',
     ];
     foreach ($bad as $code) {
         check(TemplateGuard::check($code) !== [], "should be rejected: $code");
+    }
+    $fine = [
+        '<?= $v->forms->fields("contact") ?><?= $v->lightbox->gallery() ?>',
+        '<?php if ($v->page->id === "home" || $v->page->baseId() === "news"): ?><?= $v->e($v->page->data["x"] ?? "") ?><?php endif ?>',
+        '<?php if ($v->site->page("contact", $v->lang())): ?><?= $v->e($v->site->page("contact", $v->lang())?->title) ?><?php endif ?>',
+        '<?= "Hello {$v->text(\'name\')}" ?><?= $v->mode === "edit" ? "" : $v->search() ?>',
+    ];
+    foreach ($fine as $code) {
+        check(TemplateGuard::check($code) === [], "should pass: $code (" . implode('; ', TemplateGuard::check($code)) . ')');
+    }
+});
+
+test('templates: every public member of the View is either listed for templates or kept from them on purpose', function () {
+    // a new helper on Lou\View isn't usable in assistant-written templates until it is added to TemplateGuard::VIEW;
+    // one that templates must not call (it builds, or is for plugins' helpers) goes in $internal here
+    $internal = ['render', 'needscript'];
+    $view = TemplateGuard::members(Lou\View::class);
+    $missing = array_values(array_diff($view, TemplateGuard::VIEW, $internal));
+    check($missing === [], 'a public member of Lou\\View is neither in TemplateGuard::VIEW nor kept from templates: ' . implode(', ', $missing));
+    $unknown = array_values(array_diff(TemplateGuard::VIEW, $view));
+    check($unknown === [], 'TemplateGuard::VIEW names only what Lou\\View has: ' . implode(', ', $unknown));
+    check(array_intersect(TemplateGuard::VIEW, $internal) === [], 'not both');
+    foreach ($internal as $name) {
+        check(TemplateGuard::check("<?php \$v->$name() ?>") !== [], "\$v->$name() is refused");
+    }
+    foreach ([...TemplateGuard::members(Lou\Template\PageInfo::class), ...TemplateGuard::members(Lou\Template\SiteInfo::class)] as $name) {
+        check(!str_starts_with($name, '_'), $name);
+    }
+    check(TemplateGuard::check('<?= $v->e($v->page->menuLabel) ?><?= $v->page->isListed() ? $v->e($v->site->page("a")?->baseId()) : "" ?>') === [], 'what the two objects have is allowed');
+    check(TemplateGuard::check('<?php $v->page->withVisibility("live") ?>') !== [] && TemplateGuard::check('<?php $v->site->path("a", "en") ?>') !== [], 'what they lack is not');
+});
+
+test('templates: from $v a template reaches text, lists and the objects made for templates, never Lou\'s own', function () {
+    // walks what a template can get hold of: every listed helper's result, and what $v->site and $v->page hand out.
+    // A helper that returned one of Lou's objects (the site, the app, a builder) would open all of it to templates.
+    $data = ['string', 'int', 'float', 'bool', 'array', 'null', 'void', 'mixed', 'true', 'false'];
+    $made = [Lou\Template\SiteInfo::class, Lou\Template\PageInfo::class, Lou\Template\Item::class];
+    $seen = [];
+    $walk = function (string $class, ?array $only = null) use (&$walk, &$seen, $data, $made): void {
+        if (isset($seen[$class])) {
+            return;
+        }
+        $seen[$class] = true;
+        $r = new ReflectionClass($class);
+        $types = [];
+        foreach ($r->getMethods(ReflectionMethod::IS_PUBLIC) as $m) {
+            if (str_starts_with($m->getName(), '__') || ($only !== null && !in_array(strtolower($m->getName()), $only, true))) {
+                continue;
+            }
+            check($m->hasReturnType(), "$class::{$m->getName()}() says what it returns");
+            $types["$class::{$m->getName()}()"] = $m->getReturnType();
+        }
+        foreach ($r->getProperties(ReflectionProperty::IS_PUBLIC) as $p) {
+            if ($only === null || in_array(strtolower($p->getName()), $only, true)) {
+                check($p->hasType() && $p->isReadOnly(), "$class::\${$p->getName()} is typed and read-only");
+                $types["$class::\${$p->getName()}"] = $p->getType();
+            }
+        }
+        foreach ($types as $what => $type) {
+            foreach ($type instanceof ReflectionNamedType ? [$type] : $type->getTypes() as $t) {
+                $name = $t->getName();
+                if (in_array($name, $made, true)) {
+                    $walk($name);
+                } else {
+                    check(in_array($name, $data, true), "$what hands a template a $name");
+                }
+            }
+        }
+    };
+    $walk(Lou\View::class, TemplateGuard::VIEW);
+    foreach ($made as $class) {
+        $walk($class);
+        check(isset($seen[$class]), $class);
+    }
+
+    // a template can keep those objects in a variable, and PHP turns any object into an array of all its properties
+    // ((array) $page), private ones too. So they have nothing but texts, numbers and lists inside
+    foreach ($made as $class) {
+        foreach ((new ReflectionClass($class))->getProperties() as $p) {
+            $type = $p->getType();
+            check(!$p->isStatic() && $type instanceof ReflectionNamedType && in_array($type->getName(), ['string', 'int', 'bool', 'array', 'float'], true),
+                "$class::\${$p->getName()} is a text, a number or a list");
+        }
+    }
+    $opened = function (mixed $x) use (&$opened, $made): void {
+        if (is_object($x)) {
+            check(in_array($x::class, $made, true), 'inside an object made for templates: ' . $x::class);
+        }
+        foreach (is_object($x) || is_array($x) ? (array) $x : [] as $inner) {
+            $opened($inner);
+        }
+    };
+    $site = Lou\Content\Site::load(new App(installExample()));
+    $view = new Lou\View($site, $site->page('about', 'en'));
+    $opened([$view->page, $view->site, $view->site->page('contact'), $view->site->page('contact', 'hu'), $view->menu(), $view->children('home')]);
+    check($view->menu() !== [] && $view->menu()[0]->title() !== '', 'the menu has items to open');
+    check($view->site->page('contact')?->baseId() === 'contact' && $view->site->page('contact', 'hu')?->lang === 'hu' && $view->site->globals() !== [], 'and they still answer');
+
+    // and where a template runs, it has no way around those: no $this, no private member of the View
+    $root = installExample();
+    $app = new App($root);
+    file_put_contents("$root/site/templates/page.php", '<?php $v->layout("layout") ?><p id="t">' . '<?= $v->e(get_class($v->site)) ?>|<?= $v->e(get_class($v->page)) ?>|'
+        . '<?= isset($this) ? "this" : "no-this" ?>|<?= $v->e($v->site->page("contact")?->id) ?>|<?= $v->e($v->site->page("contact", "hu")?->lang) ?>|<?= $v->e($v->page->id) ?>|'
+        . '<?= $v->e(count($v->site->globals()) > 0 ? "globals" : "none") ?></p>');
+    (new Builder($app))->build();
+    contains((string) file_get_contents($app->outputDir() . '/about-us/index.html'), '<p id="t">Lou\\Template\\SiteInfo|Lou\\Template\\PageInfo|no-this|contact|hu|about|globals</p>');
+    foreach (['<?php $v->site->warn("x") ?>', '<?php $v->site->app ?>', '<?php $v->renderFile("partials/header", []) ?>', '<?php $v->pluginScripts ?>', '<?php $v->theSite ?>'] as $code) {
+        file_put_contents("$root/site/templates/page.php", '<?php $v->layout("layout") ?>' . $code);
+        try {
+            (new Builder(new App($root)))->build();
+            check(false, "should not build: $code");
+        } catch (Throwable $e) {
+            check(!str_contains(file_get_contents($app->outputDir() . '/about-us/index.html'), 'warn'), 'the live site is as it was');
+        }
     }
 });
 

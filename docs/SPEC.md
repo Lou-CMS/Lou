@@ -445,6 +445,25 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
 
 - Output is **escaped by default**. `text()` escapes, `html()` outputs
   sanitised rich text, and `raw()` exists but is flagged in review.
+- **`$v` is all a template has.** A template file runs outside `Lou\View`
+  (`Template\Scope`): there is no `$this`, and only what is public on `$v`
+  can be used. Lou's own objects (the site, the app, the builder) can't be
+  reached from it. Two small read-only objects cover what templates need
+  beyond the helpers:
+  - `$v->page` (`Template\PageInfo`), the page being rendered: `id`, `lang`,
+    `slug`, `title`, `menuLabel`, `description`, `template`, `parent`,
+    `fields`, `data`, `kind`, `pageNo`, `visibility`, and `baseId()`,
+    `isListed()`, `isHidden()`, `isSpecial()`. Texts are as stored: print them
+    through `$v->e()`.
+  - `$v->site` (`Template\SiteInfo`): `page('contact')` gives another page's
+    `PageInfo` (or null) and `globals()` the site's shared texts, raw. Both
+    are in the current page's language unless a language is named as the
+    last argument.
+
+  What is public on those two classes is the template API, and the template
+  check (9) allows exactly that. Lou's own code and plugins' template
+  helpers read the real site and page with `Template\Internals`
+  (plugins: `Context::site($v)`, `Context::page($v)`, see 8.6).
 - **Links use page ids, never paths:** `$v->url('contact')` resolves to the
   current language's URL for that page. Renaming a slug therefore never
   breaks internal links, and the build fails loudly on a link to a page id
@@ -473,9 +492,9 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
   picture is shown with `sizes`:
   `$v->image('hero.image', sizes: '(min-width: 760px) 50vw, 100vw')`.
   Without it, lazy pictures get `auto, 100vw` (the browser measures them)
-  and the others `100vw`. A picture that isn't a field of the page, such
-  as an entry's in a list, gets the same markup from
-  `$v->img($e['fields']['cover'], sizes: '50vw')` (not editable there).
+  and the others `100vw`. A list item's picture gets the same markup from
+  `$e->image('cover', sizes: '50vw')` (not editable there), and any other
+  image value from `$v->img($value, sizes: '50vw')`.
   The editor shows the picture alone. Uploads are
   at most 1920 px wide; a site that wants bigger ones sets
   `'admin' => ['image_max_width' => 2400]` in `site/config.php`. The SEO
@@ -500,18 +519,58 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
   sort: '-date', where: [...])` lists entries anywhere; without arguments on
   a list or term page it gives the entries of the current page, and
   `$v->pagination()` gives `{current, total, prev, next, pages}`. Each entry
-  is `{id, collection, title, url, description, fields, terms}` (title, url,
-  description and term names escaped; fields raw). `$v->terms('topic')` (the
+  is a list item (below). `$v->terms('topic')` (the
   entry's terms; `true` as second argument: every term with its count),
   `$v->term()` (on a term page), `$v->entry('author')` and
   `$v->related('authors')` (linked entries), `$v->prev()` / `$v->next()` and
   `$v->date('date', 'long'|'short'|'day'|'iso')` (month names and formats for
   en/hu/de built in, overridable with the strings `date.long`, `date.short`,
-  `date.day`, `date.months`; no intl needed). `$v->dateOf($e['fields']['date'], 'day')`
+  `date.day`, `date.months`; no intl needed). `$v->dateOf($value, 'day')`
   formats a date that isn't a field of the page, `$v->feed('news')` is the
   address of a collection's feed for a visible link ('' without one). In an entry's template the usual field
   helpers work on its fields. Lists only hold live entries;
   `unlisted: true` adds unlisted ones, hidden ones never come (4).
+- **List items** (`Template\Item`): what `entries()`, `related()`,
+  `terms()`, `children()` and `menu()` list, and what `entry()`, `prev()`,
+  `next()` and `term()` return (or null). An item has the helpers `$v` has,
+  under the rule `$v` has: **what a helper returns is ready to print**.
+
+  ```php
+  <?php foreach ($v->entries('news', limit: 3) as $post): ?>
+    <article>
+      <h2><a href="<?= $post->url() ?>"><?= $post->title() ?></a></h2>
+      <time datetime="<?= $post->date('date', 'iso') ?>"><?= $post->date('date', 'day') ?></time>
+      <?= $post->image('cover', sizes: '33vw') ?>
+      <p><?= $post->text('lead') ?></p>
+      <?php foreach ($post->terms('topic') as $topic): ?><a href="<?= $topic->url() ?>"><?= $topic->title() ?></a><?php endforeach ?>
+    </article>
+  <?php endforeach ?>
+  ```
+
+  - Every item: `id()`, `title()` (an entry's or page's title, a term's
+    name, a menu item's label), `label()` (a page's menu label), `url()`
+    ('' when it has no page of its own), `description()`.
+  - Its fields, as on `$v`: `text()`, `html()`, `markup()`, `image()`,
+    `video()`, `file()`, `fileSize()`, `fileType()`, `embed()`, `date()`,
+    `has()`. They escape or sanitise, resolve page links and build pictures
+    exactly as the page's own do. Nothing of an item is marked as editable:
+    it belongs to another page. Menu items have no fields (a menu reads
+    only what pages are called, so editing a page's text doesn't rebuild
+    every page that shows the menu).
+  - `field('x')` is the one that hands out the stored value, for logic, as
+    `$v->field()` does: print it through `$v->e()`, and pass it as it is to
+    helpers that escape themselves (`$v->t('more', ['name' => $e->field('name')])`).
+  - By kind: `terms('topic')` (an entry's terms), `collection()`;
+    `count()`, `parent()`, `taxonomy()` (terms); `active()`, `children()`
+    (menu items).
+
+  The array form of earlier versions reads the same values and keeps
+  working: `$e['title']`, `$e['url']`, `$e['description']` (escaped, like
+  the helpers), `$e['fields']` (as stored), `$e['terms']['topic']`,
+  `$item['label']`, `$item['active']`, `$item['children']`, `$t['name']`,
+  `$t['count']`. In it, which values are escaped has to be remembered;
+  with the helpers it doesn't. An item is an object: PHP's array functions
+  work on the list, not on one item.
 - **Media and embed fields:** `$v->video('intro', class: 'x')` prints the
   browser's own `<video controls preload="metadata">` with the poster and a
   link to the file as fallback. `$v->file('price_list', text: 'Download')`
@@ -2003,6 +2062,10 @@ There's a **single-file backup and restore** of everything that makes up the sit
   `.env.php` changes these numbers (`Lou\Backup\RestoreLimits`). The database, edit
   history and stored themes are
   restored right away; when only those are restored, nothing goes to Review.
+  A **Lou Desktop site** (`.lou`: a zip with `site/` and the app's `.lou/`) is
+  taken as a backup of content, media and design, with the same checks; the
+  app's own files in `.lou/` are left out, and without a manifest only the
+  zip's checksums are checked.
   The installer only seeds a site from a backup that holds both content and
   design. The CLI restore needs shell access and replaces `site/` directly.
 - **Scheduled:** the official plugin `scheduled-backups` (8.6) makes them at a
@@ -2297,7 +2360,10 @@ for secrets, limits or where data goes. Their values are in
 draft, preview, Review and History. The site's value wins, then one saved in
 `plugins.<id>.settings` before, then the default. The plugin's page saves to
 the draft with `AdminContext::saveSiteOptions()`; template helpers read them
-with `Context::siteOptions($v->site->app)`, so previews show the draft's.
+with `Context::siteOptions($ctx->site($v)->app)`, so previews show the draft's.
+A helper gets the site and page a template is rendered for from its context
+(`Context::site($v)`, `Context::page($v)`), not from `$v`, which only gives
+templates `SiteInfo` and `PageInfo` (5).
 Assistants see them in `describe_site` (`plugin_options`) and write the file;
 values no enabled plugin declares are refused, but ones already there may stay
 and are ignored by builds (`Lou\Plugin\SiteOptions`).
@@ -2645,11 +2711,39 @@ without approval.
   calls, plain variables, loops and conditions, and a list of pure string,
   array, math and date functions. Rejected: any other function, `new`,
   static calls, include/require, eval, backticks, superglobals, closures,
-  variable variables and functions, calls whose callee is a value (`'f'()`,
+  `try`/`catch`, variable variables and functions, calls whose callee is a value (`'f'()`,
   `('f')()`, `$a[0]()`, `$v->field('f')()`), first-class callables `f(...)`,
   the pipe operator (`'x' |> 'f'`, PHP 8.5+),
   dynamic member names, method calls on anything but `$v`. Parse errors are
   reported.
+  What may follow `$v->` is a list too (`TemplateGuard::VIEW`): the helpers
+  of 5, what `$v->page` and `$v->site` have (the public members of
+  `Template\PageInfo` and `Template\SiteInfo`, read from the classes), and
+  one step into an enabled plugin's helpers
+  (`$v->forms->fields('contact')`). Anything else is refused, and so is `->`
+  on what a helper returns (helpers return text and lists), except for the
+  helpers that return one list item (`$v->next()?->title()`). On any other
+  variable only a list item's helpers may be called
+  (`foreach ($v->entries() as $post)`, then `$post->title()`): the public
+  methods of `Template\Item`, read from the class. A variable can't hold
+  anything else that has methods. A new public
+  method on `Lou\View` can't be used in assistant-written templates until it
+  is added to that list; a test compares the two, and another walks what a
+  template can reach from `$v` and fails if a helper hands out anything but
+  text, lists and the objects made for templates. `$v` itself is only ever used as
+  `$v->…`: assigning to it, looping into it (`foreach (… as $v)`), passing
+  it on or casting it is refused, so `$v` is always the View.
+  A template never holds an object from inside Lou. A plugin's helpers are
+  called where they stand (`$v->forms->fields('contact')`; `$v->forms` on
+  its own is refused, and so is reading a property of it), and errors can't
+  be caught. The objects a template may keep in a variable (`$v->page`, a
+  page from `$v->site->page()`) have only texts, numbers and lists as
+  properties, private ones included, because PHP turns any object into an
+  array of them (`(array) $x`). What such an object needs from Lou is kept
+  beside it (`Template\Held`), and a test checks the properties of each.
+  The check is one of two layers: without it (templates a developer uploads
+  by hand aren't checked) a template still can't reach Lou's own objects,
+  because `$v` doesn't hand them out (5).
 - JSON must parse. SVG must not contain scripts, event handlers,
   `javascript:`, `foreignObject` or entities. `config.php` must return an
   array, and the whole staged site must load (`Site::load`) before a preview

@@ -64,9 +64,9 @@ $starter = $v('starter', (string) array_key_first($starters));
       </div>
       <?php endif ?>
       <?php if (!isset($starters['existing'])): ?>
-        <label class="check"><input type="radio" name="starter" value="upload"<?= $starter === 'upload' ? ' checked' : '' ?>> Upload a site .zip</label>
-        <label>Site .zip <small class="muted">a Lou backup, or a zip with a <code>site/</code> folder, such as GitHub's “Download ZIP” of a client repository (up to <?= $e($maxUpload) ?>)</small>
-          <input type="file" name="site_zip" accept=".zip,application/zip"></label>
+        <label class="check"><input type="radio" name="starter" value="upload"<?= $starter === 'upload' ? ' checked' : '' ?>> Upload a site (.zip or .lou)</label>
+        <label>Site file <small class="muted">a Lou backup, a Lou Desktop site (.lou), or a zip with a <code>site/</code> folder, such as GitHub's “Download ZIP” of a client repository (up to <?= $e($maxUpload) ?>)</small>
+          <input type="file" name="site_zip" accept=".zip,.lou,application/zip"></label>
         <label>Backup password <small class="muted">(only for encrypted backups)</small> <input type="password" name="backup_password" autocomplete="off"></label>
       <?php endif ?>
     </fieldset>

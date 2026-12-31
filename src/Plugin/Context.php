@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Lou\Plugin;
 
 use Lou\App;
+use Lou\Content\Page;
+use Lou\Content\Site;
 use Lou\Db\Database;
 use Lou\Env;
 use Lou\Integrations;
 use Lou\Problems\ProblemLog;
 use Lou\Settings;
+use Lou\Template\Internals;
+use Lou\View;
 
 /**
  * What a plugin's code gets from Lou: the install, its own settings, the database (with its migrations run), the
@@ -77,12 +81,27 @@ final class Context
 
     /**
      * The values of the plugin's site options (see SiteOptions). $site is the site being built or shown: template helpers
-     * pass $v->site->app, so a preview shows its draft's values. Without it, the live site's.
+     * pass $ctx->site($v)->app, so a preview shows its draft's values. Without it, the live site's.
      * @return array<string, bool|string>
      */
     public function siteOptions(?App $site = null): array
     {
         return SiteOptions::values($this->siteOptionDefs(), $this->settings(), SiteOptions::read(($site ?? $this->app)->siteDir)[$this->plugin->id] ?? null);
+    }
+
+    /**
+     * For the plugin's template helpers: the site a View renders (a preview's draft, the live site), with its build
+     * warnings, paths and strings. Templates themselves only get $v->site, which hands out none of this.
+     */
+    public function site(View $v): Site
+    {
+        return Internals::site($v);
+    }
+
+    /** For the plugin's template helpers: the page a View renders. */
+    public function page(View $v): Page
+    {
+        return Internals::page($v);
     }
 
     public function problems(): ProblemLog
