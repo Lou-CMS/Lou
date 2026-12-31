@@ -442,7 +442,8 @@ final class Backup
         try {
             $manifest = json_decode((string) $zip->getFromName('manifest.json'), true) ?? self::desktopManifest($zip);
             if (!is_array($manifest) || ($manifest['format'] ?? null) !== self::FORMAT) {
-                throw new LouException('Not a Lou backup (missing or unknown manifest.json)');
+                self::refuseFinishedPages($zip);
+                throw new LouException('This is not a Lou backup or a Lou Desktop site (.lou).');
             }
             if (!empty($manifest['encrypted'])) {
                 if ($password === null) {
@@ -501,6 +502,14 @@ final class Backup
             }
         }
         return ['format' => self::FORMAT, 'parts' => ['content', 'media', 'design'], 'files' => $files];
+    }
+
+    /** A clear answer for a built website (Lou Desktop's "Export website as zip", `lou export`), which has no site to edit. */
+    public static function refuseFinishedPages(\ZipArchive $zip): void
+    {
+        if ($zip->locateName('index.html') !== false) {
+            throw new LouException('This zip holds only the finished pages of a website, not the texts and templates Lou edits. Upload the Lou Desktop site itself (.lou) or a backup instead.');
+        }
     }
 
     /** Delete all but the newest $keep lou-backup-* files. $made, the backup just made, always counts as the newest. */

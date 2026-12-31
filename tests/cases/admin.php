@@ -888,7 +888,19 @@ test('admin: a Lou Desktop site (.lou) can be restored like a backup', function 
     contains($upload($lou(['templates/page.php' => "<?php ('sys' . 'tem')('id') ?>"]))->body, 'was not restored');
     contains($upload($lou(['assets/.htaccess' => 'x']))->body, 'was not restored');
     contains($upload($lou(['../outside.txt' => 'x']))->body, 'Unsafe path');
-    contains($upload($lou([], false))->body, 'Not a Lou backup');
+    contains($upload($lou([], false))->body, 'not a Lou backup');
+    $pages = temp_dir() . '/website.zip';
+    $zip = new ZipArchive();
+    $zip->open($pages, ZipArchive::CREATE);
+    $zip->addFromString('index.html', '<!doctype html>');
+    $zip->close();
+    contains($upload($pages)->body, 'only the finished pages');
+    try {
+        \Lou\Setup\SiteArchive::extract($pages, temp_dir() . '/site', temp_dir());
+        check(false, 'an export can\'t seed a site');
+    } catch (Lou\LouException $e) {
+        contains($e->getMessage(), 'only the finished pages');
+    }
     Fs::write($app->envFile(), "<?php return ['restore_limits' => ['files' => 1]];");
     contains($upload($lou([]))->body, 'too many files');
     check(!$staging->exists(), 'nothing on staging');

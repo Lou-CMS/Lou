@@ -70,6 +70,7 @@ final class SiteArchive
                 }
             }
             if ($prefix === null) {
+                Backup::refuseFinishedPages($zip);
                 throw new LouException('No Lou site found in the zip: it needs a folder with config.php and content/ (usually site/)');
             }
 
