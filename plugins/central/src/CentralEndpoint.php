@@ -7,8 +7,10 @@ namespace Lou\Plugin\Central;
 use Lou\Build\ErrorPages;
 use Lou\Http\Request;
 use Lou\Http\Response;
+use Lou\LouException;
 use Lou\Plugin\Context;
 use Lou\Plugin\Endpoint;
+use Lou\Problems\Redact;
 
 /**
  * <endpoint folder>/central.php: where Lou Central asks. A request is JSON: {"message": "<JSON text>", "signature":
@@ -16,6 +18,7 @@ use Lou\Plugin\Endpoint;
  *
  *   {"action": "connect", "code": …, "key": "<base64 public key>", "name": …, "address": …}   signed with that key
  *   {"action": "status" | "disconnect", "link": "<id from connect>", "at": <Unix time>, "once": "<hex>"}
+ *   the same with a step of Work::STEPS as the action, "run": "<hex>", and for the step lou "version": "<the one found>"
  *
  * Until an admin makes a code, and after a disconnect, there is only the site's 404 page here.
  */
@@ -87,10 +90,31 @@ final class CentralEndpoint implements Endpoint
             $ctx->db()->audit('central', 'central-disconnect', (string) $connection['address']);
             return Response::json(200, ['ok' => true]);
         }
-        if ($action !== 'status' || !in_array('status', (array) $connection['allow'], true)) {
+        $needs = match (true) {
+            in_array($action, ['status', 'backup'], true) => $action,
+            in_array($action, Work::STEPS, true) => 'update',
+            default => null,
+        };
+        if ($needs === null || !in_array($needs, (array) $connection['allow'], true)) {
             return self::refuse(403, 'not-allowed');
         }
-        return Response::json(200, ['ok' => true, 'status' => (new Status($ctx, $link))->collect()]);
+        return $action === 'status' ? Response::json(200, ['ok' => true, 'status' => (new Status($ctx, $link))->collect()]) : $this->work($ctx, (string) $action, $m);
+    }
+
+    /** @param array<array-key, mixed> $m */
+    private function work(Context $ctx, string $step, array $m): Response
+    {
+        if (!is_string($m['run'] ?? null) || !preg_match('/^[a-f0-9]{32}$/', $m['run'])) {
+            return self::refuse(400, 'bad-request');
+        }
+        try {
+            return Response::json(200, ['ok' => true] + (new Work($ctx))->step($step, $m['run'], self::text($m['version'] ?? null, 40)));
+        } catch (LouException $e) {
+            return self::refuse(409, 'failed', ['text' => Redact::line(Redact::text($e->getMessage(), $ctx->app->root), 300)]);
+        } catch (\Throwable $e) {
+            $ctx->problems()->exception('plugin:central', $e);
+            return self::refuse(500, 'failed', ['text' => 'Something went wrong. The site’s Site health page has the details.']);
+        }
     }
 
     /** @param array<string, mixed> $more */

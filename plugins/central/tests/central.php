@@ -6,16 +6,24 @@ use Lou\Admin\Totp;
 use Lou\Admin\Users;
 use Lou\App;
 use Lou\Backup\Backup;
+use Lou\Build\Builder;
+use Lou\Build\Job;
 use Lou\Db\Database;
 use Lou\Http\Request;
 use Lou\Http\Response;
 use Lou\Plugin\Central\CentralEndpoint;
 use Lou\Plugin\Central\Link;
 use Lou\Plugin\Central\Status;
+use Lou\Plugin\Central\Work;
+use Lou\Plugin\Index;
+use Lou\Plugin\Manifest;
+use Lou\Plugin\Package;
 use Lou\Plugin\Plugins;
 use Lou\Plugin\Stub;
 use Lou\Problems\ProblemLog;
 use Lou\Settings;
+use Lou\Setup\Release;
+use Lou\Support\Fs;
 
 /** Turns the plugin on. */
 function central_enable(App $app): void
@@ -52,10 +60,10 @@ function central_message(string $link, string $action = 'status', ?int $at = nul
 }
 
 /** @return array{string, string} the connection's id and Central's key pair */
-function central_connected(App $app): array
+function central_connected(App $app, bool $work = false): array
 {
     $pair = sodium_crypto_sign_keypair();
-    $r = json_decode(central_ask($app, central_connect_message((new Link($app))->newCode('bence', 'https://example.com'), $pair), $pair)->body, true);
+    $r = json_decode(central_ask($app, central_connect_message((new Link($app))->newCode('bence', 'https://example.com', $work), $pair), $pair)->body, true);
     return [(string) $r['link'], $pair];
 }
 
@@ -99,12 +107,14 @@ test('lou central: only signed, fresh requests are answered, each once', functio
     $late = central_ask($app, central_message($id, at: time() - Link::CLOCK - 5), $pair);
     check(central_error($late) === '403 clock' && abs(json_decode($late->body, true)['now'] - time()) < 5, 'old, and the answer says what time it is here');
     check(central_error(central_ask($app, central_message(str_repeat('0', 32)), $pair)) === '403 not-connected', 'an earlier connection');
-    check(central_error(central_ask($app, central_message($id, 'update'), $pair)) === '403 not-allowed', 'nothing but the status');
+    foreach (['update', 'restore', 'publish', ...Work::STEPS] as $action) {
+        check(central_error(central_ask($app, central_message($id, $action), $pair)) === '403 not-allowed', "nothing but the status: $action");
+    }
     check(central_error(central_ask($app, ['once' => 'x'] + central_message($id), $pair)) === '400 bad-request', 'needs a one-time number');
     foreach (['', '[]', '{"message":[]}', '{"message":"1","signature":"x"}', str_repeat('a', 9000)] as $body) {
         check(Stub::handle($app, 'central', 'central', new Request('POST', body: $body))->status === 400, 'refused: ' . substr($body, 0, 40));
     }
-    check(count((new Link($app))->data()['seen']) === 2, 'only signed requests are remembered');
+    check(count((new Link($app))->data()['seen']) === 9, 'only signed requests are remembered');
 
     [$id2, $pair2] = central_connected($app);
     check(central_error(central_ask($app, central_message($id), $pair)) === '403 not-connected', 'a new connection replaces the old one');
@@ -179,6 +189,18 @@ test('lou central: an admin makes the link with their password, sees the connect
     check(array_values(array_intersect($log, ['central-code-refused', 'central-code', 'central-connect', 'central-disconnect'])) === ['central-code-refused', 'central-code', 'central-connect', 'central-disconnect'], implode(',', $log));
     check(!str_contains(json_encode($db->run('SELECT * FROM audit_log')->fetchAll()), $m[2]), 'in the activity log, without the code');
 
+    // backups and updates: chosen with the link, changed later with the password, taken back without it
+    $link = new Link($app);
+    $admin->handle(admin_req('POST', 'central-code', ['password' => 'correct horse battery', 'work' => '1'], $html));
+    check($link->data()['code']['allow'] === Link::ALLOW_WORK, 'chosen with the link');
+    central_connected($app);
+    contains($page(), 'Only see how the site is doing');
+    check($admin->handle(admin_req('POST', 'central-allow', ['password' => 'wrong', 'work' => '1']))->status === 422 && !$link->allowsWork(), 'needs the password');
+    check($admin->handle(admin_req('POST', 'central-allow', ['password' => 'correct horse battery', 'work' => '1'], $html))->status === 303 && $link->allowsWork(), 'allowed');
+    contains($page(), 'Stop allowing backups and updates');
+    check($admin->handle(admin_req('POST', 'central-allow', [], $html))->status === 303 && !$link->allowsWork(), 'taken back');
+    $link->disconnect();
+
     // with two-step login on, the password alone is not enough
     $users = new Users($app->varDir . '/users.json');
     $secret = Totp::newSecret();
@@ -190,4 +212,133 @@ test('lou central: an admin makes the link with their password, sees the connect
     [$editor, , $app2] = admin_setup('editor');
     central_enable($app2);
     check($editor->handle(admin_req('GET', 'central', [], $html))->status === 403, 'editors have no access');
+});
+
+/** Asks for a step. @return array<string, mixed> */
+function central_step(App $app, string $id, string $pair, string $step, string $run, array $more = []): array
+{
+    $r = central_ask($app, $more + ['run' => $run] + central_message($id, $step), $pair);
+    return ['http' => $r->status] + (array) json_decode($r->body, true);
+}
+
+/** GitHub with a Lou release and, for plugins, newer versions of these ids. @param list<string> $plugins */
+function central_github(string $version, array $keys, array $plugins = []): FakeReleaseHttp
+{
+    $base = 'https://github.com/Lou-CMS/Lou/releases/download';
+    $answers = ['https://api.github.com/repos/Lou-CMS/Lou/releases/latest' => json_encode(['tag_name' => "v$version", 'assets' => [
+        ['name' => "lou-$version.zip", 'browser_download_url' => "$base/v$version/lou-$version.zip"]]])];
+    if (version_compare($version, App::VERSION, '>')) {
+        $answers["$base/v$version/lou-$version.zip"] = (string) file_get_contents(release_zip($version, $keys));
+    }
+    $zips = [];
+    foreach ($plugins ?: ['forms'] as $id) {
+        $dir = temp_dir() . "/$id";
+        Fs::copyDir(dirname(__DIR__, 2) . "/$id", $dir);
+        if ($plugins) {
+            editJson("$dir/plugin.json", static fn (array $m): array => ['version' => '9.9.9'] + $m);
+        }
+        $zips[] = $zip = Package::build($dir, temp_dir(), $keys['secret']);
+        $answers["$base/plugins/" . basename($zip)] = (string) file_get_contents($zip);
+    }
+    $index = Index::build($zips, null, "$base/plugins", $keys['secret']);
+    $answers["$base/plugins/plugins.json"] = $index['json'];
+    $answers["$base/plugins/plugins.json.sig"] = (string) $index['sig'];
+    return new FakeReleaseHttp(array_map(static fn (string $body): array => ['status' => 200, 'body' => $body], $answers));
+}
+
+test('lou central: an update runs in steps: backup, Lou, plugins, rebuild, and a repeated step does nothing twice', function () {
+    $app = new App(install());
+    central_enable($app);
+    (new Builder($app))->build();
+    [$id, $pair] = central_connected($app, true);
+    $keys = Release::keyPair();
+    Work::$publicKey = $keys['public'];
+    Work::$http = $http = central_github('0.99.0', $keys, ['forms', 'central']);
+    $run = bin2hex(random_bytes(16));
+    $step = static fn (string $s, array $more = []): array => central_step($app, $id, $pair, $s, $run, $more);
+
+    check($step('prepare', ['run' => 'x'])['error'] === 'bad-request', 'needs a run id');
+    check($step('lou', ['version' => '0.99.0'])['error'] === 'failed', 'not before the backup');
+    $p = $step('prepare');
+    check($p['to'] === '0.99.0' && $p['lou'] === App::VERSION && $p['problem'] === null && !$p['rebuild'], json_encode($p));
+    check(array_column($p['plugins'], 'to', 'id') === ['forms' => '9.9.9', 'central' => '9.9.9'], 'plugins, this one last');
+    check(!is_dir($app->root . '/src') && (new Backup($app))->all() === [], 'prepare changes nothing');
+    check($step('plugins')['error'] === 'failed', 'plugins not before the backup either');
+
+    check($step('backup')['done'] === true && $step('backup')['size'] > 1000, 'backup');
+    $made = array_column((new Backup($app))->all(), 'file');
+    check(count($made) === 1 && str_starts_with($made[0], 'central-'), 'one, though asked twice: ' . implode(',', $made));
+
+    check($step('lou', ['version' => '0.98.0'])['error'] === 'failed' && !is_dir($app->root . '/src'), 'only the version that was found');
+    $lou = $step('lou', ['version' => '0.99.0']);
+    check($lou['done'] === true && $lou['from'] === App::VERSION && $lou['to'] === '0.99.0', json_encode($lou));
+    contains((string) file_get_contents($app->root . '/src/App.php'), "VERSION = '0.99.0'");
+    $n = count($http->urls);
+    check($step('lou', ['version' => '0.99.0']) === $lou && count($http->urls) === $n, 'the same answer, no second download');
+
+    $r = $step('plugins');
+    check($r['done'] === true && array_column($r['plugins'], 'to', 'id') === ['forms' => '9.9.9', 'central' => '9.9.9'], json_encode($r));
+    check(Manifest::fromDir($app->root . '/plugins/forms', true)->version === '9.9.9', 'installed');
+
+    Work::$seconds = 0.0;   // one part per request
+    $parts = [];
+    do {
+        $r = $step('rebuild');
+        $parts[] = $r['percent'] ?? 100;
+    } while (!$r['done'] && count($parts) < 60);
+    check($r['done'] === true && count($parts) > 2 && $parts[0] < 90, implode(',', $parts));
+    check(Job::active($app) === null, 'nothing left behind');
+    $db = new Database($app->databaseFile());
+    $log = array_column($db->run("SELECT action FROM audit_log WHERE source = 'central' OR action = 'rebuild'")->fetchAll(), 'action');
+    check($log === ['central-connect', 'backup', 'update', 'plugin-update', 'plugin-update', 'rebuild'], implode(',', $log));
+    [Work::$http, Work::$publicKey, Work::$seconds] = [null, null, null];
+});
+
+test('lou central: what is in the way of an update is said before anything changes', function () {
+    $root = install();
+    $app = new App($root);
+    central_enable($app);
+    [$id, $pair] = central_connected($app, true);
+    $keys = Release::keyPair();
+    Work::$publicKey = $keys['public'];
+    $prepare = static fn (): array => central_step($app, $id, $pair, 'prepare', bin2hex(random_bytes(16)));
+
+    Work::$http = central_github(App::VERSION, $keys);
+    $r = $prepare();
+    check($r['to'] === null && $r['plugins'] === [] && $r['problem'] === null, 'nothing newer: ' . json_encode($r));
+    Work::$http = new FakeReleaseHttp([
+        'https://api.github.com/repos/Lou-CMS/Lou/releases/latest' => ['status' => 200, 'body' => (string) json_encode(['tag_name' => 'v1.0.0', 'assets' => [
+            ['name' => 'lou-1.0.0.zip', 'browser_download_url' => 'https://github.com/Lou-CMS/Lou/releases/download/v1.0.0/lou-1.0.0.zip']]])]]);
+    check($prepare()['problem'] === 'plugin', 'this plugin would be off after the update, so it has to be updated first');
+    Work::$http = new FakeReleaseHttp([]);
+    $r = $prepare();
+    check($r['http'] === 409 && $r['error'] === 'failed' && $r['text'] !== '', 'GitHub does not answer: ' . json_encode($r));
+    $job = Job::start($app, Job::PUBLISH, 'bence');
+    check($prepare()['problem'] === 'publish', 'an unfinished publish');
+    $r = central_step($app, $id, $pair, 'rebuild', bin2hex(random_bytes(16)));
+    check($r['error'] === 'failed' && $job->unfinished() && Job::active($app)?->id === $job->id, 'and it is not touched');
+    Fs::ensureDir("$root/.git");
+    check($prepare()['problem'] === 'by-hand', 'a Git copy');
+    [Work::$http, Work::$publicKey] = [null, null];
+});
+
+test('lou central: the newest three of its own backups stay, and a step that is still running is not started again', function () {
+    $app = new App(install());
+    central_enable($app);
+    [$id, $pair] = central_connected($app, true);
+    $dir = (new Backup($app))->backupDir();
+    Fs::ensureDir($dir);
+    foreach (['central-x-20260101-000000-aaaaaaaaaaaa', 'central-x-20260103-000000-aaaaaaaaaaaa', 'central-x-20260102-000000-aaaaaaaaaaaa', 'lou-backup-x-20250101-000000-aaaaaaaaaaaa', 'scheduled-x-20250101-000000-aaaaaaaaaaaa'] as $f) {
+        file_put_contents("$dir/$f.zip", 'x');
+    }
+    $lock = fopen($app->varDir . '/plugins/central/work.lock', 'c');
+    flock($lock, LOCK_EX);
+    $run = bin2hex(random_bytes(16));
+    $r = central_step($app, $id, $pair, 'backup', $run);
+    check($r['done'] === false && $r['busy'] === true && count(glob("$dir/*.zip")) === 5, 'busy');
+    flock($lock, LOCK_UN);
+    check(central_step($app, $id, $pair, 'backup', $run)['done'] === true, 'made');
+    $left = array_map(basename(...), glob("$dir/*-x-*.zip"));
+    sort($left);
+    check($left === ['central-x-20260102-000000-aaaaaaaaaaaa.zip', 'central-x-20260103-000000-aaaaaaaaaaaa.zip', 'lou-backup-x-20250101-000000-aaaaaaaaaaaa.zip', 'scheduled-x-20250101-000000-aaaaaaaaaaaa.zip'], implode(',', $left));
 });
