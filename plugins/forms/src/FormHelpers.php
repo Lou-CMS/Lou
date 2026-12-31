@@ -34,7 +34,7 @@ final class FormHelpers
             }
             if ($dest->inPage()) {
                 // forms.js sends it in the page and shows the site's own words, so the visitor stays on the site
-                $t = new Strings($this->ctx->app, $this->v->page->lang);
+                $t = new Strings($this->ctx->app, $this->page()->lang);
                 $def = (array) $this->form($formId);
                 $this->v->needScript($this->ctx->app->endpoint('forms.js'));
                 $attrs .= ' data-form-service="' . Html::escape($dest->service) . '"'
@@ -47,7 +47,7 @@ final class FormHelpers
         $attrs = ' method="post" action="' . Html::escape($this->ctx->app->endpoint('submit')) . '" data-form';
         if (method_exists($this->ctx->app, 'isDesktop') && $this->ctx->app->isDesktop()) {   // Lou 0.12+
             // Lou Desktop publishes static files: with no PHP behind the site, the form could only fail, so it stays hidden
-            $this->v->site->warn("Form '$formId' is hidden: a site made in Lou Desktop has no server to send it to. Give it a destination (an outside form service) on Forms → Settings.");
+            $this->site()->warn("Form '$formId' is hidden: a site made in Lou Desktop has no server to send it to. Give it a destination (an outside form service) on Forms → Settings.");
             $attrs .= ' hidden';
         }
         // a form with a file field (Form uploads plugin) has to send multipart
@@ -90,7 +90,7 @@ final class FormHelpers
         }
         $this->v->needScript($this->ctx->app->endpoint('forms.js'));
         return '<input type="hidden" name="form" value="' . Html::escape($formId) . '">'
-            . '<input type="hidden" name="lang" value="' . Html::escape($this->v->page->lang) . '">'
+            . '<input type="hidden" name="lang" value="' . Html::escape($this->page()->lang) . '">'
             . '<input type="hidden" name="_token" value="">' . $pow
             . '<div hidden><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>';
     }
@@ -112,7 +112,7 @@ final class FormHelpers
         }
         $this->v->needScript($this->ctx->app->endpoint('forms.js'));
         return match ($type) {
-            'turnstile' => '<div class="cf-turnstile" data-sitekey="' . Html::escape($key) . '" data-language="' . Html::escape($this->v->page->lang) . '"></div>'
+            'turnstile' => '<div class="cf-turnstile" data-sitekey="' . Html::escape($key) . '" data-language="' . Html::escape($this->page()->lang) . '"></div>'
                 . '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>',
             'recaptcha' => '<input type="hidden" name="g-recaptcha-response" value="">'
                 . '<script src="https://www.google.com/recaptcha/api.js?render=' . rawurlencode($key) . '" async defer></script>',
@@ -161,7 +161,7 @@ final class FormHelpers
     /** The form as it works now; one page after the other asks, so the settings are read once per build. */
     private function form(string $formId): ?array
     {
-        $site = $this->v->site;
+        $site = $this->site();
         $forms = fn (): array => Routing::forms($this->ctx->app);
         return (method_exists($site, 'once') ? $site->once('forms', $forms) : $forms())[$formId] ?? null;   // Lou before 0.14 has no once()
     }
@@ -177,8 +177,8 @@ final class FormHelpers
         $success = '';
         if ($page !== '') {
             $success = $this->ctx->app->baseUrlConfigured()
-                ? rtrim((string) $this->ctx->app->config['base_url'], '/') . $this->v->site->path($page, $this->v->page->lang)
-                : $this->v->site->path($page, $this->v->page->lang);
+                ? rtrim((string) $this->ctx->app->config['base_url'], '/') . $this->site()->path($page, $this->page()->lang)
+                : $this->site()->path($page, $this->page()->lang);
         }
         return Destination::of($this->ctx->app, $formId, $success);
     }
@@ -186,5 +186,26 @@ final class FormHelpers
     private function protection(): Protection
     {
         return new Protection($this->ctx->app);
+    }
+
+    /** The site and page being rendered. Lou 0.17 keeps them behind the plugin's context; before, $v had them. */
+    private function site(): \Lou\Content\Site
+    {
+        if (method_exists($this->ctx, 'site')) {
+            return $this->ctx->site($this->v);
+        }
+        /** @var \Lou\Content\Site $old Lou before 0.17: $v->site was Lou's own object */
+        $old = $this->v->site;
+        return $old;
+    }
+
+    private function page(): \Lou\Content\Page
+    {
+        if (method_exists($this->ctx, 'page')) {
+            return $this->ctx->page($this->v);
+        }
+        /** @var \Lou\Content\Page $old Lou before 0.17: $v->page was Lou's own object */
+        $old = $this->v->page;
+        return $old;
     }
 }

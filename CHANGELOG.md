@@ -3,6 +3,27 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Changed
+
+- **Templates only have `$v`.** A template file now runs outside Lou's View, so it has no `$this` and can use only what
+  is public on `$v`. `$v->site` and `$v->page` are two small read-only objects made for templates: `$v->page->id`,
+  `->template`, `->title`, `->fields`, `->baseId()` and the rest of a page's data, `$v->site->page('contact')` for
+  another page's, and `$v->site->globals()` for the site's shared texts. Lou's own objects (the site, config, server
+  paths) can't be reached from a template any more, checked or not.
+- `$v->site->page('contact')` and `$v->site->globals()` use the current page's language when none is named.
+- Forms 1.4.7 and Lightbox 1.2.1 get the site and page from their own context instead of `$v`. They work with older
+  Lou versions too.
+
+### Upgrading
+
+- Templates that used `$v->site->page(…)`, `$v->site->globals(…)` and `$v->page->…` keep working unchanged. A template
+  that reached further (`$v->site->app`, `$v->site->path()`, a private member of the View) stops the build with a
+  message that names it: use a helper (`$v->url()`, `$v->global()`, `$v->option()`) instead.
+- Plugin authors: a template helper class reads the site and page with `$ctx->site($v)` and `$ctx->page($v)`.
+  `$v->site` and `$v->page` are the template objects now. Updating Lou brings Forms 1.4.7 and Lightbox 1.2.1 with it.
+
 ## 0.16.2
 
 ### Changed

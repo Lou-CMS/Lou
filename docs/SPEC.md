@@ -445,6 +445,25 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
 
 - Output is **escaped by default**. `text()` escapes, `html()` outputs
   sanitised rich text, and `raw()` exists but is flagged in review.
+- **`$v` is all a template has.** A template file runs outside `Lou\View`
+  (`Template\Scope`): there is no `$this`, and only what is public on `$v`
+  can be used. Lou's own objects (the site, the app, the builder) can't be
+  reached from it. Two small read-only objects cover what templates need
+  beyond the helpers:
+  - `$v->page` (`Template\PageInfo`), the page being rendered: `id`, `lang`,
+    `slug`, `title`, `menuLabel`, `description`, `template`, `parent`,
+    `fields`, `data`, `kind`, `pageNo`, `visibility`, and `baseId()`,
+    `isListed()`, `isHidden()`, `isSpecial()`. Texts are as stored: print them
+    through `$v->e()`.
+  - `$v->site` (`Template\SiteInfo`): `page('contact')` gives another page's
+    `PageInfo` (or null) and `globals()` the site's shared texts, raw. Both
+    are in the current page's language unless a language is named as the
+    last argument.
+
+  What is public on those two classes is the template API, and the template
+  check (9) allows exactly that. Lou's own code and plugins' template
+  helpers read the real site and page with `Template\Internals`
+  (plugins: `Context::site($v)`, `Context::page($v)`, see 8.6).
 - **Links use page ids, never paths:** `$v->url('contact')` resolves to the
   current language's URL for that page. Renaming a slug therefore never
   breaks internal links, and the build fails loudly on a link to a page id
@@ -2293,7 +2312,10 @@ for secrets, limits or where data goes. Their values are in
 draft, preview, Review and History. The site's value wins, then one saved in
 `plugins.<id>.settings` before, then the default. The plugin's page saves to
 the draft with `AdminContext::saveSiteOptions()`; template helpers read them
-with `Context::siteOptions($v->site->app)`, so previews show the draft's.
+with `Context::siteOptions($ctx->site($v)->app)`, so previews show the draft's.
+A helper gets the site and page a template is rendered for from its context
+(`Context::site($v)`, `Context::page($v)`), not from `$v`, which only gives
+templates `SiteInfo` and `PageInfo` (5).
 Assistants see them in `describe_site` (`plugin_options`) and write the file;
 values no enabled plugin declares are refused, but ones already there may stay
 and are ignored by builds (`Lou\Plugin\SiteOptions`).
@@ -2616,16 +2638,20 @@ without approval.
   dynamic member names, method calls on anything but `$v`. Parse errors are
   reported.
   What may follow `$v->` is a list too (`TemplateGuard::VIEW`): the helpers
-  of 5, `$v->page->…` (the page's own data: `id`, `template`, `title`,
-  `fields`, …), `$v->site->page(id, lang)?->…` (another page's data),
-  `$v->site->globals(lang)`, and one step into an enabled plugin's helpers
-  (`$v->forms->fields('contact')`). Anything else that can be reached from
-  `$v` is Lou's own machinery and is refused, and so is `->` on what a helper
-  returns (helpers return text and lists). A new public method on `Lou\View`
-  can't be used in assistant-written templates until it is added to that
-  list; a test compares the two. `$v` itself is only ever used as `$v->…`:
-  assigning to it, looping into it (`foreach (… as $v)`), passing it on or
-  casting it is refused, so `$v` is always the View.
+  of 5, what `$v->page` and `$v->site` have (the public members of
+  `Template\PageInfo` and `Template\SiteInfo`, read from the classes), and
+  one step into an enabled plugin's helpers
+  (`$v->forms->fields('contact')`). Anything else is refused, and so is `->`
+  on what a helper returns (helpers return text and lists). A new public
+  method on `Lou\View` can't be used in assistant-written templates until it
+  is added to that list; a test compares the two, and another walks what a
+  template can reach from `$v` and fails if a helper hands out anything but
+  text, lists and those two objects. `$v` itself is only ever used as
+  `$v->…`: assigning to it, looping into it (`foreach (… as $v)`), passing
+  it on or casting it is refused, so `$v` is always the View.
+  The check is one of two layers: without it (templates a developer uploads
+  by hand aren't checked) a template still can't reach Lou's own objects,
+  because `$v` doesn't hand them out (5).
 - JSON must parse. SVG must not contain scripts, event handlers,
   `javascript:`, `foreignObject` or entities. `config.php` must return an
   array, and the whole staged site must load (`Site::load`) before a preview
