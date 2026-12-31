@@ -1,4 +1,6 @@
-# MCP: connecting an AI assistant
+# MCP tools and protocol
+
+The technical side of the assistant connection. For a first connection, read [Connect an assistant](assistants/connect-an-assistant.md).
 
 Lou has a built-in MCP server (Model Context Protocol), called the bridge. Any MCP client can use it to read and change the site: Claude, ChatGPT, Microsoft Copilot (through Copilot Studio), GitHub Copilot in VS Code, Gemini CLI, or a script of your own. An assistant always works in its own draft. Nothing it does goes live until a person publishes it.
 

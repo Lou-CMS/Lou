@@ -8,7 +8,7 @@ A static-first CMS for simple websites, in plain PHP (8.3 to 8.6). There's no fr
 - A few tiny PHP endpoints handle forms, the admin and the LLM bridge.
 - Clients edit text and images. Layout and structure change through an LLM chat session, with a preview and an approval step before anything goes live.
 
-See [docs/SPEC.md](docs/SPEC.md) for the full design.
+The documentation is in [docs/](docs/README.md) and on [lou.fodi.be/docs](https://lou.fodi.be/docs/). [docs/SPEC.md](docs/SPEC.md) has the full design.
 
 ![The admin dashboard](docs/screenshots/dashboard.png)
 
@@ -107,7 +107,7 @@ claude mcp add --transport http lou https://example.com/_app/mcp.php --header "A
 
 Apps that take only a URL and can't sign in can use `https://example.com/_app/mcp.php?key=lou_…` with no authentication set. The assistant only ever writes to its own draft. Templates it writes are checked against an allowlist, because template PHP runs on the server at build time. Nothing goes live until someone publishes it.
 
-The full guide (every app, tokens, tools, limits and the protocol) is in [docs/mcp.md](docs/mcp.md).
+Steps for every app are in [Connect an assistant](docs/assistants/connect-an-assistant.md); tokens, tools, limits and the protocol in [docs/mcp.md](docs/mcp.md).
 
 Set `'git' => ['commit' => true]` in `site/config.php` to commit `site/` after each publish, if the install is a Git checkout. Lou never pushes.
 
