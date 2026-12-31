@@ -26,6 +26,7 @@
         <directory name="site"/>
         <ignoreFiles>
             <directory name="plugins/*/tests"/>
+            <directory name="plugins/*/vendor"/>
         </ignoreFiles>
     </projectFiles>
     <globals>

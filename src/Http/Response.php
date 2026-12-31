@@ -52,4 +52,27 @@ final class Response
         }
         echo $this->body;
     }
+
+    private static bool $finished = false;
+
+    /**
+     * Ends the response, so what follows doesn't keep the person waiting. True where PHP can do that (PHP-FPM, LiteSpeed);
+     * elsewhere they wait for whatever runs next.
+     */
+    public static function finish(): bool
+    {
+        if (!self::$finished && self::canFinish()) {
+            if (function_exists('ignore_user_abort')) {   // some hosts block it
+                ignore_user_abort(true);
+            }
+            self::$finished = function_exists('fastcgi_finish_request') ? fastcgi_finish_request() : (bool) litespeed_finish_request();
+        }
+        return self::$finished;
+    }
+
+    /** Whether finish() works on this server. */
+    public static function canFinish(): bool
+    {
+        return function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request');
+    }
 }

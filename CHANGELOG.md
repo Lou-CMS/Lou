@@ -5,6 +5,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### New
+
+- Scheduled backups 1.0.0, a new plugin: backs the site up every day, week or month and keeps the newest ones. It can
+  send copies to SFTP, FTPS, S3 and similar storage, WebDAV, Dropbox and Google Drive, tries again when a copy fails, and
+  says on the Dashboard when backups don't arrive. Install it under Settings → Plugins; it is not in Lou's own zip.
+- Plugins can put a page under Backups in the menu, and do work after an admin page was sent.
+
 ### Changed
 
 - Lou Desktop: one Publish page in the place of Review. It lists every change, your own and an assistant's, with one

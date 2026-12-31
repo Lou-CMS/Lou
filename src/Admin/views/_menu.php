@@ -10,6 +10,7 @@
  * @var list<string> $publishMatch
  * @var bool $updateAvailable
  * @var list<array<string, mixed>> $pluginMenu items from Lou\Plugin\Registry::menuItem()
+ * @var array<string, list<array<string, mixed>>> $pluginSubmenu section => sub-pages, from Registry::submenuItem()
  * @var int $newProblems
  * @var bool $themeOptions
  * @var list<array{id: string, label: string, singular: string, taxonomies: array<string, string>}> $collectionMenu
@@ -64,6 +65,7 @@ return [
         ['route' => 'backup-new', 'label' => $t->plain('Create backup')],
         ['route' => 'backup-restore', 'label' => $t->plain('Restore a backup')],
         ['route' => 'backup-cleanup', 'label' => $t->plain('Clean up backups')],
+        ...($pluginSubmenu['backups'] ?? []),   // the Scheduled backups plugin
     ]],
     ['route' => 'settings', 'label' => $t->plain('Settings'), 'icon' => 'gear', 'role' => 'admin', 'count' => (int) ($pluginUpdateCount ?? 0),
         'title' => $t->plain('{n} plugin update|{n} plugin updates', ['n' => (int) ($pluginUpdateCount ?? 0)]), 'children' => [

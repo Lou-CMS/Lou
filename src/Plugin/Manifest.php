@@ -98,6 +98,15 @@ final class Manifest
         ];
     }
 
+    /**
+     * Whether a copy of the plugin comes with every Lou (starters/plugins/) and the installer offers it. A bigger one
+     * opts out with "seed": false in plugin.json: it is downloaded when an admin installs it on Settings → Plugins.
+     */
+    public static function comesWithLou(string $dir): bool
+    {
+        return is_file("$dir/plugin.json") && (Fs::readJson("$dir/plugin.json")['seed'] ?? true) !== false;
+    }
+
     /** "form-uploads" → "FormUploads". */
     public static function studly(string $id): string
     {

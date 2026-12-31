@@ -2005,7 +2005,9 @@ There's a **single-file backup and restore** of everything that makes up the sit
   restored right away; when only those are restored, nothing goes to Review.
   The installer only seeds a site from a backup that holds both content and
   design. The CLI restore needs shell access and replaces `site/` directly.
-- **Scheduled:** an optional cron (`php lou backup --keep=14`, add e.g.
+- **Scheduled:** the official plugin `scheduled-backups` (8.6) makes them at a
+  set time and can send copies to other servers and services. Without it: an
+  optional cron (`php lou backup --keep=14`, add e.g.
   `--exclude=media` for a lighter nightly) keeps the
   last N backups in `var/backups/` (outside the web root). Backups are also
   downloadable from the admin.
@@ -2233,7 +2235,8 @@ admin page, no command, no code that runs. Official plugins: **Forms**
 (section 7: the submit endpoint, `$v->forms->…`, `forms.js`, the Forms page,
 `php lou retry|submissions`), **Newsletter** (needs Forms: the `subscribe`
 action and the Subscribers page), **Form uploads** (needs Forms; below),
-**Lightbox** (below) and **Admin bar** (8.4: `bar.php` and `bar.css`). Lou
+**Lightbox** (below), **Scheduled backups** (below) and **Admin bar** (8.4:
+`bar.php` and `bar.css`). Lou
 itself keeps the mailer, the spam checks (`captcha.js`, proof of work, rate
 limits) and the database tables.
 
@@ -2276,6 +2279,11 @@ behind answers 404 once the plugin is off), assets, a template helper object
 replace; login, role and CSRF are checked first) with side menu items and
 badges, dashboard lines, a part of the assistants' guide and `describe_site`
 keys, CLI commands, a usage check, and extension points for other plugins.
+`submenuItem()` puts a page under one of Lou's own menu sections (only
+Backups so far), and `afterResponse()` registers work that runs after an admin
+page was sent, only where PHP can let the browser go first (FPM, LiteSpeed).
+A plugin with `"seed": false` in `plugin.json` is not copied into Lou's
+release zip and not offered by the installer: for plugins with a large library.
 Plugin code gets a `Context` (the install, its own settings, the database,
 mailer and outside services) or an `AdminContext`, never the admin or the
 builder.
@@ -2401,6 +2409,37 @@ a page are one series. In the editor all three print plain pictures.
 - **Site files:** colours `--lightbox-bg` and `--lightbox-text` win over
   `background`; words are the strings `lightbox.close|prev|next|label|open`
   (English, Hungarian and German built in).
+
+**Scheduled backups** (official plugin `scheduled-backups`, from the plugin
+list only: `"seed": false`) makes a backup every day, week or month at a time
+in a chosen time zone, and sends copies to other places. Admins only, no public
+address, no database table.
+
+- **What starts it:** a cron job (`*/15 * * * * php lou scheduled-backups run`;
+  `--now` makes one at once), else the first admin page opened after the time,
+  once that page was sent. Where PHP can't do that, the page says a cron job is
+  needed. One run at a time (`run.lock`). A missed time is made up for once.
+- **Files:** `var/backups/scheduled-<site>-<date>-<random>.zip`, a normal
+  backup (8.2) with the chosen parts, optionally encrypted. The newest N are
+  kept; other backups are left alone, and the clean-up after a publish doesn't
+  count these.
+- **Places:** SFTP (password or key; phpseclib, bundled in the plugin's
+  `vendor/`), FTPS (FTP without encryption only when asked for), S3 and
+  storage that works like it, WebDAV, Dropbox (its own app folder) and Google
+  Drive (only files Lou made). Dropbox and Google need the owner's own app key
+  or client ID; Lou has none and no server in between. Web addresses must be
+  https.
+- **Unknown servers:** a first SFTP connection, or an FTPS certificate that
+  doesn't match, stops before the password is sent. An admin confirms the
+  fingerprint, and only that key is accepted from then on. Changing the server
+  forgets the confirmation, the saved password and the sign-in.
+- **Copies:** sent as `.part` and renamed where the service allows it. A failed
+  one is tried again after 10 minutes, 1, 3 and 6 hours, then given up and
+  noted in Site health; the Dashboard shows failed, late and undelivered
+  backups. The newest N stay in each place. Lou only deletes copies it sent.
+- **State:** `var/plugins/scheduled-backups/state.json`; passwords, keys and
+  tokens in `secrets.json` next to it (0600), never shown again, logged or put
+  into a backup.
 
 ## 9. LLM bridge
 

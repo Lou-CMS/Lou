@@ -71,6 +71,31 @@ final class Endpoint
     }
 
     /**
+     * What plugins do after an admin page (Registry::afterResponse()), where the page can be sent first.
+     * @param callable(): bool $finish ends the response; asked only when a plugin has something to run
+     */
+    public static function plugins(string $root, callable $finish): void
+    {
+        try {
+            $plugins = \Lou\Plugin\Plugins::of(new App($root));   // read again: the request may have changed settings
+            $work = $plugins->registry()->afterResponses();
+            if ($work === [] || !$finish()) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            (new \Lou\Problems\ProblemLog($root))->exception('plugins', $e);
+            return;
+        }
+        foreach ($work as $id => $fn) {
+            try {
+                $fn($plugins->context($id));
+            } catch (\Throwable $e) {
+                (new \Lou\Problems\ProblemLog($root))->exception("plugin:$id", $e);
+            }
+        }
+    }
+
+    /**
      * After the response: previews a publish or a submit marked out of date (Previews::afterResponse), then a due
      * problem report email. Errors only go to the problem log.
      */
@@ -86,5 +111,6 @@ final class Endpoint
         }
         // a report email that is due (Dashboard → Site health → Reporting), after the person's page is out
         \Lou\Problems\Reporter::sendDue($root);
+        self::plugins($root, Response::finish(...));
     }
 }

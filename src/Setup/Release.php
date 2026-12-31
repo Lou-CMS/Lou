@@ -124,7 +124,7 @@ final class Release
         // the official plugins of this version, for new installs and for sites that need one right after updating
         // (an older updater copies starters/ but knows nothing of plugins); Lou\Plugin\Bootstrap installs them
         foreach (is_dir("$src/plugins") ? (scandir("$src/plugins") ?: []) : [] as $id) {
-            if ($id[0] === '.' || !is_file("$src/plugins/$id/plugin.json")) {
+            if ($id[0] === '.' || !\Lou\Plugin\Manifest::comesWithLou("$src/plugins/$id")) {
                 continue;
             }
             foreach (\Lou\Plugin\Package::files("$src/plugins/$id") as $rel) {
