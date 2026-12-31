@@ -24,6 +24,18 @@ final class Internals
         return self::read($v, 'thePage');
     }
 
+    /**
+     * A field helper of the View, run on a list item's fields (Template\Item): $item->text('lead').
+     * @param array<string, mixed> $fields
+     * @param list<mixed> $args
+     */
+    public static function onItem(View $v, array $fields, string $helper, array $args): mixed
+    {
+        static $call = null;
+        $call ??= \Closure::bind(static fn (View $v, array $fields, string $helper, array $args): mixed => $v->onItem($fields, $helper, $args), null, View::class);
+        return $call($v, $fields, $helper, $args);
+    }
+
     private static function read(View $v, string $name): mixed
     {
         static $read = null;

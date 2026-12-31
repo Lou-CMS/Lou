@@ -113,11 +113,11 @@ test('templates: every public member of the View is either listed for templates 
     check(TemplateGuard::check('<?php $v->page->withVisibility("live") ?>') !== [] && TemplateGuard::check('<?php $v->site->path("a", "en") ?>') !== [], 'what they lack is not');
 });
 
-test('templates: from $v a template reaches text, lists and two read-only objects, never Lou\'s own', function () {
+test('templates: from $v a template reaches text, lists and the objects made for templates, never Lou\'s own', function () {
     // walks what a template can get hold of: every listed helper's result, and what $v->site and $v->page hand out.
     // A helper that returned one of Lou's objects (the site, the app, a builder) would open all of it to templates.
     $data = ['string', 'int', 'float', 'bool', 'array', 'null', 'void', 'mixed', 'true', 'false'];
-    $made = [Lou\Template\SiteInfo::class, Lou\Template\PageInfo::class];
+    $made = [Lou\Template\SiteInfo::class, Lou\Template\PageInfo::class, Lou\Template\Item::class];
     $seen = [];
     $walk = function (string $class, ?array $only = null) use (&$walk, &$seen, $data, $made): void {
         if (isset($seen[$class])) {
@@ -175,7 +175,8 @@ test('templates: from $v a template reaches text, lists and two read-only object
     };
     $site = Lou\Content\Site::load(new App(installExample()));
     $view = new Lou\View($site, $site->page('about', 'en'));
-    $opened([$view->page, $view->site, $view->site->page('contact'), $view->site->page('contact', 'hu')]);
+    $opened([$view->page, $view->site, $view->site->page('contact'), $view->site->page('contact', 'hu'), $view->menu(), $view->children('home')]);
+    check($view->menu() !== [] && $view->menu()[0]->title() !== '', 'the menu has items to open');
     check($view->site->page('contact')?->baseId() === 'contact' && $view->site->page('contact', 'hu')?->lang === 'hu' && $view->site->globals() !== [], 'and they still answer');
 
     // and where a template runs, it has no way around those: no $this, no private member of the View
