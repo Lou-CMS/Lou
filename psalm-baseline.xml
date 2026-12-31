@@ -374,8 +374,8 @@
   </file>
   <file src="src/App.php">
     <TaintedInclude>
-      <code><![CDATA[$file]]></code>
-      <code><![CDATA[$file]]></code>
+      <code><![CDATA[$__file]]></code>
+      <code><![CDATA[$__file]]></code>
     </TaintedInclude>
   </file>
   <file src="src/Backup/Backup.php">

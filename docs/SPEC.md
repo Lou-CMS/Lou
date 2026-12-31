@@ -2707,8 +2707,9 @@ without approval.
   because `$v` doesn't hand them out (5).
 - JSON must parse. SVG must not contain scripts, event handlers,
   `javascript:`, `foreignObject` or entities. `config.php` must return an
-  array, and the whole staged site must load (`Site::load`) before a preview
-  or approval.
+  array of plain values (variables are refused in it, and Lou loads the
+  file on its own, with none of its own variables in sight), and the whole
+  staged site must load (`Site::load`) before a preview or approval.
 - Every write is audit-logged (`source = 'llm'`, actor = token name).
 
 ## 10. Security model (summary)
