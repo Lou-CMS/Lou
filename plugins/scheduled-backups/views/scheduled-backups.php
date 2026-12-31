@@ -59,7 +59,7 @@ $blocked = $on && !$byItself && $cron === null && !$desktop;   // nothing on thi
   <tbody>
   <?php foreach ($places as $id => $p): ?>
     <tr>
-      <td><strong><?= $e($p['place']['name']) ?></strong><br><small class="muted"><?= $e(Places::NAMES[$p['place']['type']]) ?> · <?= $e(Places::where($p['place'])) ?></small></td>
+      <td><strong><?= $e($p['place']['name']) ?></strong><br><small class="muted"><?php if ($p['place']['name'] !== Places::NAMES[$p['place']['type']]): ?><?= $e(Places::NAMES[$p['place']['type']]) ?> · <?php endif ?><?= $e(Places::where($p['place'])) ?></small></td>
       <td><?= $p['last'] !== null ? $time(gmdate('c', (int) $p['last']['at'])) . '<br><small class="muted">' . $t('{n} copy kept there|{n} copies kept there', ['n' => $p['sent']]) . '</small>' : $t('None yet') ?></td>
       <td><?php if (!$p['ready']): ?><span class="badge badge-warn"><?= $t('Not connected') ?></span>
         <?php elseif ($p['error'] !== null): ?><span class="badge badge-err"><?= $p['waiting'] ? $t('Failed, trying again') : $t('Failed') ?></span><br><small><?= $e($p['error']) ?></small>

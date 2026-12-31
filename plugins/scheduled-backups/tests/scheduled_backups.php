@@ -338,7 +338,9 @@ test('scheduled backups: the admin pages save the schedule and places, keep secr
     $id = Settings::read($app)['plugins']['scheduled-backups']['settings']['places'][0]['id'];
     AdminPages::$http = new SbHttp([[201], [204]]);
     check($admin->handle(admin_req('POST', 'backup-place-test', ['id' => $id], $html))->status === 303, 'works now');
-    contains($admin->handle(admin_req('GET', 'scheduled-backups', [], $html))->body, 'Waiting for the next backup');
+    $list = $admin->handle(admin_req('GET', 'scheduled-backups', [], $html))->body;
+    contains($list, 'Waiting for the next backup');
+    contains($list, '<small class="muted">WebDAV · ');   // the kind, under a name of the person's own
 
     // Dropbox: save, open the page, paste the code
     AdminPages::$http = new SbHttp([[200, ['refresh_token' => 'r-token']], [200, ['access_token' => 'a']], [200, ['session_id' => 's']], [200, 'null'], [200, ['id' => 'id:9']], [200, []]]);
@@ -351,6 +353,7 @@ test('scheduled backups: the admin pages save the schedule and places, keep secr
     parse_str(AdminPages::$http->asked[0][3], $sent);
     check($sent['code'] === 'the-code' && rtrim(strtr(base64_encode(hash('sha256', $sent['code_verifier'], true)), '+/', '-_'), '=') === $ch[1], 'with the verifier of that page');
     contains((string) file_get_contents($secrets), 'r-token');
+    check(!str_contains($admin->handle(admin_req('GET', 'scheduled-backups', [], $html))->body, '<small class="muted">Dropbox · '), 'a place named after its kind doesn\'t say the kind twice');
 
     // Google Drive: a code to type there, asked again until it was
     AdminPages::$http = new SbHttp([[200, ['device_code' => 'dev', 'user_code' => 'ABCD-EFGH', 'verification_url' => 'https://www.google.com/device', 'expires_in' => 1800]],
