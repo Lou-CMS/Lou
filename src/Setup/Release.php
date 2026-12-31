@@ -136,7 +136,12 @@ final class Release
         }
         foreach (['README.md', 'CHANGELOG.md', 'LICENSE', 'docs/install.md'] as $doc) {
             if (is_file("$src/$doc")) {
-                $files[basename($doc) === 'install.md' ? 'INSTALL.md' : $doc] = (string) file_get_contents("$src/$doc");
+                $text = (string) file_get_contents("$src/$doc");
+                if ($doc === 'docs/install.md') { // the zip has no docs/ folder: its links go to the pages on GitHub
+                    $doc = 'INSTALL.md';
+                    $text = (string) preg_replace('~\]\((?!https?:|#|/)([^)\s]+)\)~', '](https://github.com/Lou-CMS/Lou/blob/main/docs/$1)', $text);
+                }
+                $files[$doc] = $text;
             }
         }
         ksort($files);

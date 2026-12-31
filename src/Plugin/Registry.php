@@ -157,7 +157,7 @@ final class Registry
 
     /**
      * A page inside one of Lou's own sections of the side menu, after the section's pages: $section is the route of the
-     * section (since Lou 0.17: 'backups').
+     * section, one of OPEN_SECTIONS.
      * @param list<string> $match other routes that mark this item as current
      */
     public function submenuItem(string $section, string $route, string $label, string $role = 'editor', array $match = []): void
@@ -170,7 +170,7 @@ final class Registry
     }
 
     /** Sections of the side menu that take pages from plugins. */
-    public const OPEN_SECTIONS = ['backups'];
+    public const OPEN_SECTIONS = ['backups', 'settings'];
 
     /**
      * Work without a cron job: fn(Context): void runs after an admin page has been sent, so nobody waits for it. Only where
