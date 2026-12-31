@@ -31,9 +31,11 @@ text of its GitHub release (`php lou release-notes --version=X`).
   another page's, and `$v->site->globals()` for the site's shared texts. Lou's own objects (the site, config, server
   paths) can't be reached from a template any more, checked or not.
 - `$v->site->page('contact')` and `$v->site->globals()` use the current page's language when none is named.
-- **A mistyped key in a page file is reported.** A key Lou doesn't know at the top of a page's language file, or inside
-  its `"list"`, used to be ignored in silence. The build now lists it as a warning and names the key it most likely
-  meant (`"tempalte"`, did you mean `"template"`?). Entry files, which already reported unknown keys, name it too.
+- **A mistyped key in a page file or in `site/config.php` is reported.** A key Lou doesn't know at the top of a page's
+  language file, inside its `"list"`, or in `site/config.php` used to be ignored in silence. The build now lists it as
+  a warning and names the key it most likely meant (`"tempalte"`, did you mean `"template"`?). Entry files, which
+  already reported unknown keys, name it too. A server setting written into `site/config.php`, which Lou ignores
+  there, is a warning as well.
 - Forms 1.4.7 and Lightbox 1.2.1 get the site and page from their own context instead of `$v`. They work with older
   Lou versions too.
 

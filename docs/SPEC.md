@@ -1257,6 +1257,12 @@ is server-only by default, so site content or a published assistant draft can
 never set it. An assistant writing one of them into `config.php` is refused
 with the key's name.
 
+Lou reads a fixed list of keys from `site/config.php` (its defaults,
+`App::SETTINGS` and `App::SITE_KEYS`). Any other key is a build warning that
+names the key it most likely meant (`"langauges"`, did you mean
+`"languages"`?), and so is a server setting that is ignored there. A test
+compares the list with the keys the code reads.
+
 ## 8. Admin and inline editor
 
 - At the admin's secret address (7; `/_lou/admin.php` without one): log

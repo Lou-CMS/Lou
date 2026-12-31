@@ -256,7 +256,7 @@ test('pages: a key Lou does not know in a page file is a build warning that name
     $app = new App($root);
     check(!str_contains(implode("\n", Site::load($app)->warnings()), 'unknown key'), 'the example site has none');
     foreach (glob(dirname(__DIR__, 2) . '/starters/*/content/pages/*/*.json') ?: [] as $file) {
-        check(Lou\Content\Keys::unknown(Fs::readJson($file), Site::PAGE_KEYS) === [], "$file has only known keys");
+        check(Lou\Support\Keys::unknown(Fs::readJson($file), Site::PAGE_KEYS) === [], "$file has only known keys");
     }
 
     editJson("$root/site/content/pages/about/en.json", fn ($d) => ['tempalte' => 'page', 'Title' => 'x', 'colour' => 'red', 7 => 'x'] + $d);

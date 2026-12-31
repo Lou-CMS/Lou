@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Lou\Content;
+namespace Lou\Support;
 
 /** Reports the keys of a content or settings file that Lou doesn't know, with the known key a typo most likely meant. */
 final class Keys

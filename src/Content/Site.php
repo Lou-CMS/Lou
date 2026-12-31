@@ -7,6 +7,7 @@ namespace Lou\Content;
 use Lou\App;
 use Lou\LouException;
 use Lou\Support\Fs;
+use Lou\Support\Keys;
 
 /**
  * Loads and validates everything under site/content, and resolves page ids to URLs.
@@ -95,6 +96,7 @@ final class Site
     public static function load(App $app, string $urlPrefix = '', bool $live = false): self
     {
         $site = new self($app, rtrim($urlPrefix, '/'));
+        $site->warnings = $app->configNotes;
         $site->loadPages();
         $site->applyVisibility();
         $site->loadGlobals();
