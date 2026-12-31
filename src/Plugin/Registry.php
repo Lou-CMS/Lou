@@ -27,6 +27,8 @@ final class Registry
     private array $routes = [];
     /** @var list<array<string, mixed>> side menu items */
     private array $menu = [];
+    /** @var array<string, callable> plugin id => fn(Context) after an admin page went out */
+    private array $afterResponse = [];
     /** @var array<string, callable> plugin id => fn(AdminContext): array{glance?: list<string>, widgets?: list<string>} */
     private array $dashboard = [];
     /** @var array<string, string> plugin id => markdown file for describe_site */
@@ -151,6 +153,33 @@ final class Registry
     {
         $this->menu[] = ['plugin' => $this->id(), 'route' => $route, 'label' => $label, 'icon' => $icon, 'role' => $role, 'match' => $match, 'count' => $count, 'countTitle' => $countTitle,
             'children' => array_values(array_filter($children, static fn ($c): bool => is_array($c) && is_string($c['route'] ?? null) && is_string($c['label'] ?? null)))];
+    }
+
+    /**
+     * A page inside one of Lou's own sections of the side menu, after the section's pages: $section is the route of the
+     * section (since Lou 0.17: 'backups').
+     * @param list<string> $match other routes that mark this item as current
+     */
+    public function submenuItem(string $section, string $route, string $label, string $role = 'editor', array $match = []): void
+    {
+        if (!in_array($section, self::OPEN_SECTIONS, true)) {
+            throw new LouException("Plugin {$this->id()} can't add a page to the menu section '$section'");
+        }
+        $this->menu[] = ['plugin' => $this->id(), 'route' => $route, 'label' => $label, 'icon' => '', 'role' => $role, 'match' => $match, 'count' => null, 'countTitle' => '',
+            'children' => [], 'section' => $section];
+    }
+
+    /** Sections of the side menu that take pages from plugins. */
+    public const OPEN_SECTIONS = ['backups'];
+
+    /**
+     * Work without a cron job: fn(Context): void runs after an admin page has been sent, so nobody waits for it. Only where
+     * PHP can end the response first (PHP-FPM, LiteSpeed), and on every admin request, so check first whether there is
+     * anything to do. The server may stop it at any time.
+     */
+    public function afterResponse(callable $fn): void
+    {
+        $this->afterResponse[$this->id()] = $fn;
     }
 
     /**
@@ -299,6 +328,12 @@ final class Registry
     public function menu(): array
     {
         return $this->menu;
+    }
+
+    /** @return array<string, callable> plugin id => fn(Context): void */
+    public function afterResponses(): array
+    {
+        return $this->afterResponse;
     }
 
     /** @return array<string, callable> */

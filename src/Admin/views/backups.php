@@ -12,7 +12,7 @@ $names = static fn (array $list): string => implode(', ', array_map(static fn ($
   <thead><tr><th><?= $t('Created') ?></th><th><?= $t('File') ?></th><th><?= $t('Contains') ?></th><th><?= $t('Size') ?></th><th><span class="sr"><?= $t('Actions') ?></span></th></tr></thead>
   <tbody>
   <?php foreach ($files as $f): ?>
-    <tr><td><?= $time($times[$f]) ?></td><td><code><?= $e($f) ?></code><?php if (str_starts_with($f, 'before-restore-')): ?> <span class="badge badge-muted"><?= $t('before a restore') ?></span><?php endif ?></td>
+    <tr><td><?= $time($times[$f]) ?></td><td><code><?= $e($f) ?></code><?php if (str_starts_with($f, 'before-restore-')): ?> <span class="badge badge-muted"><?= $t('before a restore') ?></span><?php elseif (str_starts_with($f, 'scheduled-')): ?> <span class="badge badge-muted"><?= $t('scheduled') ?></span><?php endif ?></td>
       <td><?php $c = $contains[$f]; if ($c === null): ?>–<?php elseif (!array_diff($core, $c)): ?><?= $t('Everything') ?><?= in_array('history', $c, true) ? $e(', ' . $parts['history'][0]) : '' ?><?php else: ?><span class="badge badge-muted"><?= $t('Partial') ?></span> <?= $e($names(array_values(array_intersect($c, [...$core, 'history'])))) ?><?php endif ?></td>
       <td class="num"><?= $e(number_format($sizes[$f] / 1024, 0)) ?> KB</td>
       <td class="cell-actions"><a class="btn" href="<?= $self ?>?r=download&amp;file=<?= $e(rawurlencode($f)) ?>"><?= $t('Download') ?></a>

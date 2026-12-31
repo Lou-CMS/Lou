@@ -129,7 +129,7 @@ final class Plugins
     }
 
     /** Ids of official plugins (published or planned): local plugins can't use them. */
-    public const RESERVED = ['forms', 'newsletter', 'form-uploads', 'admin-bar', 'lightbox'];
+    public const RESERVED = ['forms', 'newsletter', 'form-uploads', 'admin-bar', 'lightbox', 'scheduled-backups'];
 
     public function get(string $id): ?Manifest
     {
@@ -338,6 +338,9 @@ final class Plugins
         $out = [];
         foreach ($dir !== null ? (glob("$dir/*/plugin.json") ?: []) : [] as $json) {
             try {
+                if (!Manifest::comesWithLou(dirname($json))) {
+                    continue;
+                }
                 $m = Manifest::fromDir(dirname($json), true);
                 $out[$m->id] = $m;
             } catch (LouException) {

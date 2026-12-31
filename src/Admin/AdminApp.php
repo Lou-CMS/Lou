@@ -868,6 +868,9 @@ final class AdminApp
     {
         $out = [];
         foreach ($this->plugins()->registry()->menu() as $item) {
+            if (isset($item['section'])) {
+                continue;   // inside one of Lou's own sections: pluginSubmenu()
+            }
             if (!Users::atLeast($this->role(), $item['role'])) {
                 continue;
             }
@@ -885,6 +888,18 @@ final class AdminApp
                     'role' => (string) ($c['role'] ?? $item['role']), 'match' => (array) ($c['match'] ?? [])], $item['children']);
             }
             $out[] = $entry;
+        }
+        return $out;
+    }
+
+    /** The pages plugins add to Lou's own menu sections (Registry::submenuItem()). @return array<string, list<array<string, mixed>>> section => sub-pages */
+    private function pluginSubmenu(): array
+    {
+        $out = [];
+        foreach ($this->plugins()->registry()->menu() as $item) {
+            if (isset($item['section'])) {
+                $out[$item['section']][] = ['route' => $item['route'], 'label' => $this->tr($item['label']), 'role' => $item['role'], 'match' => $item['match']];
+            }
         }
         return $out;
     }
@@ -1205,6 +1220,7 @@ final class AdminApp
             'pluginUpdateCount' => $this->role() === 'admin' && $this->session->get('user') ? $this->pluginUpdateCount() : 0,
             // what enabled plugins add to the side menu (with their badges, e.g. unread submissions)
             'pluginMenu'  => $this->session->get('user') && empty($this->oauthFlow) ? $this->pluginMenu() : [],
+            'pluginSubmenu' => $this->session->get('user') && empty($this->oauthFlow) ? $this->pluginSubmenu() : [],
             // admins: a badge on Problems with the problems nobody has marked as seen
             'newProblems' => $this->session->get('user') && $this->role() === 'admin' ? $this->newProblems() : 0,
             // Theme → Options is in the menu when the theme offers any

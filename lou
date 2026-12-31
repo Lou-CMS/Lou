@@ -326,7 +326,7 @@ try {
             $plugins = Lou\Plugin\Plugins::of($app);
             if ($sub === 'list') {
                 foreach ($plugins->installed() as $m) {
-                    echo str_pad($m->id, 16) . str_pad($m->version, 10) . ($plugins->isEnabled($m->id) ? 'enabled' : 'disabled') . ($m->official ? '' : '  (local)') . "\n";
+                    echo str_pad($m->id, 20) . str_pad($m->version, 10) . ($plugins->isEnabled($m->id) ? 'enabled' : 'disabled') . ($m->official ? '' : '  (local)') . "\n";
                 }
                 foreach ($plugins->problems() as $what => $why) {
                     echo "! $what: $why\n";

@@ -226,9 +226,7 @@ final class Previews
         if (function_exists('ignore_user_abort')) {   // some hosts block it
             ignore_user_abort(true);
         }
-        $flushed = function_exists('fastcgi_finish_request') ? fastcgi_finish_request()
-            : (function_exists('litespeed_finish_request') ? litespeed_finish_request() : false);
-        $previews->rebuildStale($flushed ? 60.0 : 0.0);
+        $previews->rebuildStale(\Lou\Http\Response::finish() ? 60.0 : 0.0);
     }
 
     private function clearStale(string $token): void
