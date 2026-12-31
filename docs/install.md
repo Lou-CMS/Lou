@@ -43,8 +43,9 @@ Then fill in:
 
 - **Setup key.** Anyone could open the installer before you, so it asks for a key that only someone with access to the files can read. Open `lou/var/install-key.txt` with FTP or the file manager and copy it.
 - **Site address**, such as `https://www.example.com`.
-- **Start from**: **Company site** (home, about, services, contact form; English and Hungarian), **Blog** (text only: a home page with the latest posts and an about page, with colours and typography to pick under **Theme → Options**), or **Upload a site .zip**. That can be either of these:
+- **Start from**: **Company site** (home, about, services, contact form; English and Hungarian), **Blog** (text only: a home page with the latest posts and an about page, with colours and typography to pick under **Theme → Options**), or **Upload a site**. That can be one of these:
   - a Lou backup (from **Admin → Backups** or `php lou backup`), which moves a site together with its form submissions;
+  - a Lou Desktop site (a `.lou` file), which moves a site made on your computer to a server;
   - any zip with a `site/` folder in it, for example GitHub's **Code → Download ZIP** of a client site repository.
 - **Your admin account.**
 - **Email**: keep "write emails to a log file" for now, or enter the SMTP login. You can change it later under **Settings → Email**, which also has a test button.

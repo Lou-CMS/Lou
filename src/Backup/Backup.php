@@ -440,7 +440,7 @@ final class Backup
             throw new LouException("Cannot open backup: $file");
         }
         try {
-            $manifest = json_decode((string) $zip->getFromName('manifest.json'), true);
+            $manifest = json_decode((string) $zip->getFromName('manifest.json'), true) ?? self::desktopManifest($zip);
             if (!is_array($manifest) || ($manifest['format'] ?? null) !== self::FORMAT) {
                 throw new LouException('Not a Lou backup (missing or unknown manifest.json)');
             }
@@ -463,7 +463,7 @@ final class Backup
                     $errors[] = "Missing or unreadable: $name" . (!empty($manifest['encrypted']) ? ' (wrong password?)' : '');
                     continue;
                 }
-                if (hash('sha256', $data) !== $sha) {
+                if ($sha !== null && hash('sha256', $data) !== $sha) {
                     $errors[] = "Checksum mismatch: $name";
                     continue;
                 }
@@ -481,6 +481,26 @@ final class Backup
         } finally {
             $zip->close();
         }
+    }
+
+    /**
+     * A site file of Lou Desktop (.lou: a zip with site/ and the app's own .lou/) as a backup of the content, media and
+     * design. It has no checksums, so only the zip's own are checked. What is in .lou/ belongs to the app and stays out.
+     * @return array<string, mixed>|null null when the zip isn't one
+     */
+    private static function desktopManifest(\ZipArchive $zip): ?array
+    {
+        if ($zip->locateName('.lou/site.json') === false || $zip->locateName('site/config.php') === false) {
+            return null;
+        }
+        $files = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            if (str_starts_with($name, 'site/') && !str_ends_with($name, '/')) {
+                $files[$name] = null;
+            }
+        }
+        return ['format' => self::FORMAT, 'parts' => ['content', 'media', 'design'], 'files' => $files];
     }
 
     /** Delete all but the newest $keep lou-backup-* files. $made, the backup just made, always counts as the newest. */

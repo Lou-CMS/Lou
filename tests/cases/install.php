@@ -585,6 +585,16 @@ test('installer: seeds site/ from an uploaded GitHub-style zip or a Lou backup',
     check(is_file("$root/site/menu.json") && !is_file("$root/site/README.md") && !is_dir("$root/site/lou"), 'took the shallowest site folder only');
     check(is_file("$root/public/about-us/index.html"), 'built');
 
+    // a Lou Desktop site, as the app saves it
+    $desktop = temp_dir() . '/My site.lou';
+    $zip->open($desktop, ZipArchive::CREATE);
+    $zip->addFromString('.lou/site.json', '{"id": "0123456789abcdef"}');
+    foreach (Fs::files("$root/site") as $rel) {
+        $zip->addFromString("site/$rel", (string) file_get_contents("$root/site/$rel"));
+    }
+    $zip->close();
+    check(SiteArchive::extract($desktop, temp_dir() . '/site', temp_dir())['kind'] === 'site', 'a .lou file works as it is');
+
     // a Lou backup brings its submissions database along
     $app = new App($root);
     (new Lou\Db\Database($app->databaseFile()))->run("INSERT INTO submissions (form, lang, data, status, created_at) VALUES ('contact', 'hu', '{}', 'ok', '2026-01-01')");
