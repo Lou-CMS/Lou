@@ -1,6 +1,6 @@
 name: Main build
 # Every push to main publishes a signed pre-release zip as the rolling "latest-main" GitHub release.
-# Installs follow it only when .env.php has 'update_channel' => 'main' (see docs/install.md).
+# Installs follow it only when .env.php has 'update_channel' => 'main' (see docs/releasing.md).
 on:
   push:
     branches: [main]
