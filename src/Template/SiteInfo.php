@@ -15,14 +15,16 @@ use Lou\Content\Site;
  */
 final class SiteInfo
 {
-    public function __construct(private readonly Site $site, private readonly string $lang)
+    /** The site is kept beside this object, not in it (see Template\Held). */
+    public function __construct(Site $site, private readonly string $lang)
     {
+        Held::keep($this, $site);
     }
 
     /** A page by id, in the language of the page being rendered unless another is named. Null when there is none. */
     public function page(string $id, ?string $lang = null): ?PageInfo
     {
-        $page = $this->site->page($id, $lang ?? $this->lang);
+        $page = $this->site()->page($id, $lang ?? $this->lang);
         return $page === null ? null : new PageInfo($page);
     }
 
@@ -33,6 +35,12 @@ final class SiteInfo
      */
     public function globals(?string $lang = null): array
     {
-        return $this->site->globals($lang ?? $this->lang);
+        return $this->site()->globals($lang ?? $this->lang);
+    }
+
+    private function site(): Site
+    {
+        $site = Held::by($this);
+        return $site instanceof Site ? $site : throw new \LogicException('No site is kept for this object');
     }
 }

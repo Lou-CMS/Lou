@@ -15,7 +15,10 @@ use Lou\Template\SiteInfo;
  *     Lou\View meant for templates, what Template\PageInfo ($v->page, $v->site->page()) and Template\SiteInfo
  *     ($v->site) have, and an enabled plugin's helpers ($v->forms->fields()). Lou's own machinery (the build,
  *     config, server paths) can't be reached from $v, and what isn't listed is refused all the same
- *   - $v itself is only ever used as $v->…: it can't be assigned, looped into, passed on or printed
+ *   - $v itself is only ever used as $v->…: it can't be assigned, looped into, passed on or printed. The same
+ *     goes for a plugin's helpers ($v->forms->fields() is a call; $v->forms alone is refused), and there is no
+ *     try/catch: a template never holds an object from inside Lou. What it may hold ($v->page, a page from
+ *     $v->site->page()) has only texts and lists in it, private properties included (Template\Held)
  *   - no namespace-relative names (namespace\system() would call \system())
  *   - no pipe operator (PHP 8.5+): 'x' |> 'system' calls a function without naming it in a call
  *   - no eval, include/require, backticks, variable functions/variables, static calls, `new`, superglobals
@@ -81,6 +84,9 @@ final class TemplateGuard
                 T_GLOBAL, T_STATIC, T_FUNCTION, T_FN, T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM, T_DECLARE, T_NAMESPACE, T_USE,
                 T_DOUBLE_COLON, T_EXIT, T_THROW, T_DOLLAR_OPEN_CURLY_BRACES])) {
                 $bad("'" . $t->text . "'");
+            } elseif ($t->is([T_TRY, T_CATCH, T_FINALLY])) {
+                // a caught error is an object from inside Lou (its trace names server paths, and more)
+                $bad("'" . $t->text . "' (a template can't catch errors: a failing helper stops the build with its message)");
             } elseif ($t->is(T_NAME_RELATIVE)) {
                 // namespace\foo resolves to \foo in a template, so it would slip past the function list
                 $bad("namespace-relative name '" . $t->text . "'");
@@ -118,7 +124,7 @@ final class TemplateGuard
                     $bad('->app (Lou\'s configuration and server paths)');
                 } elseif ($next !== null && $chain !== null) {
                     $after = $significant[$i + 2] ?? null;
-                    $why = self::member($chain, $next->text, $after !== null && $after->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]));
+                    $why = self::member($chain, $next->text, $after !== null && $after->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]), $after?->text === '(');
                     if ($why !== null) {
                         $bad($why);
                     }
@@ -187,10 +193,11 @@ final class TemplateGuard
     }
 
     /**
-     * Why $name may not follow the chain (see chain()), or null when it may. $arrow: another -> comes right after it.
+     * Why $name may not follow the chain (see chain()), or null when it may. $arrow: another -> comes right after it;
+     * $call: a ( does.
      * @param list<string> $chain
      */
-    private static function member(array $chain, string $name, bool $arrow): ?string
+    private static function member(array $chain, string $name, bool $arrow, bool $call = false): ?string
     {
         $n = strtolower($name);
         if (str_starts_with($n, '__')) {
@@ -201,15 +208,23 @@ final class TemplateGuard
             if ($n === 'site' && !$arrow) {
                 return '$v->site on its own (templates may use $v->site->page() and $v->site->globals())';
             }
-            // a name Lou\View doesn't have is a plugin's helpers ($v->forms), looked up when the template runs
-            return in_array($n, self::VIEW, true) || !self::viewHas($name) ? null : $internal;
+            if (in_array($n, self::VIEW, true)) {
+                return null;
+            }
+            if (self::viewHas($name)) {
+                return $internal;
+            }
+            // a name Lou\View doesn't have is a plugin's helpers ($v->forms), looked up when the template runs. They
+            // are an object from inside Lou, so a template calls them where it stands and never keeps or passes them
+            return $arrow ? null : '$v->' . $name . " on its own (a plugin's helpers are called as \$v->" . $name . '->helper())';
         }
         return match (true) {
             // $v->site and $v->page are small read-only objects made for templates: all they have is allowed
             $chain === ['site'] => in_array($n, self::members(SiteInfo::class), true) ? null : $internal,
             $chain === ['page'], $chain === ['site', 'page'] => in_array($n, self::members(PageInfo::class), true) ? null : $internal,
-            // $v->forms->fields(): one step into a plugin's helpers, which are written for templates
-            count($chain) === 1 && !in_array($chain[0], self::VIEW, true) && !self::viewHas($chain[0]) => null,
+            // $v->forms->fields(): one call into a plugin's helpers, which are written for templates
+            count($chain) === 1 && !in_array($chain[0], self::VIEW, true) && !self::viewHas($chain[0])
+                => $call ? null : "->$name after \$v->" . $chain[0] . " without calling it (a plugin's helpers are methods: \$v->" . $chain[0] . "->$name())",
             default => "->$name after \$v->" . implode('->', $chain) . ' (helpers return text and lists, not objects)',
         };
     }

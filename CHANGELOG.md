@@ -16,6 +16,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - Forms 1.4.7 and Lightbox 1.2.1 get the site and page from their own context instead of `$v`. They work with older
   Lou versions too.
 
+### Fixed
+
+- **Template check: a template no longer keeps an object from inside Lou.** A plugin's helpers are called where they
+  stand (`$v->forms->fields('contact')`); `$v->forms` on its own, in a variable or passed to a partial, is refused, and
+  so are `try` and `catch`. The objects a template may keep (`$v->page`, a page from `$v->site->page()`) hold only
+  their own texts and lists. Templates in the usual form are not affected.
+
 ### Upgrading
 
 - Templates that used `$v->site->page(…)`, `$v->site->globals(…)` and `$v->page->…` keep working unchanged. A template
