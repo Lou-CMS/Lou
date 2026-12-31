@@ -146,9 +146,27 @@ final class Runner
                 @unlink($old);
             }
         }
-        $file = $backup->backupDir() . '/scheduled-' . Str::slug((string) $app->config['name'], 'site') . '-' . gmdate('Ymd-His', $this->time()) . '-' . bin2hex(random_bytes(6)) . '.zip';
+        $file = $backup->backupDir() . '/' . $this->fileName();
         // not while a publish is replacing the files
-        return BuildLock::run($app, fn (): string => $backup->create($file, $this->config->password(), null, $parts));
+        BuildLock::run($app, fn (): string => $backup->create($file, $this->config->password(), null, $parts));
+        return $file;
+    }
+
+    /**
+     * A name nobody can guess: letters, digits and dashes only (Str::slug), so it can't leave the backups folder.
+     * @psalm-taint-escape file
+     * @psalm-taint-escape ssrf
+     * @psalm-taint-escape html
+     * @psalm-taint-escape has_quotes
+     * @psalm-taint-escape header
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
+     * @psalm-taint-escape url_scheme
+     */
+    private function fileName(): string
+    {
+        return 'scheduled-' . Str::slug((string) $this->c->app->config['name'], 'site') . '-' . gmdate('Ymd-His', $this->time())
+            . '-' . bin2hex(random_bytes(6)) . '.zip';
     }
 
     /** Keeps the newest scheduled backups on this server. One whose copy still has to be sent stays until it is. */

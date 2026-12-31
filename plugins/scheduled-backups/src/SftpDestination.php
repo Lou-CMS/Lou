@@ -66,8 +66,8 @@ final class SftpDestination implements Destination
             }
             $why = (string) $s->getLastSFTPError();
             $s->delete("$path.part", false);
-        } catch (\Throwable $e) {
-            $why = $e->getMessage();
+        } catch (\Throwable) {
+            $why = 'the connection was lost';
         }
         throw new SendError('Sending the file failed: {why}', [], ['why' => $why]);
     }

@@ -118,7 +118,7 @@ final class FtpDestination implements Destination
         $host = str_contains($this->host, ':') ? '[' . trim($this->host, '[]') . ']' : $this->host;
         // "/%2F…": a path from the server's top, not from the folder the login starts in ("/" alone is that folder)
         $url = "ftp://$host:{$this->port}/" . ($path === '/' ? '' : '%2F' . RemoteFolder::encoded($path));
-        curl_setopt_array($c, $options + [
+        $options += [
             CURLOPT_URL => $url,
             CURLOPT_PROTOCOLS => CURLPROTO_FTP,
             CURLOPT_USERNAME => $this->user,
@@ -132,7 +132,8 @@ final class FtpDestination implements Destination
             CURLOPT_USE_SSL => $this->secure ? CURLUSESSL_ALL : CURLUSESSL_NONE,
             CURLOPT_SSL_VERIFYPEER => !$this->pinned,
             CURLOPT_SSL_VERIFYHOST => $this->pinned ? 0 : 2,
-        ] + ($this->pinned ? [CURLOPT_PINNEDPUBLICKEY => $this->serverKey] : []));
+        ] + ($this->pinned ? [CURLOPT_PINNEDPUBLICKEY => $this->serverKey] : []);
+        curl_setopt_array($c, $options);
         curl_exec($c);
         return curl_errno($c);
     }
