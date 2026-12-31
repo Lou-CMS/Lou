@@ -34,8 +34,18 @@ final class PageInfo
     /** 'live', 'unlisted' or 'hidden' */
     public readonly string $visibility;
 
-    public function __construct(private readonly Page $page)
+    private readonly string $baseId;
+    private readonly bool $listed;
+    private readonly bool $hidden;
+    private readonly bool $special;
+
+    /** Copies what templates may read: this object keeps no reference to Lou's own Page (see Template\Held). */
+    public function __construct(Page $page)
     {
+        $this->baseId = $page->baseId();
+        $this->listed = $page->isListed();
+        $this->hidden = $page->isHidden();
+        $this->special = $page->isSpecial();
         $this->id = $page->id;
         $this->lang = $page->lang;
         $this->slug = $page->slug;
@@ -54,23 +64,23 @@ final class PageInfo
     /** The id without the page number of a paged list: "news~2" → "news". */
     public function baseId(): string
     {
-        return $this->page->baseId();
+        return $this->baseId;
     }
 
     /** Built, listed and in the menu (not unlisted or hidden). */
     public function isListed(): bool
     {
-        return $this->page->isListed();
+        return $this->listed;
     }
 
     public function isHidden(): bool
     {
-        return $this->page->isHidden();
+        return $this->hidden;
     }
 
     /** The "page not found", error and maintenance pages. */
     public function isSpecial(): bool
     {
-        return $this->page->isSpecial();
+        return $this->special;
     }
 }

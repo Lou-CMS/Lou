@@ -915,7 +915,8 @@ final class Tools
         doesn't exist; in this page's language unless one is named: page('contact', 'en')). This page: $v->page->id, ->template,
         ->parent, ->kind, ->baseId(). All site texts, raw: $v->site->globals(). These are as stored: print them through $v->e().
         Plugins (enabled_plugins in describe_site) add their own helpers as $v-><plugin>->…: see their parts of this guide below.
-        Only what is listed here may follow $v-> in a template, and $v is only ever used as $v->… (not assigned, looped into or passed on).
+        Only what is listed here may follow $v-> in a template, and $v is only ever used as $v->… (not assigned, looped into or passed on). A plugin's helpers are called
+        where they stand ($v->forms->fields('contact')), never kept in a variable; there is no try/catch.
 
         ## Rules
         - Templates may only use $v, plain variables, loops/conditions and simple string/array functions. No I/O, no superglobals,

@@ -2632,7 +2632,7 @@ without approval.
   calls, plain variables, loops and conditions, and a list of pure string,
   array, math and date functions. Rejected: any other function, `new`,
   static calls, include/require, eval, backticks, superglobals, closures,
-  variable variables and functions, calls whose callee is a value (`'f'()`,
+  `try`/`catch`, variable variables and functions, calls whose callee is a value (`'f'()`,
   `('f')()`, `$a[0]()`, `$v->field('f')()`), first-class callables `f(...)`,
   the pipe operator (`'x' |> 'f'`, PHP 8.5+),
   dynamic member names, method calls on anything but `$v`. Parse errors are
@@ -2649,6 +2649,14 @@ without approval.
   text, lists and those two objects. `$v` itself is only ever used as
   `$v->…`: assigning to it, looping into it (`foreach (… as $v)`), passing
   it on or casting it is refused, so `$v` is always the View.
+  A template never holds an object from inside Lou. A plugin's helpers are
+  called where they stand (`$v->forms->fields('contact')`; `$v->forms` on
+  its own is refused, and so is reading a property of it), and errors can't
+  be caught. The objects a template may keep in a variable (`$v->page`, a
+  page from `$v->site->page()`) have only texts, numbers and lists as
+  properties, private ones included, because PHP turns any object into an
+  array of them (`(array) $x`). What such an object needs from Lou is kept
+  beside it (`Template\Held`), and a test checks the properties of each.
   The check is one of two layers: without it (templates a developer uploads
   by hand aren't checked) a template still can't reach Lou's own objects,
   because `$v` doesn't hand them out (5).

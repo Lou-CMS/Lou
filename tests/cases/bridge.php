@@ -74,6 +74,10 @@ test('bridge: template guard allows view helpers and blocks code execution', fun
         '<?php $v = $v->site; $v->warn("x") ?>', '<?php foreach ([1] as $v) { } ?>', '<?php foreach ([1] as $k => $v): endforeach ?>',
         '<?php [$v] = [1] ?>', '<?php $w = $v ?>', '<?php $a = (array) $v ?>', '<?php $a = (array) $v->site ?>', '<?= "$v->site" ?>',
         '<?php try { } catch (Exception $v) { } ?>', '<?php unset($v) ?>', '<?php sort($v) ?>', '<?= $v->partial("a", ["site" => $v->site]) ?>',
+        // nor does a template keep an object from inside Lou: a plugin's helpers are called where they stand, and errors aren't caught
+        '<?php $f = $v->forms ?>', '<?php foreach ((array) $v->forms as $a) { } ?>', '<?php foreach ($v->forms as $a) { } ?>',
+        '<?= $v->partial("a", ["f" => $v->forms]) ?>', '<?php $c = $v->forms->ctx ?>', '<?= count([$v->lightbox]) ?>',
+        '<?php try { $v->text("a"); } catch (Throwable $e) { $t = (array) $e; } ?>', '<?php try { } finally { } ?>',
     ];
     foreach ($bad as $code) {
         check(TemplateGuard::check($code) !== [], "should be rejected: $code");
@@ -151,6 +155,28 @@ test('templates: from $v a template reaches text, lists and two read-only object
         $walk($class);
         check(isset($seen[$class]), $class);
     }
+
+    // a template can keep those objects in a variable, and PHP turns any object into an array of all its properties
+    // ((array) $page), private ones too. So they have nothing but texts, numbers and lists inside
+    foreach ($made as $class) {
+        foreach ((new ReflectionClass($class))->getProperties() as $p) {
+            $type = $p->getType();
+            check(!$p->isStatic() && $type instanceof ReflectionNamedType && in_array($type->getName(), ['string', 'int', 'bool', 'array', 'float'], true),
+                "$class::\${$p->getName()} is a text, a number or a list");
+        }
+    }
+    $opened = function (mixed $x) use (&$opened, $made): void {
+        if (is_object($x)) {
+            check(in_array($x::class, $made, true), 'inside an object made for templates: ' . $x::class);
+        }
+        foreach (is_object($x) || is_array($x) ? (array) $x : [] as $inner) {
+            $opened($inner);
+        }
+    };
+    $site = Lou\Content\Site::load(new App(installExample()));
+    $view = new Lou\View($site, $site->page('about', 'en'));
+    $opened([$view->page, $view->site, $view->site->page('contact'), $view->site->page('contact', 'hu')]);
+    check($view->site->page('contact')?->baseId() === 'contact' && $view->site->page('contact', 'hu')?->lang === 'hu' && $view->site->globals() !== [], 'and they still answer');
 
     // and where a template runs, it has no way around those: no $this, no private member of the View
     $root = installExample();
