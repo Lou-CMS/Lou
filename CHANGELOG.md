@@ -12,6 +12,12 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### Fixed
 
+- Templates written by assistants, uploaded as a theme or opened from a site file may only use the template helpers
+  after `$v->`: the helpers in the guide, `$v->page->…`, `$v->site->page()`, `$v->site->globals()` and an enabled
+  plugin's helpers. Lou's other internals are refused, and `$v` can't be reassigned. Templates that keep to the
+  documented helpers are not affected.
+- `php lou … --root=.` (a relative path) no longer writes that relative path into the built endpoint files, which
+  stopped the admin from loading.
 - Lou Desktop: the page editor no longer offers preview links, which nobody else could open. Custom code doesn't link to
   the Security settings, which the app doesn't have.
 

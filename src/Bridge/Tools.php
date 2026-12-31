@@ -911,7 +911,10 @@ final class Tools
         $v->dateOf($e['fields']['date'], 'day') (a date from a list), $v->feed('news') (the feed's address for a visible link).
         In an entry's template the usual $v->text('lead'), $v->html('body'), $v->editable('lead') work on its fields.
         $v->lang(), $v->title() (page title, e.g. for an <h1>), $v->metaTitle(), $v->description(), $v->e($string)
+        Another page: $v->site->page('contact', $v->lang())?->title (also ->menuLabel, ->description, ->id, ->fields; null if it
+        doesn't exist). This page: $v->page->id, ->template, ->parent, ->baseId(). All site texts: $v->site->globals($v->lang()).
         Plugins (enabled_plugins in describe_site) add their own helpers as $v-><plugin>->…: see their parts of this guide below.
+        Only what is listed here may follow $v-> in a template, and $v is only ever used as $v->… (not assigned, looped into or passed on).
 
         ## Rules
         - Templates may only use $v, plain variables, loops/conditions and simple string/array functions. No I/O, no superglobals,

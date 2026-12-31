@@ -2611,6 +2611,17 @@ without approval.
   the pipe operator (`'x' |> 'f'`, PHP 8.5+),
   dynamic member names, method calls on anything but `$v`. Parse errors are
   reported.
+  What may follow `$v->` is a list too (`TemplateGuard::VIEW`): the helpers
+  of 5, `$v->page->…` (the page's own data: `id`, `template`, `title`,
+  `fields`, …), `$v->site->page(id, lang)?->…` (another page's data),
+  `$v->site->globals(lang)`, and one step into an enabled plugin's helpers
+  (`$v->forms->fields('contact')`). Anything else that can be reached from
+  `$v` is Lou's own machinery and is refused, and so is `->` on what a helper
+  returns (helpers return text and lists). A new public method on `Lou\View`
+  can't be used in assistant-written templates until it is added to that
+  list; a test compares the two. `$v` itself is only ever used as `$v->…`:
+  assigning to it, looping into it (`foreach (… as $v)`), passing it on or
+  casting it is refused, so `$v` is always the View.
 - JSON must parse. SVG must not contain scripts, event handlers,
   `javascript:`, `foreignObject` or entities. `config.php` must return an
   array, and the whole staged site must load (`Site::load`) before a preview
