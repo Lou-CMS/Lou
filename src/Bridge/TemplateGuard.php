@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Lou\Bridge;
 
+use Lou\Template\PageInfo;
+use Lou\Template\SiteInfo;
+
 /**
  * Static check for PHP written by an LLM (templates, site/config.php). Template PHP runs on the server
  * at build time, so only a small, safe subset is allowed:
  *   - functions from an allowlist (string, array, math, date, escaping); no callables, no I/O
  *   - method/property access only on $v (the View helper), and only the members listed below: the helpers of
- *     Lou\View meant for templates, $v->page (the page's own data), $v->site->page() and $v->site->globals(),
- *     and an enabled plugin's helpers ($v->forms->fields()). Everything else that can be reached from $v is
- *     Lou's own machinery (the build, config, server paths) and is refused
+ *     Lou\View meant for templates, what Template\PageInfo ($v->page, $v->site->page()) and Template\SiteInfo
+ *     ($v->site) have, and an enabled plugin's helpers ($v->forms->fields()). Lou's own machinery (the build,
+ *     config, server paths) can't be reached from $v, and what isn't listed is refused all the same
  *   - $v itself is only ever used as $v->…: it can't be assigned, looped into, passed on or printed
  *   - no namespace-relative names (namespace\system() would call \system())
  *   - no pipe operator (PHP 8.5+): 'x' |> 'system' calls a function without naming it in a call
@@ -51,15 +54,6 @@ final class TemplateGuard
         'absoluteurl', 'feed', 'option', 'asset', 'menu', 'children', 'entries', 'pagination', 'terms', 'term', 'entry',
         'related', 'prev', 'next', 'date', 'dateof', 'alternates', 'seolinks', 'mode', 'page', 'site',
     ];
-
-    /** What a template may read from a page ($v->page->…, $v->site->page(…)?->…): its data, nothing that acts. */
-    public const PAGE = [
-        'id', 'lang', 'slug', 'title', 'menulabel', 'description', 'template', 'parent', 'fields', 'data', 'kind',
-        'pageno', 'visibility', 'islisted', 'ishidden', 'isspecial', 'baseid',
-    ];
-
-    /** What a template may call on $v->site. */
-    public const SITE = ['page', 'globals'];
 
     private const SUPERGLOBALS = ['$_GET', '$_POST', '$_SERVER', '$_COOKIE', '$_FILES', '$_ENV', '$_REQUEST', '$_SESSION', '$GLOBALS'];
 
@@ -211,12 +205,34 @@ final class TemplateGuard
             return in_array($n, self::VIEW, true) || !self::viewHas($name) ? null : $internal;
         }
         return match (true) {
-            $chain === ['site'] => in_array($n, self::SITE, true) ? null : $internal,
-            $chain === ['page'], $chain === ['site', 'page'] => in_array($n, self::PAGE, true) ? null : $internal,
+            // $v->site and $v->page are small read-only objects made for templates: all they have is allowed
+            $chain === ['site'] => in_array($n, self::members(SiteInfo::class), true) ? null : $internal,
+            $chain === ['page'], $chain === ['site', 'page'] => in_array($n, self::members(PageInfo::class), true) ? null : $internal,
             // $v->forms->fields(): one step into a plugin's helpers, which are written for templates
             count($chain) === 1 && !in_array($chain[0], self::VIEW, true) && !self::viewHas($chain[0]) => null,
             default => "->$name after \$v->" . implode('->', $chain) . ' (helpers return text and lists, not objects)',
         };
+    }
+
+    /**
+     * The public members of a class made for templates (Template\SiteInfo, Template\PageInfo), lower case.
+     * @param class-string $class
+     * @return list<string>
+     */
+    public static function members(string $class): array
+    {
+        static $cache = [];
+        if (!isset($cache[$class])) {
+            $r = new \ReflectionClass($class);
+            $names = [];
+            foreach ([...$r->getMethods(\ReflectionMethod::IS_PUBLIC), ...$r->getProperties(\ReflectionProperty::IS_PUBLIC)] as $m) {
+                if (!str_starts_with($m->getName(), '__') && !$m->isStatic()) {
+                    $names[] = strtolower($m->getName());
+                }
+            }
+            $cache[$class] = array_values(array_unique($names));
+        }
+        return $cache[$class];
     }
 
     private static function viewHas(string $name): bool

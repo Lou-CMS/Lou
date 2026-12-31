@@ -18,6 +18,9 @@ use Lou\Content\Visibility;
 use Lou\Plugin\Plugins;
 use Lou\Support\Arr;
 use Lou\Support\Html;
+use Lou\Template\PageInfo;
+use Lou\Template\Scope;
+use Lou\Template\SiteInfo;
 
 /**
  * The $v helper available in every template. Output helpers escape by default.
@@ -37,9 +40,17 @@ final class View
     private string $content = '';
     private ?Seo $seo = null;
 
+    private ?SiteInfo $siteInfo = null;
+    private ?PageInfo $pageInfo = null;
+
+    /**
+     * The site and the page stay private: templates see them as $v->site and $v->page, two small read-only objects
+     * (Template\SiteInfo, Template\PageInfo, see __get). Lou's own code and plugins' helpers read the real ones with
+     * Template\Internals (plugins: Plugin\Context::site($v), ::page($v)).
+     */
     public function __construct(
-        public readonly Site $site,
-        public readonly Page $page,
+        private readonly Site $site,
+        private readonly Page $page,
         public readonly string $mode = self::MODE_LIVE,
     ) {
     }
@@ -92,18 +103,7 @@ final class View
         if (!$this->site->once("template $name", static fn (): bool => is_file($file))) {
             throw new LouException("Template not found: templates/$name.php");
         }
-        $v = $this;
-        $render = static function (string $__file, array $__vars) use ($v): string {
-            extract($__vars, EXTR_SKIP);
-            ob_start();
-            try {
-                require $__file;
-                return (string) ob_get_contents();
-            } finally {
-                ob_end_clean();
-            }
-        };
-        return $render($file, $vars);
+        return Scope::run($file, $vars, $this);
     }
 
     // ------------------------------------------------------------ page fields
@@ -397,11 +397,18 @@ final class View
     private array $pluginScripts = [];
 
     /**
-     * An enabled plugin's template helpers: $v->forms->fields('contact'). A plugin that is off (or not installed) stops
-     * the build with a message that says so.
+     * $v->site and $v->page for templates: what they may read about the site and this page, and nothing else.
+     * Any other name is an enabled plugin's template helpers: $v->forms->fields('contact'). A plugin that is off
+     * (or not installed) stops the build with a message that says so.
      */
     public function __get(string $name): object
     {
+        if ($name === 'site') {
+            return $this->siteInfo ??= new SiteInfo($this->site, $this->page->lang);
+        }
+        if ($name === 'page') {
+            return $this->pageInfo ??= new PageInfo($this->page);
+        }
         if (isset($this->pluginHelpers[$name])) {
             return $this->pluginHelpers[$name];
         }
