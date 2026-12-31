@@ -3,14 +3,19 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### Changed
+
+- **Backups → Restore a backup** and the web installer take a Lou Desktop site (`.lou`) as it is, without renaming it to
+  .zip. A restored one goes to Review like a backup, and the form submissions on the server stay.
+
 ## 0.16.1
 
 ### Changed
 
 - Lou Desktop: one Publish page in the place of Review. It lists every change, your own and an assistant's, with one
   preview of the whole site, next to the places the site goes to, and one button publishes to all of them.
-- **Backups → Restore a backup** and the web installer take a Lou Desktop site (`.lou`) as it is, without renaming it to
-  .zip. A restored one goes to Review like a backup, and the form submissions on the server stay.
 
 ### Fixed
 
