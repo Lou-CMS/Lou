@@ -8,8 +8,11 @@ namespace Lou\Bridge;
  * Static check for PHP written by an LLM (templates, site/config.php). Template PHP runs on the server
  * at build time, so only a small, safe subset is allowed:
  *   - functions from an allowlist (string, array, math, date, escaping); no callables, no I/O
- *   - method/property access only on $v (the View helper) and on plain variables holding arrays/scalars,
- *     and never through ->app (Lou's internals: config, server paths)
+ *   - method/property access only on $v (the View helper), and only the members listed below: the helpers of
+ *     Lou\View meant for templates, $v->page (the page's own data), $v->site->page() and $v->site->globals(),
+ *     and an enabled plugin's helpers ($v->forms->fields()). Everything else that can be reached from $v is
+ *     Lou's own machinery (the build, config, server paths) and is refused
+ *   - $v itself is only ever used as $v->…: it can't be assigned, looped into, passed on or printed
  *   - no namespace-relative names (namespace\system() would call \system())
  *   - no pipe operator (PHP 8.5+): 'x' |> 'system' calls a function without naming it in a call
  *   - no eval, include/require, backticks, variable functions/variables, static calls, `new`, superglobals
@@ -36,6 +39,27 @@ final class TemplateGuard
         // language constructs that tokenize as calls
         'list', 'array', 'unset', 'print', 'echo',
     ];
+
+    /**
+     * The members of Lou\View a template may use (lower case). A public member of Lou\View that isn't here is
+     * refused, so a new helper has to be added to this list on purpose (a test compares the two).
+     */
+    public const VIEW = [
+        'layout', 'content', 'partial', 'field', 'has', 'text', 'html', 'raw', 'editable', 'item', 'image', 'img', 'markup',
+        'video', 'file', 'filesize', 'filetype', 'embed', 'scripts', 'search', 'searchresults', 'lang', 'title',
+        'description', 'metatitle', 'head', 'e', 'global', 'editableglobal', 'hasglobal', 'globalimage', 't', 'url',
+        'absoluteurl', 'feed', 'option', 'asset', 'menu', 'children', 'entries', 'pagination', 'terms', 'term', 'entry',
+        'related', 'prev', 'next', 'date', 'dateof', 'alternates', 'seolinks', 'mode', 'page', 'site',
+    ];
+
+    /** What a template may read from a page ($v->page->…, $v->site->page(…)?->…): its data, nothing that acts. */
+    public const PAGE = [
+        'id', 'lang', 'slug', 'title', 'menulabel', 'description', 'template', 'parent', 'fields', 'data', 'kind',
+        'pageno', 'visibility', 'islisted', 'ishidden', 'isspecial', 'baseid',
+    ];
+
+    /** What a template may call on $v->site. */
+    public const SITE = ['page', 'globals'];
 
     private const SUPERGLOBALS = ['$_GET', '$_POST', '$_SERVER', '$_COOKIE', '$_FILES', '$_ENV', '$_REQUEST', '$_SESSION', '$GLOBALS'];
 
@@ -89,15 +113,25 @@ final class TemplateGuard
                     $bad("function $name()");
                 }
             } elseif ($t->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR])) {
-                // property/method access must hang off a chain rooted at $v
-                if (!self::rootedAtView($significant, $i)) {
+                // property/method access must hang off a chain rooted at $v, and name a member meant for templates
+                $chain = self::chain($significant, $i);
+                if ($chain === null) {
                     $bad('-> on anything other than $v');
                 }
                 if ($next !== null && !$next->is(T_STRING)) {
                     $bad('dynamic property or method names');
                 } elseif ($next !== null && strtolower($next->text) === 'app') {
                     $bad('->app (Lou\'s configuration and server paths)');
+                } elseif ($next !== null && $chain !== null) {
+                    $after = $significant[$i + 2] ?? null;
+                    $why = self::member($chain, $next->text, $after !== null && $after->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]));
+                    if ($why !== null) {
+                        $bad($why);
+                    }
                 }
+            } elseif ($t->is(T_VARIABLE) && $t->text === '$v' && !($next !== null && $next->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]))) {
+                // $v = …, foreach (… as $v), [$v], print_r($v): $v would stop being the View, or hand all of it on
+                $bad('$v on its own (use it only as $v->…)');
             } elseif ($t->is(T_STRING) && in_array(strtolower($t->text), ['assert', 'create_function'], true)) {
                 $bad($t->text);
             } elseif ($t->is([T_FILE, T_DIR, T_LINE, T_CLASS_C, T_FUNC_C, T_METHOD_C, T_NS_C, T_TRAIT_C])) {
@@ -120,9 +154,16 @@ final class TemplateGuard
             || $prev->is([T_CONSTANT_ENCAPSED_STRING, T_END_HEREDOC, T_VARIABLE]);
     }
 
-    /** Walk back over `->name`, `?->name`, `(...)` and `[...]` to find the chain's root variable. */
-    private static function rootedAtView(array $tokens, int $i): bool
+    /**
+     * The member names between $v and the `->` at $i, nearest last: [] right after $v, ['site'] in $v->site->…,
+     * ['site', 'page'] in $v->site->page('a', 'en')?->…. Null when the chain doesn't start at $v. Walks back over
+     * `->name`, `?->name`, `(...)` and `[...]`.
+     * @param list<\PhpToken> $tokens
+     * @return list<string>|null
+     */
+    private static function chain(array $tokens, int $i): ?array
     {
+        $names = [];
         $j = $i - 1;
         while ($j >= 0) {
             $t = $tokens[$j];
@@ -142,11 +183,45 @@ final class TemplateGuard
                 continue;
             }
             if ($t->is(T_STRING) && $j > 0 && $tokens[$j - 1]->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR])) {
+                array_unshift($names, strtolower($t->text));
                 $j -= 2;
                 continue;
             }
-            return $t->is(T_VARIABLE) && $t->text === '$v';
+            return $t->is(T_VARIABLE) && $t->text === '$v' ? $names : null;
         }
-        return false;
+        return null;
+    }
+
+    /**
+     * Why $name may not follow the chain (see chain()), or null when it may. $arrow: another -> comes right after it.
+     * @param list<string> $chain
+     */
+    private static function member(array $chain, string $name, bool $arrow): ?string
+    {
+        $n = strtolower($name);
+        if (str_starts_with($n, '__')) {
+            return "->$name (magic methods)";
+        }
+        $internal = "->$name (Lou's own machinery, not a template helper)";
+        if ($chain === []) {
+            if ($n === 'site' && !$arrow) {
+                return '$v->site on its own (templates may use $v->site->page() and $v->site->globals())';
+            }
+            // a name Lou\View doesn't have is a plugin's helpers ($v->forms), looked up when the template runs
+            return in_array($n, self::VIEW, true) || !self::viewHas($name) ? null : $internal;
+        }
+        return match (true) {
+            $chain === ['site'] => in_array($n, self::SITE, true) ? null : $internal,
+            $chain === ['page'], $chain === ['site', 'page'] => in_array($n, self::PAGE, true) ? null : $internal,
+            // $v->forms->fields(): one step into a plugin's helpers, which are written for templates
+            count($chain) === 1 && !in_array($chain[0], self::VIEW, true) && !self::viewHas($chain[0]) => null,
+            default => "->$name after \$v->" . implode('->', $chain) . ' (helpers return text and lists, not objects)',
+        };
+    }
+
+    private static function viewHas(string $name): bool
+    {
+        return method_exists(\Lou\View::class, $name) || property_exists(\Lou\View::class, $name)
+            || property_exists(\Lou\View::class, strtolower($name));
     }
 }

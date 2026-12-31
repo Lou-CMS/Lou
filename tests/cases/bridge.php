@@ -66,9 +66,46 @@ test('bridge: template guard allows view helpers and blocks code execution', fun
         '<?= __FILE__ ?>', '<?= __DIR__ ?>', '<?= __LINE__ ?>', '<?= PHP_VERSION ?>', '<?= \\PHP_OS ?>', '<?= PHP_BINARY ?>',
         // Lou's internals: config and server paths could be printed into public pages
         '<?= $v->e($v->site->app->root) ?>', '<?= $v->e(implode(",", array_keys($v->site->app->config))) ?>', '<?= $v->e($v->site?->app->varDir) ?>',
+        // only the members meant for templates: nothing else that can be reached from $v
+        '<?php $v->site->collections() ?>', '<?php $v->site->embeds()->origins() ?>', '<?php $v->site->warn("x") ?>', '<?php $v->Site->Collections() ?>',
+        '<?php $v->render() ?>', '<?php $v->needScript("/x.js") ?>', '<?php $v->__get("forms") ?>', '<?php $v->page->withVisibility("live") ?>',
+        '<?php $v->entries("news")->x ?>', '<?php $v->forms->fields("contact")->x() ?>', '<?php $v->site->page("a", "en")?->fields["a"]->x ?>',
+        // $v stays the View: it is only ever used as $v->…
+        '<?php $v = $v->site; $v->warn("x") ?>', '<?php foreach ([1] as $v) { } ?>', '<?php foreach ([1] as $k => $v): endforeach ?>',
+        '<?php [$v] = [1] ?>', '<?php $w = $v ?>', '<?php $a = (array) $v ?>', '<?php $a = (array) $v->site ?>', '<?= "$v->site" ?>',
+        '<?php try { } catch (Exception $v) { } ?>', '<?php unset($v) ?>', '<?php sort($v) ?>', '<?= $v->partial("a", ["site" => $v->site]) ?>',
     ];
     foreach ($bad as $code) {
         check(TemplateGuard::check($code) !== [], "should be rejected: $code");
+    }
+    $fine = [
+        '<?= $v->forms->fields("contact") ?><?= $v->lightbox->gallery() ?>',
+        '<?php if ($v->page->id === "home" || $v->page->baseId() === "news"): ?><?= $v->e($v->page->data["x"] ?? "") ?><?php endif ?>',
+        '<?php if ($v->site->page("contact", $v->lang())): ?><?= $v->e($v->site->page("contact", $v->lang())?->title) ?><?php endif ?>',
+        '<?= "Hello {$v->text(\'name\')}" ?><?= $v->mode === "edit" ? "" : $v->search() ?>',
+    ];
+    foreach ($fine as $code) {
+        check(TemplateGuard::check($code) === [], "should pass: $code (" . implode('; ', TemplateGuard::check($code)) . ')');
+    }
+});
+
+test('bridge: every public member of the View is either listed for templates or kept from them on purpose', function () {
+    // a new helper on Lou\View isn't usable in assistant-written templates until it is added to TemplateGuard::VIEW;
+    // one that templates must not call (it builds, writes or hands out Lou's own objects) goes in $internal here
+    $internal = ['render', 'needscript'];
+    $names = static function (string $class): array {
+        $r = new ReflectionClass($class);
+        $all = [...array_map(fn ($m) => $m->getName(), $r->getMethods(ReflectionMethod::IS_PUBLIC)), ...array_map(fn ($p) => $p->getName(), $r->getProperties(ReflectionProperty::IS_PUBLIC))];
+        return array_values(array_unique(array_map('strtolower', array_filter($all, fn (string $n) => !str_starts_with($n, '__')))));
+    };
+    $view = $names(Lou\View::class);
+    check(array_values(array_diff($view, TemplateGuard::VIEW, $internal)) === [], 'a public member of Lou\\View is neither in TemplateGuard::VIEW nor kept from templates: ' . implode(', ', array_diff($view, TemplateGuard::VIEW, $internal)));
+    check(array_values(array_diff(TemplateGuard::VIEW, $view)) === [], 'TemplateGuard::VIEW names only what Lou\\View has: ' . implode(', ', array_diff(TemplateGuard::VIEW, $view)));
+    check(array_values(array_intersect(TemplateGuard::VIEW, $internal)) === [], 'not both: ' . implode(', ', array_intersect(TemplateGuard::VIEW, $internal)));
+    check(array_values(array_diff(TemplateGuard::PAGE, $names(Lou\Content\Page::class))) === [], 'TemplateGuard::PAGE names only what a page has: ' . implode(', ', array_diff(TemplateGuard::PAGE, $names(Lou\Content\Page::class))));
+    check(array_values(array_diff(TemplateGuard::SITE, $names(Lou\Content\Site::class))) === [], 'TemplateGuard::SITE names only what the site has: ' . implode(', ', array_diff(TemplateGuard::SITE, $names(Lou\Content\Site::class))));
+    foreach ($internal as $name) {
+        check(TemplateGuard::check("<?php \$v->$name() ?>") !== [], "\$v->$name() is refused");
     }
 });
 
