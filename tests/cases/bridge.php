@@ -96,8 +96,7 @@ test('templates: every public member of the View is either listed for templates 
     $view = TemplateGuard::members(Lou\View::class);
     $missing = array_values(array_diff($view, TemplateGuard::VIEW, $internal));
     check($missing === [], 'a public member of Lou\\View is neither in TemplateGuard::VIEW nor kept from templates: ' . implode(', ', $missing));
-    // $v->site and $v->page aren't members: Lou\View makes them for templates (__get)
-    $unknown = array_values(array_diff(TemplateGuard::VIEW, $view, ['site', 'page']));
+    $unknown = array_values(array_diff(TemplateGuard::VIEW, $view));
     check($unknown === [], 'TemplateGuard::VIEW names only what Lou\\View has: ' . implode(', ', $unknown));
     check(array_intersect(TemplateGuard::VIEW, $internal) === [], 'not both');
     foreach ($internal as $name) {
@@ -161,7 +160,7 @@ test('templates: from $v a template reaches text, lists and two read-only object
         . '<?= $v->e(count($v->site->globals()) > 0 ? "globals" : "none") ?></p>');
     (new Builder($app))->build();
     contains((string) file_get_contents($app->outputDir() . '/about-us/index.html'), '<p id="t">Lou\\Template\\SiteInfo|Lou\\Template\\PageInfo|no-this|contact|hu|about|globals</p>');
-    foreach (['<?php $v->site->warn("x") ?>', '<?php $v->site->app ?>', '<?php $v->renderFile("partials/header", []) ?>', '<?php $v->pluginScripts ?>'] as $code) {
+    foreach (['<?php $v->site->warn("x") ?>', '<?php $v->site->app ?>', '<?php $v->renderFile("partials/header", []) ?>', '<?php $v->pluginScripts ?>', '<?php $v->theSite ?>'] as $code) {
         file_put_contents("$root/site/templates/page.php", '<?php $v->layout("layout") ?>' . $code);
         try {
             (new Builder(new App($root)))->build();

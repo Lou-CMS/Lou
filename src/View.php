@@ -40,26 +40,30 @@ final class View
     private string $content = '';
     private ?Seo $seo = null;
 
-    private ?SiteInfo $siteInfo = null;
-    private ?PageInfo $pageInfo = null;
+    /** What a template may read about the site: $v->site->page('contact')?->title, $v->site->globals(). */
+    public readonly SiteInfo $site;
+    /** What a template may read about the page being rendered: $v->page->id, $v->page->fields. */
+    public readonly PageInfo $page;
 
     /**
-     * The site and the page stay private: templates see them as $v->site and $v->page, two small read-only objects
-     * (Template\SiteInfo, Template\PageInfo, see __get). Lou's own code and plugins' helpers read the real ones with
-     * Template\Internals (plugins: Plugin\Context::site($v), ::page($v)).
+     * Lou's own Site and Page stay private ($theSite, $thePage): templates get the two small read-only objects
+     * above (Template\SiteInfo, Template\PageInfo) and nothing else. Lou's own code and plugins' helpers read the
+     * real ones with Template\Internals (plugins: Plugin\Context::site($v), ::page($v)).
      */
     public function __construct(
-        private readonly Site $site,
-        private readonly Page $page,
+        private readonly Site $theSite,
+        private readonly Page $thePage,
         public readonly string $mode = self::MODE_LIVE,
     ) {
+        $this->site = new SiteInfo($theSite, $thePage->lang);
+        $this->page = new PageInfo($thePage);
     }
 
     // ------------------------------------------------------------ rendering
 
     public function render(): string
     {
-        $html = $this->renderFile($this->page->template, []);
+        $html = $this->renderFile($this->thePage->template, []);
         // a template may call $v->layout('x'); layouts may themselves use a layout
         $guard = 0;
         while ($this->layout !== null) {
@@ -72,8 +76,8 @@ final class View
             $html = $this->renderFile($name, []);
         }
         // Admin → Theme → Custom CSS comes after the theme's stylesheets, whatever the layout looks like
-        return \Lou\Build\CustomCss::inject($html, $this->site->once('custom-css', fn (): string
-            => \Lou\Build\CustomCss::linkTag($this->site->app->siteDir, $this->site->urlPrefix)));
+        return \Lou\Build\CustomCss::inject($html, $this->theSite->once('custom-css', fn (): string
+            => \Lou\Build\CustomCss::linkTag($this->theSite->app->siteDir, $this->theSite->urlPrefix)));
     }
 
     /** Wrap this template's output in the named layout. */
@@ -99,8 +103,8 @@ final class View
         if (!preg_match('#^[a-z0-9_\-]+(/[a-z0-9_\-]+)?$#', $name)) {
             throw new LouException("Invalid template name '$name'");
         }
-        $file = $this->site->app->siteDir . "/templates/$name.php";
-        if (!$this->site->once("template $name", static fn (): bool => is_file($file))) {
+        $file = $this->theSite->app->siteDir . "/templates/$name.php";
+        if (!$this->theSite->once("template $name", static fn (): bool => is_file($file))) {
             throw new LouException("Template not found: templates/$name.php");
         }
         return Scope::run($file, $vars, $this);
@@ -111,7 +115,7 @@ final class View
     /** Raw field value (no escaping). Use for logic, not for output. */
     public function field(string $path, mixed $default = null): mixed
     {
-        return Arr::get($this->page->fields, $path, $default);
+        return Arr::get($this->thePage->fields, $path, $default);
     }
 
     public function has(string $path): bool
@@ -148,13 +152,13 @@ final class View
             if (!preg_match(Html::PAGE_LINK, html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $p)) {
                 return $m[0];
             }
-            $lang = $this->page->lang;
+            $lang = $this->thePage->lang;
             $edit = $this->mode === self::MODE_EDIT ? ' data-lou-page="' . Html::escape($p[1] . ($p[2] ?? '')) . '"' : '';
-            if ($this->site->pageMeta($p[1], $lang) === null) {
-                $this->site->warn("Page '{$this->page->id}' ($lang): the text in '$path' links to page '{$p[1]}', which doesn't exist in this language, so the link was left out");
+            if ($this->theSite->pageMeta($p[1], $lang) === null) {
+                $this->theSite->warn("Page '{$this->thePage->id}' ($lang): the text in '$path' links to page '{$p[1]}', which doesn't exist in this language, so the link was left out");
                 return $edit !== '' ? ' href="#"' . $edit : '';
             }
-            return ' href="' . Html::escape($this->site->url($p[1], $lang) . ($p[2] ?? '')) . '"' . $edit;
+            return ' href="' . Html::escape($this->theSite->url($p[1], $lang) . ($p[2] ?? '')) . '"' . $edit;
         }, $html);
     }
 
@@ -305,7 +309,7 @@ final class View
             return '';
         }
         $bytes = is_int($v['size'] ?? null) ? $v['size'] : null;
-        $file = $this->site->app->siteDir . (string) parse_url($v['src'], PHP_URL_PATH);
+        $file = $this->theSite->app->siteDir . (string) parse_url($v['src'], PHP_URL_PATH);
         if ($bytes === null && str_starts_with($v['src'], '/assets/') && !str_contains($v['src'], '..') && is_file($file)) {
             $bytes = (int) filesize($file);
         }
@@ -319,7 +323,7 @@ final class View
             $n /= 1024;
             $i++;
         }
-        $point = in_array($this->page->lang, ['en', 'ja', 'zh', 'ko', 'he', 'th', 'ga', 'mt'], true) ? '.' : ',';
+        $point = in_array($this->thePage->lang, ['en', 'ja', 'zh', 'ko', 'he', 'th', 'ga', 'mt'], true) ? '.' : ',';
         return Html::escape(number_format($n, $i === 0 || $n >= 100 ? 0 : 1, $point, '') . ' ' . $units[$i]);
     }
 
@@ -343,7 +347,7 @@ final class View
         if (!is_array($v) || !is_string($v['url'] ?? null) || ($embed = Embeds::parse($v['url'])) === null) {
             return '';
         }
-        $info = $this->site->embeds()->info($embed);
+        $info = $this->theSite->embeds()->info($embed);
         $title = is_string($v['title'] ?? null) && trim($v['title']) !== '' ? trim($v['title'])
             : ($info['title'] !== '' ? $info['title'] : Embeds::PROVIDERS[$embed['provider']]['name']);
         $this->needsEmbedJs = true;
@@ -397,22 +401,15 @@ final class View
     private array $pluginScripts = [];
 
     /**
-     * $v->site and $v->page for templates: what they may read about the site and this page, and nothing else.
-     * Any other name is an enabled plugin's template helpers: $v->forms->fields('contact'). A plugin that is off
-     * (or not installed) stops the build with a message that says so.
+     * An enabled plugin's template helpers: $v->forms->fields('contact'). A plugin that is off (or not installed)
+     * stops the build with a message that says so.
      */
     public function __get(string $name): object
     {
-        if ($name === 'site') {
-            return $this->siteInfo ??= new SiteInfo($this->site, $this->page->lang);
-        }
-        if ($name === 'page') {
-            return $this->pageInfo ??= new PageInfo($this->page);
-        }
         if (isset($this->pluginHelpers[$name])) {
             return $this->pluginHelpers[$name];
         }
-        $plugins = Plugins::of($this->site->app);
+        $plugins = Plugins::of($this->theSite->app);
         $class = $plugins->registry()->helperClass($name);
         $ctx = $plugins->context($name);
         if ($class === null || $ctx === null) {
@@ -459,10 +456,10 @@ final class View
             $out .= '<script src="' . Html::escape($url) . '" defer></script>';
         }
         if ($this->needsSearchJs) {
-            $out .= '<script src="' . Html::escape($this->site->app->endpoint('search.js')) . '" defer></script>';
+            $out .= '<script src="' . Html::escape($this->theSite->app->endpoint('search.js')) . '" defer></script>';
         }
         if ($this->needsEmbedJs) {
-            $out .= '<script src="' . Html::escape($this->site->app->endpoint('embed.js')) . '" defer></script>';
+            $out .= '<script src="' . Html::escape($this->theSite->app->endpoint('embed.js')) . '" defer></script>';
         }
         return $out;
     }
@@ -478,9 +475,9 @@ final class View
     public function search(): string
     {
         $this->needsSearchJs = true;
-        $s = SearchIndex::strings($this->site, $this->page->lang);
+        $s = SearchIndex::strings($this->theSite, $this->thePage->lang);
         $id = 'search-' . ++$this->searchBoxes;
-        $placeholder = $this->site->string($this->page->lang, 'search.placeholder') ?? ''; // none unless the site sets one
+        $placeholder = $this->theSite->string($this->thePage->lang, 'search.placeholder') ?? ''; // none unless the site sets one
         $results = $this->searchPageUrl();
         return '<form class="search" role="search" method="get"' . ($results !== '' ? ' action="' . Html::escape($results) . '"' : '')
             . $this->searchData() . ">\n"
@@ -500,7 +497,7 @@ final class View
     public function searchResults(): string
     {
         $this->needsSearchJs = true;
-        $s = SearchIndex::strings($this->site, $this->page->lang);
+        $s = SearchIndex::strings($this->theSite, $this->thePage->lang);
         return '<div class="search-results" data-search-results' . $this->searchData() . ">\n"
             . "  <p class=\"search-results__status\" role=\"status\"></p>\n"
             . "  <ol class=\"search-results__list\"></ol>\n"
@@ -510,8 +507,8 @@ final class View
     /** data-* attributes search.js reads: the index's address and the texts it shows. */
     private function searchData(): string
     {
-        $out = ' data-search="' . Html::escape($this->site->urlPrefix . $this->site->app->endpoint('search') . '/' . SearchIndex::fileName($this->page->lang)) . '"';
-        foreach (SearchIndex::strings($this->site, $this->page->lang) as $key => $text) {
+        $out = ' data-search="' . Html::escape($this->theSite->urlPrefix . $this->theSite->app->endpoint('search') . '/' . SearchIndex::fileName($this->thePage->lang)) . '"';
+        foreach (SearchIndex::strings($this->theSite, $this->thePage->lang) as $key => $text) {
             if (!in_array($key, ['label', 'submit', 'nojs'], true)) {
                 $out .= ' data-' . str_replace('_', '-', $key) . '="' . Html::escape($text) . '"';
             }
@@ -522,31 +519,31 @@ final class View
     /** URL of the first page in this language that uses the "search" template, or ''. */
     private function searchPageUrl(): string
     {
-        $p = $this->site->firstWithTemplate('search', $this->page->lang);
-        return $p !== null ? $this->site->url($p->id, $p->lang) : '';
+        $p = $this->theSite->firstWithTemplate('search', $this->thePage->lang);
+        return $p !== null ? $this->theSite->url($p->id, $p->lang) : '';
     }
 
     // ------------------------------------------------------------ site-wide
 
     public function lang(): string
     {
-        return $this->page->lang;
+        return $this->thePage->lang;
     }
 
     public function title(): string
     {
-        return Html::escape($this->page->title);
+        return Html::escape($this->thePage->title);
     }
 
     public function description(): string
     {
-        return Html::escape($this->page->description);
+        return Html::escape($this->thePage->description);
     }
 
     /** The <title> text: the page's seo_title, else the site's title pattern ("{page} | {site}"). Escaped. */
     public function metaTitle(): string
     {
-        return Html::escape($this->seo()->title($this->page));
+        return Html::escape($this->seo()->title($this->thePage));
     }
 
     /**
@@ -556,7 +553,7 @@ final class View
     public function head(): string
     {
         $out = '<title>' . $this->metaTitle() . "</title>\n";
-        if (trim($this->page->description) !== '') {
+        if (trim($this->thePage->description) !== '') {
             $out .= '<meta name="description" content="' . $this->description() . "\">\n";
         }
         return $out . $this->seoLinks();
@@ -565,7 +562,7 @@ final class View
     /** Search engine settings and data for this site (see Content\Seo). Private: templates use the helpers above. */
     private function seo(): Seo
     {
-        return $this->seo ??= new Seo($this->site);
+        return $this->seo ??= new Seo($this->theSite);
     }
 
     /** Escape any string. */
@@ -577,7 +574,7 @@ final class View
     /** Global content for the current language (site/content/site/<lang>.json), escaped. */
     public function global(string $path, string $default = ''): string
     {
-        $v = Arr::get($this->site->globals($this->page->lang), $path, $default);
+        $v = Arr::get($this->theSite->globals($this->thePage->lang), $path, $default);
         return Html::escape(is_scalar($v) ? (string) $v : $default);
     }
 
@@ -600,7 +597,7 @@ final class View
     /** Whether a Site details value exists and isn't empty (e.g. to show a logo image or the company name instead). */
     public function hasGlobal(string $path): bool
     {
-        $v = Arr::get($this->site->globals($this->page->lang), $path);
+        $v = Arr::get($this->theSite->globals($this->thePage->lang), $path);
         return $v !== null && $v !== '' && $v !== [] && (!is_array($v) || !array_key_exists('src', $v) || (string) $v['src'] !== '');
     }
 
@@ -611,7 +608,7 @@ final class View
      */
     public function globalImage(string $path, string $class = '', bool $lazy = false, string $ratio = ''): string
     {
-        $img = Arr::get($this->site->globals($this->page->lang), $path);
+        $img = Arr::get($this->theSite->globals($this->thePage->lang), $path);
         $ratio = $this->ratio($ratio);
         if (!is_array($img) || empty($img['src'])) {
             return '';
@@ -624,7 +621,7 @@ final class View
     /** UI string (site/content/strings/<lang>.json), escaped. {name} placeholders are replaced. */
     public function t(string $key, array $replace = []): string
     {
-        $s = $this->site->string($this->page->lang, $key) ?? $key;
+        $s = $this->theSite->string($this->thePage->lang, $key) ?? $key;
         foreach ($replace as $k => $val) {
             $s = str_replace('{' . $k . '}', (string) $val, $s);
         }
@@ -637,15 +634,15 @@ final class View
      */
     public function url(string $pageId, ?string $lang = null): string
     {
-        $this->site->noteLink($this->page, $pageId, $lang ?? $this->page->lang);
-        return Html::escape($this->site->url($pageId, $lang ?? $this->page->lang));
+        $this->theSite->noteLink($this->thePage, $pageId, $lang ?? $this->thePage->lang);
+        return Html::escape($this->theSite->url($pageId, $lang ?? $this->thePage->lang));
     }
 
     /** Absolute URL (needs base_url), for canonical/hreflang/og tags. */
     public function absoluteUrl(string $pageId, ?string $lang = null): string
     {
-        $base = rtrim((string) $this->site->app->config['base_url'], '/');
-        return Html::escape($base . $this->site->path($pageId, $lang ?? $this->page->lang));
+        $base = rtrim((string) $this->theSite->app->config['base_url'], '/');
+        return Html::escape($base . $this->theSite->path($pageId, $lang ?? $this->thePage->lang));
     }
 
     /**
@@ -654,9 +651,9 @@ final class View
      */
     public function feed(string $collection): string
     {
-        $col = $this->site->collections()->collection($collection) ?? throw new LouException("\$v->feed('$collection'): no such collection");
-        $base = rtrim((string) $this->site->app->config['base_url'], '/');
-        $path = $base !== '' ? Feeds::path($this->site, $col, $this->page->lang) : null;
+        $col = $this->theSite->collections()->collection($collection) ?? throw new LouException("\$v->feed('$collection'): no such collection");
+        $base = rtrim((string) $this->theSite->app->config['base_url'], '/');
+        $path = $base !== '' ? Feeds::path($this->theSite, $col, $this->thePage->lang) : null;
         return $path === null ? '' : Html::escape(($this->mode === self::MODE_LIVE ? '' : $base) . $path);
     }
 
@@ -666,7 +663,7 @@ final class View
      */
     public function option(string $id): string
     {
-        $chosen = $this->site->once('theme-options', fn (): array => ThemeOptions::load($this->site->app->siteDir)->chosen());
+        $chosen = $this->theSite->once('theme-options', fn (): array => ThemeOptions::load($this->theSite->app->siteDir)->chosen());
         return Html::escape($chosen[$id] ?? throw new LouException("\$v->option('$id'): templates/theme.json has no such option"));
     }
 
@@ -679,13 +676,13 @@ final class View
     /** "<copy> 480w, …, <picture> <width>w" for a picture under /assets/ that has smaller copies, else "". */
     private function srcset(string $src): string
     {
-        return $this->site->once("srcset $src", function () use ($src): string {
-            $sizes = $this->site->imageSizes()->copies($src);
+        return $this->theSite->once("srcset $src", function () use ($src): string {
+            $sizes = $this->theSite->imageSizes()->copies($src);
             if ($sizes === null) {
                 return '';
             }
             $v = substr($sizes['hash'], 0, 8);
-            $list = array_map(fn(array $c): string => $this->site->urlPrefix . $c['path'] . "?v=$v {$c['width']}w", $sizes['copies']);
+            $list = array_map(fn(array $c): string => $this->theSite->urlPrefix . $c['path'] . "?v=$v {$c['width']}w", $sizes['copies']);
             $list[] = $this->assetUrl($src) . ' ' . $sizes['width'] . 'w';
             return implode(', ', $list);
         });
@@ -696,9 +693,9 @@ final class View
         if (!str_starts_with($url, '/assets/')) {
             return $url; // external or absolute URL
         }
-        $prefix = $this->site->urlPrefix;
-        $hash = $this->site->once("asset-hash $url", function () use ($url): string {
-            $file = $this->site->app->siteDir . $url;
+        $prefix = $this->theSite->urlPrefix;
+        $hash = $this->theSite->once("asset-hash $url", function () use ($url): string {
+            $file = $this->theSite->app->siteDir . $url;
             return is_file($file) ? substr(md5_file($file) ?: '', 0, 8) : '';
         });
         return $prefix . ($hash !== '' ? "$url?v=$hash" : $url);
@@ -716,20 +713,20 @@ final class View
         $build = function (array $items) use (&$build): array {
             $out = [];
             foreach ($items as $item) {
-                $page = $this->site->pageMeta($item['page'], $this->page->lang);
+                $page = $this->theSite->pageMeta($item['page'], $this->thePage->lang);
                 if ($page === null || !$page->isListed()) {
                     continue;
                 }
                 $out[] = [
                     'label'    => Html::escape($page->menuLabel),
-                    'url'      => Html::escape($this->site->url($page->id, $page->lang)),
-                    'active'   => $page->id === $this->page->id,
+                    'url'      => Html::escape($this->theSite->url($page->id, $page->lang)),
+                    'active'   => $page->id === $this->thePage->id,
                     'children' => $build($item['children']),
                 ];
             }
             return $out;
         };
-        return $build($this->site->menu());
+        return $build($this->theSite->menu());
     }
 
     /**
@@ -742,16 +739,16 @@ final class View
      */
     public function children(?string $parentId = null): array
     {
-        $parentId ??= $this->page->id;
-        $lang = $this->page->lang;
-        $pages = array_values(array_filter($this->site->allPages(),
+        $parentId ??= $this->thePage->id;
+        $lang = $this->thePage->lang;
+        $pages = array_values(array_filter($this->theSite->allPages(),
             fn (Page $p) => $p->lang === $lang && $p->parent === $parentId && $p->kind === Page::KIND_PAGE && $p->isListed()));
         usort($pages, fn (Page $a, Page $b) => [(int) ($a->data['order'] ?? 0), $a->title] <=> [(int) ($b->data['order'] ?? 0), $b->title]);
         return array_map(fn (Page $p) => [
             'id'          => $p->id,
             'title'       => Html::escape($p->title),
             'label'       => Html::escape($p->menuLabel),
-            'url'         => Html::escape($this->site->url($p->id, $lang)),
+            'url'         => Html::escape($this->theSite->url($p->id, $lang)),
             'description' => Html::escape($p->description),
             'fields'      => $p->fields,
         ], $pages);
@@ -772,13 +769,13 @@ final class View
      */
     public function entries(string $collection = '', int $limit = 0, string $term = '', string $sort = '', array $where = [], int $offset = 0, bool $unlisted = false): array
     {
-        if ($collection === '' && $term === '' && $where === [] && !$unlisted && ($spec = $this->site->listSpec($this->page)) !== null) {
-            $list = $this->site->listed($this->page);
+        if ($collection === '' && $term === '' && $where === [] && !$unlisted && ($spec = $this->theSite->listSpec($this->thePage)) !== null) {
+            $list = $this->theSite->listed($this->thePage);
             if ($spec['per_page'] > 0) {
-                $list = array_slice($list, ($this->page->pageNo - 1) * $spec['per_page'], $spec['per_page']);
+                $list = array_slice($list, ($this->thePage->pageNo - 1) * $spec['per_page'], $spec['per_page']);
             }
         } else {
-            $list = $this->site->collections()->query($collection, $this->page->lang, $term, $where, $sort, $unlisted);
+            $list = $this->theSite->collections()->query($collection, $this->thePage->lang, $term, $where, $sort, $unlisted);
         }
         $list = array_slice($list, max(0, $offset), $limit > 0 ? $limit : null);
         return array_map(fn (Entry $e) => $this->entryArray($e), $list);
@@ -791,10 +788,10 @@ final class View
      */
     public function pagination(): array
     {
-        $total = $this->site->pageCount($this->page);
-        $cur = $this->page->pageNo;
-        $base = $this->page->baseId();
-        $url = fn (int $n): string => Html::escape($this->site->url($n === 1 ? $base : "$base~$n", $this->page->lang));
+        $total = $this->theSite->pageCount($this->thePage);
+        $cur = $this->thePage->pageNo;
+        $base = $this->thePage->baseId();
+        $url = fn (int $n): string => Html::escape($this->theSite->url($n === 1 ? $base : "$base~$n", $this->thePage->lang));
         $pages = [];
         for ($n = 1; $total > 1 && $n <= $total; $n++) {
             $pages[] = ['n' => $n, 'url' => $url($n), 'current' => $n === $cur];
@@ -811,12 +808,12 @@ final class View
      */
     public function terms(string $taxonomy, bool $all = false): array
     {
-        $c = $this->site->collections();
+        $c = $this->theSite->collections();
         if ($c->taxonomy($taxonomy) === null) {
             throw new LouException("\$v->terms('$taxonomy'): there is no taxonomies/$taxonomy.json");
         }
-        $terms = $c->terms($taxonomy, $this->page->lang);
-        $ids = $all ? array_keys($terms) : (array) (($this->page->data['terms'] ?? [])[$taxonomy] ?? []);
+        $terms = $c->terms($taxonomy, $this->thePage->lang);
+        $ids = $all ? array_keys($terms) : (array) (($this->thePage->data['terms'] ?? [])[$taxonomy] ?? []);
         $out = [];
         foreach ($ids as $id) {
             if (isset($terms[$id])) {
@@ -829,11 +826,11 @@ final class View
     /** The term of a term page ({id, taxonomy, name, description, url, fields}), null elsewhere. */
     public function term(): ?array
     {
-        if ($this->page->kind !== Page::KIND_TERM) {
+        if ($this->thePage->kind !== Page::KIND_TERM) {
             return null;
         }
-        [$tax, $id] = explode(':', $this->page->baseId(), 2);
-        $t = $this->site->collections()->term($tax, $id, $this->page->lang);
+        [$tax, $id] = explode(':', $this->thePage->baseId(), 2);
+        $t = $this->theSite->collections()->term($tax, $id, $this->thePage->lang);
         return $t === null ? null : ['taxonomy' => $tax] + $this->termArray($t);
     }
 
@@ -852,8 +849,8 @@ final class View
         }
         $out = [];
         foreach ((array) $this->field($path, []) as $id) {
-            $e = $this->site->collections()->entry($def['collection'], (string) $id, $this->page->lang);
-            if ($e !== null && $this->site->collections()->visibility($e) !== Visibility::HIDDEN) {
+            $e = $this->theSite->collections()->entry($def['collection'], (string) $id, $this->thePage->lang);
+            if ($e !== null && $this->theSite->collections()->visibility($e) !== Visibility::HIDDEN) {
                 $out[] = $this->entryArray($e);
             }
         }
@@ -902,21 +899,21 @@ final class View
         if ($format === 'iso') {
             return Html::escape($m[0]);
         }
-        $lang = $this->page->lang;
-        $pattern = $this->site->string($lang, "date.$format") ?? (self::DATE_FORMATS[$lang] ?? self::DATE_FORMATS['en'])[$format]
+        $lang = $this->thePage->lang;
+        $pattern = $this->theSite->string($lang, "date.$format") ?? (self::DATE_FORMATS[$lang] ?? self::DATE_FORMATS['en'])[$format]
             ?? throw new LouException("\$v->date(): unknown format '$format' (long, short, day or iso)");
-        $months = ($s = $this->site->string($lang, 'date.months')) !== null ? array_map('trim', explode(',', $s)) : (self::MONTHS[$lang] ?? self::MONTHS['en']);
+        $months = ($s = $this->theSite->string($lang, 'date.months')) !== null ? array_map('trim', explode(',', $s)) : (self::MONTHS[$lang] ?? self::MONTHS['en']);
         return Html::escape(strtr($pattern, ['{Y}' => $m[1], '{m}' => $m[2], '{dd}' => $m[3], '{d}' => (string) (int) $m[3],
             '{month}' => $months[(int) $m[2] - 1] ?? $m[2]]));
     }
 
     private function neighbour(int $step): ?array
     {
-        if ($this->page->kind !== Page::KIND_ENTRY) {
+        if ($this->thePage->kind !== Page::KIND_ENTRY) {
             return null;
         }
-        [$col, $id] = explode('/', $this->page->id, 2);
-        $list = $this->site->collections()->query($col, $this->page->lang); // the listed ones, in the collection's order
+        [$col, $id] = explode('/', $this->thePage->id, 2);
+        $list = $this->theSite->collections()->query($col, $this->thePage->lang); // the listed ones, in the collection's order
         foreach ($list as $i => $e) {
             if ($e->id === $id) {
                 return isset($list[$i + $step]) ? $this->entryArray($list[$i + $step]) : null;
@@ -928,20 +925,20 @@ final class View
     /** The schema of a field of the current entry (top level), or null. */
     private function fieldDef(string $path): ?array
     {
-        if ($this->page->kind !== Page::KIND_ENTRY) {
+        if ($this->thePage->kind !== Page::KIND_ENTRY) {
             return null;
         }
-        $col = $this->site->collections()->collection(explode('/', $this->page->id, 2)[0]);
+        $col = $this->theSite->collections()->collection(explode('/', $this->thePage->id, 2)[0]);
         return $col?->fields->defs[explode('.', $path)[0]] ?? null;
     }
 
     private function entryArray(Entry $e): array
     {
-        $page = $this->site->entryPage($e);
+        $page = $this->theSite->entryPage($e);
         $terms = [];
         foreach ($e->terms as $tax => $ids) {
             foreach ($ids as $id) {
-                if (($t = $this->site->collections()->term($tax, $id, $e->lang)) !== null) {
+                if (($t = $this->theSite->collections()->term($tax, $id, $e->lang)) !== null) {
                     $terms[$tax][] = $this->termArray($t, false);
                 }
             }
@@ -950,7 +947,7 @@ final class View
             'id'          => $e->id,
             'collection'  => $e->collection,
             'title'       => Html::escape($e->title),
-            'url'         => $page !== null ? Html::escape($this->site->url($page->id, $e->lang)) : '',
+            'url'         => $page !== null ? Html::escape($this->theSite->url($page->id, $e->lang)) : '',
             'description' => Html::escape($e->description),
             'fields'      => $e->fields,
             'terms'       => $terms,
@@ -959,13 +956,13 @@ final class View
 
     private function termArray(Term $t, bool $count = true): array
     {
-        $page = $this->site->termPage($t);
+        $page = $this->theSite->termPage($t);
         return [
             'id'          => $t->id,
             'name'        => Html::escape($t->name),
-            'url'         => $page !== null ? Html::escape($this->site->url($page->id, $t->lang)) : '',
+            'url'         => $page !== null ? Html::escape($this->theSite->url($page->id, $t->lang)) : '',
             'description' => Html::escape($t->description),
-            'count'       => $count ? count($this->site->collections()->withTerm($t->taxonomy, $t->id, $t->lang)) : 0,
+            'count'       => $count ? count($this->theSite->collections()->withTerm($t->taxonomy, $t->id, $t->lang)) : 0,
             'parent'      => $t->parent,
             'fields'      => $t->fields,
         ];
@@ -978,18 +975,18 @@ final class View
      */
     public function alternates(): array
     {
-        $base = rtrim((string) $this->site->app->config['base_url'], '/');
+        $base = rtrim((string) $this->theSite->app->config['base_url'], '/');
         $out = [];
-        foreach ($this->site->languages() as $lang) {
-            $p = $this->site->pageMeta($this->page->id, $lang);
-            if ($p === null || ($p->isHidden() && $lang !== $this->page->lang)) {
+        foreach ($this->theSite->languages() as $lang) {
+            $p = $this->theSite->pageMeta($this->thePage->id, $lang);
+            if ($p === null || ($p->isHidden() && $lang !== $this->thePage->lang)) {
                 continue; // (a hidden page shows itself in previews, but no switcher links to it)
             }
             $out[] = [
                 'lang'     => $lang,
-                'url'      => Html::escape($this->site->url($this->page->id, $lang)),
-                'absolute' => Html::escape($base . $this->site->path($this->page->id, $lang)),
-                'current'  => $lang === $this->page->lang,
+                'url'      => Html::escape($this->theSite->url($this->thePage->id, $lang)),
+                'absolute' => Html::escape($base . $this->theSite->path($this->thePage->id, $lang)),
+                'current'  => $lang === $this->thePage->lang,
             ];
         }
         return $out;
@@ -1002,30 +999,30 @@ final class View
     public function seoLinks(): string
     {
         $seo = $this->seo();
-        $noindex = $seo->noindex($this->page);
+        $noindex = $seo->noindex($this->thePage);
         $out = $noindex ? "<meta name=\"robots\" content=\"noindex\">\n" : '';
-        $base = rtrim((string) $this->site->app->config['base_url'], '/');
-        if ($base === '' || $this->page->isSpecial()) {
+        $base = rtrim((string) $this->theSite->app->config['base_url'], '/');
+        if ($base === '' || $this->thePage->isSpecial()) {
             return $out;
         }
-        $canonical = $this->absoluteUrl($this->page->id);
+        $canonical = $this->absoluteUrl($this->thePage->id);
         $out .= '<link rel="canonical" href="' . $canonical . '">' . "\n";
         // hidden pages don't take part in hreflang, and are never named as another page's alternate
         $alts = $noindex ? [] : array_values(array_filter($this->alternates(),
-            fn (array $a) => !$seo->noindex($this->site->pageMeta($this->page->id, $a['lang']))));
+            fn (array $a) => !$seo->noindex($this->theSite->pageMeta($this->thePage->id, $a['lang']))));
         if (count($alts) > 1) {
             foreach ($alts as $a) {
                 $out .= '<link rel="alternate" hreflang="' . $a['lang'] . '" href="' . $a['absolute'] . '">' . "\n";
             }
-            $def = $this->site->defaultLanguage();
+            $def = $this->theSite->defaultLanguage();
             if (in_array($def, array_column($alts, 'lang'), true)) {
-                $out .= '<link rel="alternate" hreflang="x-default" href="' . $this->absoluteUrl($this->page->id, $def) . '">' . "\n";
+                $out .= '<link rel="alternate" hreflang="x-default" href="' . $this->absoluteUrl($this->thePage->id, $def) . '">' . "\n";
             }
         }
-        if ($this->page->pageNo === 1) {
-            foreach (Feeds::forPage($this->site, $this->page) as $col) {
-                if (($feed = Feeds::path($this->site, $col, $this->page->lang)) !== null) {
-                    $list = $this->site->pageMeta((string) $col->base, $this->page->lang);
+        if ($this->thePage->pageNo === 1) {
+            foreach (Feeds::forPage($this->theSite, $this->thePage) as $col) {
+                if (($feed = Feeds::path($this->theSite, $col, $this->thePage->lang)) !== null) {
+                    $list = $this->theSite->pageMeta((string) $col->base, $this->thePage->lang);
                     $out .= '<link rel="alternate" type="application/atom+xml" title="' . Html::escape($list->title ?? $col->id)
                         . '" href="' . Html::escape($base . $feed) . '">' . "\n";
                 }
@@ -1034,7 +1031,7 @@ final class View
         if ($seo->enabled('social_tags')) {
             $out .= $this->socialTags($base, $canonical);
         }
-        if ($seo->enabled('structured_data') && ($doc = $seo->jsonLd($this->page)) !== null) {
+        if ($seo->enabled('structured_data') && ($doc = $seo->jsonLd($this->thePage)) !== null) {
             // a data block, not a script: browsers don't run it, so the CSP doesn't apply
             $out .= '<script type="application/ld+json">' . Seo::encodeJsonLd($doc) . "</script>\n";
         }
@@ -1047,14 +1044,14 @@ final class View
         $seo = $this->seo();
         $meta = static fn (string $attr, string $name, string $value): string
             => '<meta ' . $attr . '="' . $name . '" content="' . Html::escape($value) . "\">\n";
-        $out = $meta('property', 'og:type', $seo->articleCollection($this->page) !== null ? 'article' : 'website')
-            . $meta('property', 'og:site_name', $seo->siteName($this->page->lang))
-            . $meta('property', 'og:title', $seo->shareTitle($this->page));
-        if (trim($this->page->description) !== '') {
-            $out .= $meta('property', 'og:description', $this->page->description);
+        $out = $meta('property', 'og:type', $seo->articleCollection($this->thePage) !== null ? 'article' : 'website')
+            . $meta('property', 'og:site_name', $seo->siteName($this->thePage->lang))
+            . $meta('property', 'og:title', $seo->shareTitle($this->thePage));
+        if (trim($this->thePage->description) !== '') {
+            $out .= $meta('property', 'og:description', $this->thePage->description);
         }
         $out .= '<meta property="og:url" content="' . $canonical . "\">\n";
-        $img = $seo->shareImage($this->page);
+        $img = $seo->shareImage($this->thePage);
         if ($img !== null) {
             $out .= $meta('property', 'og:image', Seo::absolute($base, $img['src']));
             if ($img['width'] > 0 && $img['height'] > 0) {

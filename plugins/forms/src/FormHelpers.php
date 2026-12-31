@@ -191,11 +191,21 @@ final class FormHelpers
     /** The site and page being rendered. Lou 0.17 keeps them behind the plugin's context; before, $v had them. */
     private function site(): \Lou\Content\Site
     {
-        return method_exists($this->ctx, 'site') ? $this->ctx->site($this->v) : $this->v->site;
+        if (method_exists($this->ctx, 'site')) {
+            return $this->ctx->site($this->v);
+        }
+        /** @var \Lou\Content\Site $old Lou before 0.17: $v->site was Lou's own object */
+        $old = $this->v->site;
+        return $old;
     }
 
     private function page(): \Lou\Content\Page
     {
-        return method_exists($this->ctx, 'page') ? $this->ctx->page($this->v) : $this->v->page;
+        if (method_exists($this->ctx, 'page')) {
+            return $this->ctx->page($this->v);
+        }
+        /** @var \Lou\Content\Page $old Lou before 0.17: $v->page was Lou's own object */
+        $old = $this->v->page;
+        return $old;
     }
 }

@@ -16,12 +16,12 @@ final class Internals
 {
     public static function site(View $v): Site
     {
-        return self::read($v, 'site');
+        return self::read($v, 'theSite');
     }
 
     public static function page(View $v): Page
     {
-        return self::read($v, 'page');
+        return self::read($v, 'thePage');
     }
 
     private static function read(View $v, string $name): mixed
