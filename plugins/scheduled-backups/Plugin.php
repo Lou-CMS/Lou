@@ -27,10 +27,10 @@ final class Plugin implements \Lou\Plugin\Plugin
         $r->adminRoute('POST', 'backup-place-remove', AdminPages::class, 'admin');
         if (method_exists($r, 'submenuItem')) {
             $r->submenuItem('backups', 'scheduled-backups', 'Scheduled backups', 'admin', ['backup-place']);
-        } else {   // Lou 0.16
+        } else {   // Lou up to 0.17.0
             $r->menuItem('scheduled-backups', 'Scheduled backups', 'archive', 'admin', ['backup-place']);
         }
-        if (method_exists($r, 'afterResponse')) {   // Lou 0.16 has only the cron job
+        if (method_exists($r, 'afterResponse')) {   // Lou up to 0.17.0 has only the cron job
             $r->afterResponse(static function (Context $c): void {
                 $runner = new Runner($c);
                 if ($runner->hasWork()) {

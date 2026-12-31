@@ -3,7 +3,7 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## 0.17.0
+## Unreleased
 
 ### New
 
@@ -11,6 +11,11 @@ text of its GitHub release (`php lou release-notes --version=X`).
   send copies to SFTP, FTPS, S3 and similar storage, WebDAV, Dropbox and Google Drive, tries again when a copy fails, and
   says on the Dashboard when backups don't arrive. Install it under Settings → Plugins; it is not in Lou's own zip.
 - Plugins can put a page under Backups in the menu, and do work after an admin page was sent.
+
+## 0.17.0
+
+### New
+
 - **List items have the helpers `$v` has.** What `$v->entries()`, `related()`, `terms()`, `children()` and `menu()` list,
   and what `entry()`, `prev()`, `next()` and `term()` return, are now items with helpers of their own:
   `$post->title()`, `->url()`, `->description()`, `->text('lead')`, `->html('body')`, `->image('cover', sizes: '33vw')`,
