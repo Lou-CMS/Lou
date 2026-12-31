@@ -38,7 +38,7 @@ $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
           <details class="fold fold-small"><summary><?= $t('Details') ?></summary>
             <dl class="dl">
               <dt><?= $t('Adds to the public site') ?></dt>
-              <dd><?php if ($m->exposes['public_endpoints']): ?><?= $t('An address that accepts what visitors send:') ?> <?php foreach ($m->exposes['public_endpoints'] as $ep): ?><code><?= $e($endpoint . '/' . $ep) ?></code> <?php endforeach ?><?php else: ?><?= $t('No public address') ?><?php endif ?></dd>
+              <dd><?php if ($m->exposes['public_endpoints']): ?><?= $m->exposes['stores_visitor_data'] ? $t('An address that accepts what visitors send:') : $t('A public address:') ?> <?php foreach ($m->exposes['public_endpoints'] as $ep): ?><code><?= $e($endpoint . '/' . $ep) ?></code> <?php endforeach ?><?php else: ?><?= $t('No public address') ?><?php endif ?></dd>
               <dt><?= $t('Visitor data') ?></dt><dd><?= $m->exposes['stores_visitor_data'] ? $t('Stores what visitors send') : $t('None') ?></dd>
               <?php if ($m->exposes['outside_services']): ?><dt><?= $t('Outside services') ?></dt><dd><?= $e(implode('; ', $m->exposes['outside_services'])) ?></dd><?php endif ?>
               <?php if ($row['menu']): ?><dt><?= $t('Adds to the admin') ?></dt><dd><?= $e(implode(', ', $row['menu'])) ?></dd><?php endif ?>
