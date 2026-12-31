@@ -140,6 +140,8 @@ function lou_report_check(array $results): bool
 [$pos, $opt] = lou_args(array_slice($argv, 1));
 $cmd = $pos[0] ?? 'help';
 $root = isset($opt['root']) && is_string($opt['root']) ? $opt['root'] : __DIR__;
+// a build writes the root into the endpoint files, which the web server runs from another folder: never a relative path
+$root = realpath($root) ?: $root;
 
 // warnings and fatal errors of commands that work on an install go to its problem log (Dashboard → Site health)
 if (!in_array($cmd, ['help', 'version', 'check', 'deploy', 'release', 'release-notes', 'release-key', 'release-plugins'], true) && is_dir("$root/var")) {
@@ -325,7 +327,7 @@ try {
             $plugins = Lou\Plugin\Plugins::of($app);
             if ($sub === 'list') {
                 foreach ($plugins->installed() as $m) {
-                    echo str_pad($m->id, 16) . str_pad($m->version, 10) . ($plugins->isEnabled($m->id) ? 'enabled' : 'disabled') . ($m->official ? '' : '  (local)') . "\n";
+                    echo str_pad($m->id, 20) . str_pad($m->version, 10) . ($plugins->isEnabled($m->id) ? 'enabled' : 'disabled') . ($m->official ? '' : '  (local)') . "\n";
                 }
                 foreach ($plugins->problems() as $what => $why) {
                     echo "! $what: $why\n";

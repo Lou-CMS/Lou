@@ -170,7 +170,7 @@ final class Installer
             throw new LouException('Choose a starter site');
         }
         if ($starter === 'upload' && $siteZip === null) {
-            throw new LouException('Choose the site .zip to upload');
+            throw new LouException('Choose the site file (.zip or .lou) to upload');
         }
 
         $siteDir = $this->root . '/site';

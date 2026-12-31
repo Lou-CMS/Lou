@@ -42,7 +42,7 @@ final class LightboxHelpers
      */
     public function image(string $path, string $class = '', bool $lazy = true, string $ratio = '', string $sizes = '', string $group = ''): string
     {
-        return $this->link(Arr::get($this->v->page->fields, $path), $this->v->image($path, $class, $lazy, $ratio, $sizes), $group);
+        return $this->link(Arr::get($this->page()->fields, $path), $this->v->image($path, $class, $lazy, $ratio, $sizes), $group);
     }
 
     /** $v->img() (same arguments), linked to the full picture. */
@@ -83,7 +83,7 @@ final class LightboxHelpers
         $this->configured = true;
         // browsers keep scripts for long, so a new version of the plugin gets a new address
         $this->v->needScript($this->ctx->app->endpoint('lightbox.js') . '?v=' . $this->ctx->plugin->version);
-        $data = Options::of($this->ctx, $this->v->site->app)->toArray();
+        $data = Options::of($this->ctx, $this->site()->app)->toArray();
         foreach (array_keys(self::STRINGS['en']) as $key) {
             $data['text'][$key] = $this->string($key);
         }
@@ -92,7 +92,28 @@ final class LightboxHelpers
 
     private function string(string $key): string
     {
-        $lang = $this->v->page->lang;
-        return $this->v->site->string($lang, "lightbox.$key") ?? (self::STRINGS[$lang] ?? self::STRINGS['en'])[$key];
+        $lang = $this->page()->lang;
+        return $this->site()->string($lang, "lightbox.$key") ?? (self::STRINGS[$lang] ?? self::STRINGS['en'])[$key];
+    }
+
+    /** The site and page being rendered. Lou 0.17 keeps them behind the plugin's context; before, $v had them. */
+    private function site(): \Lou\Content\Site
+    {
+        if (method_exists($this->ctx, 'site')) {
+            return $this->ctx->site($this->v);
+        }
+        /** @var \Lou\Content\Site $old Lou before 0.17: $v->site was Lou's own object */
+        $old = $this->v->site;
+        return $old;
+    }
+
+    private function page(): \Lou\Content\Page
+    {
+        if (method_exists($this->ctx, 'page')) {
+            return $this->ctx->page($this->v);
+        }
+        /** @var \Lou\Content\Page $old Lou before 0.17: $v->page was Lou's own object */
+        $old = $this->v->page;
+        return $old;
     }
 }

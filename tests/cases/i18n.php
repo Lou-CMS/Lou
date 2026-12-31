@@ -73,6 +73,13 @@ function i18n_keys(): array
         $keys[$lit] = 'Users.php';
     }
     $keys['Passwords must be at least 10 characters'] = 'Users.php';
+    // why a scheduled backup or its copy failed (Runner::error keeps the English text, the page translates it)
+    foreach (glob("$plugins/scheduled-backups/src/*.php") as $f) {
+        preg_match_all('/new (?:LouException|SendError)\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'\s*[,)]|(?:parent::__construct\(|\'error\' => )\'((?:[^\'\\\\]|\\\\.)*)\'/', (string) file_get_contents($f), $m);
+        foreach (array_filter([...$m[1], ...$m[2]]) as $lit) {
+            $keys[stripcslashes($lit)] = basename($f);
+        }
+    }
     // the Security page's admin address checks (AdminAccess, CloudflareAccess) reach the admin as exceptions too
     // and so do the Media library's and the uploaders' (MediaLibrary, FileUpload, ImageProcessor)
     foreach (['src/Admin/AdminAccess.php', 'src/Http/CloudflareAccess.php', 'src/Admin/MediaLibrary.php', 'src/Admin/FileUpload.php', 'src/Admin/ImageProcessor.php'] as $f) {

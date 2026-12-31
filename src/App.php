@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Lou;
 
+use Lou\Support\Keys;
+
 /**
  * Holds the install paths and the merged site configuration.
  */
 final class App
 {
-    public const VERSION = '0.16.0';
+    public const VERSION = '0.17.0';
     /** The Git commit a release zip was built from ('' in a checkout). Release::build() fills it in. */
     public const COMMIT = '';
     /** For a main build made from a released commit: that release's version, e.g. '0.5.0' (else ''). */
@@ -27,6 +29,13 @@ final class App
         'endpoint_dir'     => '_lou',      // web folder of the admin, form and MCP endpoints (installs since 0.2 use a neutral name)
     ];
 
+    /**
+     * Every key site/config.php may hold, besides those of DEFAULTS and SETTINGS. Lou reads no other key, so the build
+     * reports any other as a warning (a typo such as 'langauges' would otherwise go unnoticed).
+     */
+    public const SITE_KEYS = ['seo', 'forms', 'captcha', 'rate_limit', 'allowed_origins', 'admin', 'history', 'git', 'search',
+        'bridge', 'updates'];
+
     /** Folder name new installs get for the endpoints, so the public site does not say which CMS it runs. */
     public const NEUTRAL_ENDPOINT_DIR = '_app';
 
@@ -36,6 +45,8 @@ final class App
     public readonly string $stubsDir;
     /** @var array<string, mixed> */
     public readonly array $config;
+    /** @var list<string> what the build says about the keys of site/config.php (Site::warnings()) */
+    public readonly array $configNotes;
 
     public function __construct(string $root, ?string $siteDir = null)
     {
@@ -45,10 +56,18 @@ final class App
         $this->stubsDir = dirname(__DIR__) . '/stubs';
 
         $file = $this->siteDir . '/config.php';
-        $site = is_file($file) ? require $file : [];
+        $site = is_file($file) ? self::load($file) : [];
         if (!is_array($site)) {
             throw new LouException("site/config.php must return an array");
         }
+        $notes = [];
+        if ($unknown = Keys::unknown($site, [...array_keys(self::DEFAULTS), ...self::SETTINGS, ...self::SITE_KEYS])) {
+            $notes[] = 'config.php: unknown key ' . implode(', ', $unknown) . ' (Lou reads no setting by that name)';
+        }
+        if ($elsewhere = array_intersect(self::serverOnly(), array_map('strval', array_keys($site)))) {
+            $notes[] = 'config.php: ' . implode(', ', $elsewhere) . ' is ignored here (it is a setting of this server, changed in the admin)';
+        }
+        $this->configNotes = $notes;
         // server settings only (App::SETTINGS minus SITE_ALLOWED): site content, or an assistant's draft, can't move the
         // admin, turn off 2FA, the CSP or login protection, open the assistant bridge or redirect problem reports
         foreach (self::serverOnly() as $key) {
@@ -67,6 +86,12 @@ final class App
             throw new LouException("default_language '{$config['default_language']}' is not in languages");
         }
         $this->config = $config;
+    }
+
+    /** Runs site/config.php on its own: it sees none of the variables of the code that loads it, and no $this. */
+    private static function load(string $__file): mixed
+    {
+        return require $__file;
     }
 
     /**

@@ -6,6 +6,7 @@ name: Security
 #   and are not bugs, so only new ones fail the check.
 # - PHPMailer: vendor-bundled/ has no composer.json, so Dependabot can't see it. This job asks GitHub's advisory
 #   database about the bundled version, and opens an issue on the weekly run when it is affected.
+# - phpseclib: the same, for the libraries in plugins/scheduled-backups/vendor/.
 on:
   push:
     branches: [main]
@@ -88,6 +89,42 @@ jobs:
               { echo "GitHub's advisory database lists these for the PHPMailer version in vendor-bundled/:"; echo
                 sed 's/^/- /' advisories.txt; echo
                 echo "Update vendor-bundled/phpmailer/ to a fixed release (PHPMailer.php, SMTP.php, Exception.php, unmodified)."
+              } > body.md
+              gh issue create --title "$title" --body-file body.md
+            fi
+          fi
+          exit 1
+
+  phpseclib:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write   # the weekly run reports an affected version as an issue
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Look up the bundled versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
+        run: |
+          : > advisories.txt
+          for package in phpseclib/phpseclib paragonie/constant_time_encoding; do
+            v=$(grep -F "github.com/$package)" plugins/scheduled-backups/vendor/README.md | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
+            if [ -z "$v" ]; then echo "::error::Could not read the version of $package"; exit 1; fi
+            echo "Bundled: $package $v"
+            gh api -X GET /advisories -f ecosystem=composer -f affects="$package@$v" \
+              --jq '.[] | "\(.ghsa_id) \(.severity) \(.summary) \(.html_url)"' >> advisories.txt
+          done
+          if [ ! -s advisories.txt ]; then echo "No known advisories."; exit 0; fi
+          while read -r line; do echo "::error::$line"; done < advisories.txt
+          if [ "$SCHEDULED" = "true" ]; then
+            title="A library bundled with Scheduled backups has a security advisory"
+            if [ -z "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[].number')" ]; then
+              { echo "GitHub's advisory database lists these for plugins/scheduled-backups/vendor/:"; echo
+                sed 's/^/- /' advisories.txt; echo
+                echo "Update the library as its README.md says, then raise the plugin's version."
               } > body.md
               gh issue create --title "$title" --body-file body.md
             fi

@@ -24,7 +24,7 @@ test('file pickers: one drop box that takes a dropped file and still works as a 
     [$admin] = admin_setup();
     $page = $admin->handle(admin_req('GET', 'backup-restore', [], ['headers' => ['accept' => 'text/html']]))->body;
     contains($page, 'data-file-drop><svg class="media-drop-icon"');
-    contains($page, 'type="file" name="backup" accept=".zip" required>');
+    contains($page, 'type="file" name="backup" accept=".zip,.lou" required>');
 });
 
 test('empty lists show the same empty card, and a page header keeps one main action', function () {

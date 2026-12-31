@@ -11,6 +11,74 @@ text of its GitHub release (`php lou release-notes --version=X`).
   new. The subject says when a release fixes security problems. With an address set, the daily check also runs after form
   messages and assistants' requests, not only while an admin has the admin open. For quiet sites there is
   `php lou update --notify` for cron.
+- Scheduled backups 1.0.0, a new plugin: backs the site up every day, week or month and keeps the newest ones. It can
+  send copies to SFTP, FTPS, S3 and similar storage, WebDAV, Dropbox and Google Drive, tries again when a copy fails, and
+  says on the Dashboard when backups don't arrive. Install it under Settings → Plugins; it is not in Lou's own zip.
+- Plugins can put a page under Backups in the menu, and do work after an admin page was sent.
+
+### Changed
+
+- **A mistyped key in a page file or in `site/config.php` is reported.** A key Lou doesn't know at the top of a page's
+  language file, inside its `"list"`, or in `site/config.php` used to be ignored in silence. The build now lists it as
+  a warning and names the key it most likely meant (`"tempalte"`, did you mean `"template"`?). Entry files, which
+  already reported unknown keys, name it too. A server setting written into `site/config.php`, which Lou ignores
+  there, is a warning as well.
+
+### Fixed
+
+- **A `config.php` written by an assistant returns plain values.** Variables in it are refused, and Lou loads the
+  file on its own, where none of Lou's variables can be seen.
+
+## 0.17.0
+
+### New
+
+- **List items have the helpers `$v` has.** What `$v->entries()`, `related()`, `terms()`, `children()` and `menu()` list,
+  and what `entry()`, `prev()`, `next()` and `term()` return, are now items with helpers of their own:
+  `$post->title()`, `->url()`, `->description()`, `->text('lead')`, `->html('body')`, `->image('cover', sizes: '33vw')`,
+  `->date('date', 'day')`, `->terms('topic')`, and for menu items `->active()` and `->children()`. One rule, the same
+  as on `$v`: what a helper returns is ready to print, and `->field('x')` alone hands out the stored value. No more
+  remembering that `title` was escaped and `fields` was not. The example site and the blog starter use them.
+
+### Changed
+
+- **Templates only have `$v`.** A template file now runs outside Lou's View, so it has no `$this` and can use only what
+  is public on `$v`. `$v->site` and `$v->page` are two small read-only objects made for templates: `$v->page->id`,
+  `->template`, `->title`, `->fields`, `->baseId()` and the rest of a page's data, `$v->site->page('contact')` for
+  another page's, and `$v->site->globals()` for the site's shared texts. Lou's own objects (the site, config, server
+  paths) can't be reached from a template any more, checked or not.
+- `$v->site->page('contact')` and `$v->site->globals()` use the current page's language when none is named.
+- Forms 1.4.7 and Lightbox 1.2.1 get the site and page from their own context instead of `$v`. They work with older
+  Lou versions too.
+
+### Fixed
+
+- **Template check: a template no longer keeps an object from inside Lou.** A plugin's helpers are called where they
+  stand (`$v->forms->fields('contact')`); `$v->forms` on its own, in a variable or passed to a partial, is refused, and
+  so are `try` and `catch`. The objects a template may keep (`$v->page`, a page from `$v->site->page()`) hold only
+  their own texts and lists. Templates in the usual form are not affected.
+
+### Upgrading
+
+- Templates that read list items as arrays (`$post['title']`, `$post['fields']['lead']`, `$item['label']`) keep working
+  and print the same. An item is an object now, so PHP's array functions (`array_merge()`, `array_column()`,
+  `is_array()`) no longer take a single item; the lists themselves are still arrays.
+- Templates that used `$v->site->page(…)`, `$v->site->globals(…)` and `$v->page->…` keep working unchanged. A template
+  that reached further (`$v->site->app`, `$v->site->path()`, a private member of the View) stops the build with a
+  message that names it: use a helper (`$v->url()`, `$v->global()`, `$v->option()`) instead.
+- Plugin authors: a template helper class reads the site and page with `$ctx->site($v)` and `$ctx->page($v)`.
+  `$v->site` and `$v->page` are the template objects now. Updating Lou brings Forms 1.4.7 and Lightbox 1.2.1 with it.
+
+## 0.16.2
+
+### Changed
+
+- **Backups → Restore a backup** and the web installer take a Lou Desktop site (`.lou`) as it is, without renaming it to
+  .zip. A restored one goes to Review like a backup, and the form submissions on the server stay.
+- When the zip is an exported website (plain HTML) instead of a Lou backup or site, Restore a backup and the installer
+  say so and what to upload instead.
+
+## 0.16.1
 
 ### Changed
 
@@ -19,6 +87,12 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### Fixed
 
+- Templates written by assistants, uploaded as a theme or opened from a site file may only use the template helpers
+  after `$v->`: the helpers in the guide, `$v->page->…`, `$v->site->page()`, `$v->site->globals()` and an enabled
+  plugin's helpers. Lou's other internals are refused, and `$v` can't be reassigned. Templates that keep to the
+  documented helpers are not affected.
+- `php lou … --root=.` (a relative path) no longer writes that relative path into the built endpoint files, which
+  stopped the admin from loading.
 - Lou Desktop: the page editor no longer offers preview links, which nobody else could open. Custom code doesn't link to
   the Security settings, which the app doesn't have.
 

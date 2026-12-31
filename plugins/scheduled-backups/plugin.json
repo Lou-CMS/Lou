@@ -1,0 +1,16 @@
+{
+    "id": "scheduled-backups",
+    "name": "Scheduled backups",
+    "version": "1.0.0",
+    "lou": ">=0.16.0 <1.0",
+    "requires": [],
+    "summary": "Backs up the site every day, week or month, and can send a copy to an FTP or SFTP server, S3 storage, WebDAV (Nextcloud), Dropbox or Google Drive.",
+    "exposes": {
+        "stores_visitor_data": false,
+        "outside_services": ["The places backups are sent to (if set up)"]
+    },
+    "data": {
+        "var": ["plugins/scheduled-backups"]
+    },
+    "seed": false
+}

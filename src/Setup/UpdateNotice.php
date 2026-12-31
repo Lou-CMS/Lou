@@ -8,6 +8,7 @@ use Lou\Admin\I18n;
 use Lou\App;
 use Lou\Env;
 use Lou\Http\CurlHttpClient;
+use Lou\Http\Response;
 use Lou\Integrations;
 use Lou\Mail\Message;
 use Lou\Plugin\Manager;
@@ -49,21 +50,17 @@ final class UpdateNotice
             if (self::address($app) === '' || $app->isDesktop()) {
                 return;
             }
-            $finish = function_exists('fastcgi_finish_request') ? 'fastcgi_finish_request'
-                : (function_exists('litespeed_finish_request') ? 'litespeed_finish_request' : null);
-            if ($finish !== null) {
+            $canFinish = Response::canFinish();
+            if ($canFinish) {
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_write_close();
                 }
-                if (function_exists('ignore_user_abort')) {   // some hosts block it
-                    ignore_user_abort(true);
-                }
-                $finish();   // false when it was called before in this request: the response is out then too
+                Response::finish();   // false only when the response was already sent some other way
             } elseif ($visitor) {
                 return;
             }
             $updater = new Updater($app, new CurlHttpClient(15, true));
-            if ($finish !== null && $updater->autoCheck(time()) !== null) {
+            if ($canFinish && $updater->autoCheck(time()) !== null) {
                 self::fetchPluginList($app);
             }
             self::sendDue($app, $updater);

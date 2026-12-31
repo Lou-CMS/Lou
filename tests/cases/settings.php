@@ -114,6 +114,11 @@ test('settings: site/config.php can\'t set server settings, including ones added
         check(($app->config[$k] ?? null) !== $marker, "$k from site/config.php is ignored");
     }
     check(\Lou\Problems\Reporter::settings($app)['email'] === '', 'problem reports stay off');
+    $notes = implode("\n", $app->configNotes);
+    foreach (App::serverOnly() as $k) {
+        check((bool) preg_match('/^config\.php: .*\b' . $k . '\b.* is ignored here/m', $notes), "the build says that $k is ignored");
+    }
+    check(!str_contains($notes, 'unknown key'), 'and it is not called unknown');
 
     // the server's own value still applies
     Settings::put($app, 'problems', ['email' => 'dev@example.com', 'assistant' => true]);
@@ -130,4 +135,36 @@ test('settings: base_url, mail and admin_language may still come from site/confi
     check($app->config['base_url'] === 'https://site.example', 'base_url kept');
     check($app->config['admin_language'] === 'hu', 'admin_language kept');
     check(is_array($app->config['mail'] ?? null), 'mail kept');
+});
+
+test('settings: a key Lou does not know in site/config.php is a build warning that names the likely key', function () {
+    $root = install();
+    $app = new App($root);
+    check($app->configNotes === [], 'the example site has none');
+    check(!str_contains(implode("\n", Lou\Content\Site::load($app)->warnings()), 'config.php'), 'so the build has no warning about it');
+    foreach (glob(dirname(__DIR__, 2) . '/starters/*', GLOB_ONLYDIR) ?: [] as $starter) {
+        $r = sys_get_temp_dir() . '/lou-test-' . bin2hex(random_bytes(4));
+        register_shutdown_function(fn () => Fs::removeDir($r));
+        Fs::copyDir($starter, "$r/site");
+        check((new App($r))->configNotes === [], basename($starter) . ' starter has none');
+    }
+
+    // every key the code reads from the configuration is on the list
+    $read = [];
+    $src = dirname(__DIR__, 2);
+    foreach ([...(glob("$src/src/{,*/,*/*/}*.php", GLOB_BRACE) ?: []), ...(glob("$src/plugins/*/{,src/}*.php", GLOB_BRACE) ?: []), ...(glob("$src/stubs/_lou/*.php") ?: [])] as $file) {
+        preg_match_all('/->config\[\'([a-z_0-9]+)\'\]/', (string) file_get_contents($file), $m);
+        $read += array_flip($m[1]);
+    }
+    check(count($read) > 20, 'found the reads');
+    $known = [...array_keys((new ReflectionClassConstant(App::class, 'DEFAULTS'))->getValue()), ...App::SETTINGS, ...App::SITE_KEYS];
+    check(array_diff(array_keys($read), $known) === [], 'read but not on the list: ' . implode(', ', array_diff(array_keys($read), $known)));
+
+    $site = require "$root/site/config.php";
+    Fs::write("$root/site/config.php", '<?php return ' . var_export(['langauges' => ['en'], 'SEO' => [], 'colour' => 'red'] + $site, true) . ";\n");
+    $app = new App($root);
+    check($app->configNotes === ['config.php: unknown key "langauges" (did you mean "languages"?), "SEO" (did you mean "seo"?), "colour" (Lou reads no setting by that name)'],
+        'got: ' . implode(' | ', $app->configNotes));
+    check(in_array($app->configNotes[0], Lou\Content\Site::load($app)->warnings(), true), 'the build lists it as a warning');
+    check($app->config['languages'] === $site['languages'], 'and the site still loads with its own languages');
 });

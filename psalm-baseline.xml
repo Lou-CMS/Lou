@@ -85,6 +85,8 @@
     <TaintedUrlScheme>
       <code><![CDATA[$href]]></code>
       <code><![CDATA[$href]]></code>
+      <code><![CDATA[$href]]></code>
+      <code><![CDATA[$href]]></code>
     </TaintedUrlScheme>
   </file>
   <file src="plugins/lightbox/src/Usage.php">
@@ -110,6 +112,72 @@
       <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
       <code><![CDATA[<?= CopyField::prose('lightbox-prompt', $t->plain('Make the pictures of the site’s galleries open full screen with the Lightbox plugin. describe_site explains how to use it in the templates.'), $t('Prompt for your assistant'), $t('Copy')) ?>]]></code>
     </TaintedTextWithQuotes>
+  </file>
+  <file src="plugins/scheduled-backups/src/CurlHttp.php">
+    <TaintedFile>
+      <code><![CDATA[curl_init($url)]]></code>
+      <code><![CDATA[curl_init($url)]]></code>
+    </TaintedFile>
+    <TaintedHeader>
+      <code><![CDATA[curl_setopt_array($c, $options)]]></code>
+    </TaintedHeader>
+    <TaintedSSRF>
+      <code><![CDATA[curl_init($url)]]></code>
+      <code><![CDATA[curl_init($url)]]></code>
+    </TaintedSSRF>
+    <TaintedUrlPath>
+      <code><![CDATA[curl_init($url)]]></code>
+    </TaintedUrlPath>
+  </file>
+  <file src="plugins/scheduled-backups/src/DriveDestination.php">
+    <TaintedFile>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="plugins/scheduled-backups/src/DropboxDestination.php">
+    <TaintedFile>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="plugins/scheduled-backups/src/FtpDestination.php">
+    <TaintedFile>
+      <code><![CDATA[curl_setopt_array($c, $options)]]></code>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+    </TaintedFile>
+    <TaintedHeader>
+      <code><![CDATA[curl_setopt_array($c, $options)]]></code>
+      <code><![CDATA[curl_setopt_array($c, $options)]]></code>
+      <code><![CDATA[curl_setopt_array($c, $options)]]></code>
+    </TaintedHeader>
+    <TaintedSSRF>
+      <code><![CDATA[curl_setopt_array($c, $options)]]></code>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+      <code><![CDATA[stream_socket_client("tcp://$host:{$this->port}", $no, $error, $this->timeout, STREAM_CLIENT_CONNECT, $context)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="plugins/scheduled-backups/src/S3Destination.php">
+    <TaintedFile>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+      <code><![CDATA[hash_file('sha256', $file)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+      <code><![CDATA[hash_file('sha256', $file)]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="plugins/scheduled-backups/src/WebdavDestination.php">
+    <TaintedFile>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[fopen($file, 'rb')]]></code>
+    </TaintedSSRF>
   </file>
   <file src="site/templates/layout.php">
     <TaintedTextWithQuotes>
@@ -374,8 +442,8 @@
   </file>
   <file src="src/App.php">
     <TaintedInclude>
-      <code><![CDATA[$file]]></code>
-      <code><![CDATA[$file]]></code>
+      <code><![CDATA[$__file]]></code>
+      <code><![CDATA[$__file]]></code>
     </TaintedInclude>
   </file>
   <file src="src/Backup/Backup.php">
@@ -656,6 +724,7 @@
     </TaintedSSRF>
     <TaintedUrlComponent>
       <code><![CDATA[getimagesize($file)]]></code>
+      <code><![CDATA[getimagesize($file)]]></code>
     </TaintedUrlComponent>
   </file>
   <file src="src/Content/Site.php">
@@ -764,6 +833,9 @@
       <code><![CDATA[echo $this->body;]]></code>
       <code><![CDATA[echo $this->body;]]></code>
     </TaintedTextWithQuotes>
+    <UndefinedFunction>
+      <code><![CDATA[litespeed_finish_request()]]></code>
+    </UndefinedFunction>
   </file>
   <file src="src/Plugin/Deprecations.php">
     <TaintedFile>
@@ -964,16 +1036,18 @@
       <code><![CDATA[['git', '-C', $this->root, ...$args]]]></code>
     </TaintedShell>
   </file>
-  <file src="src/View.php">
-    <TaintedFile>
-      <code><![CDATA[md5_file($file)]]></code>
-      <code><![CDATA[md5_file($file)]]></code>
-    </TaintedFile>
+  <file src="src/Template/Scope.php">
     <TaintedInclude>
       <code><![CDATA[$__file]]></code>
       <code><![CDATA[$__file]]></code>
       <code><![CDATA[$__file]]></code>
     </TaintedInclude>
+  </file>
+  <file src="src/View.php">
+    <TaintedFile>
+      <code><![CDATA[md5_file($file)]]></code>
+      <code><![CDATA[md5_file($file)]]></code>
+    </TaintedFile>
     <TaintedSSRF>
       <code><![CDATA[md5_file($file)]]></code>
       <code><![CDATA[md5_file($file)]]></code>
@@ -981,6 +1055,10 @@
     <TaintedUrlScheme>
       <code><![CDATA[Html::escape($src)]]></code>
       <code><![CDATA[Html::escape($src)]]></code>
+      <code><![CDATA[Html::escape($src)]]></code>
+      <code><![CDATA[Html::escape($src)]]></code>
+      <code><![CDATA[Html::escape($this->assetUrl($v['src']))]]></code>
+      <code><![CDATA[Html::escape($this->assetUrl($v['src']))]]></code>
       <code><![CDATA[Html::escape($this->assetUrl($v['src']))]]></code>
       <code><![CDATA[Html::escape($this->assetUrl($v['src']))]]></code>
     </TaintedUrlScheme>

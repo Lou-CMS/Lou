@@ -43,8 +43,9 @@ Then fill in:
 
 - **Setup key.** Anyone could open the installer before you, so it asks for a key that only someone with access to the files can read. Open `lou/var/install-key.txt` with FTP or the file manager and copy it.
 - **Site address**, such as `https://www.example.com`.
-- **Start from**: **Company site** (home, about, services, contact form; English and Hungarian), **Blog** (text only: a home page with the latest posts and an about page, with colours and typography to pick under **Theme → Options**), or **Upload a site .zip**. That can be either of these:
+- **Start from**: **Company site** (home, about, services, contact form; English and Hungarian), **Blog** (text only: a home page with the latest posts and an about page, with colours and typography to pick under **Theme → Options**), or **Upload a site**. That can be one of these:
   - a Lou backup (from **Admin → Backups** or `php lou backup`), which moves a site together with its form submissions;
+  - a Lou Desktop site (a `.lou` file), which moves a site made on your computer to a server;
   - any zip with a `site/` folder in it, for example GitHub's **Code → Download ZIP** of a client site repository.
 - **Your admin account.**
 - **Email**: keep "write emails to a log file" for now, or enter the SMTP login. You can change it later under **Settings → Email**, which also has a test button.
@@ -63,6 +64,8 @@ Then fill in:
   0 * * * *  php ~/lou/lou retry >/dev/null
   30 3 * * * php ~/lou/lou backup --keep=14 >/dev/null
   ```
+
+  Instead of the second line, the Scheduled backups plugin (**Settings → Plugins**) sets the time in the admin and can also send copies to SFTP, FTPS, S3, WebDAV, Dropbox or Google Drive: `*/15 * * * * php ~/lou/lou scheduled-backups run >/dev/null`.
 - API keys and captcha secrets go in `lou/.env.php` (copy `.env.example.php`).
 - Restoring a backup refuses a zip bomb: a zip that would unpack to more than 512 MB and also to more than 20 times its own size, or that holds over 100,000 files. To change the limits, add `'restore_limits' => ['unpacked_mb' => 2048, 'ratio' => 50, 'files' => 200000]` to `.env.php`. Limits you leave out keep their default.
 
@@ -78,7 +81,7 @@ Then fill in:
 
 You can also simply unpack the new zip over the install with FTP. The admin then shows "Lou was updated, rebuild now".
 
-On the command line: `php lou update` (latest release), `php lou update --check`, or `php lou update --zip=lou-0.16.0.zip`.
+On the command line: `php lou update` (latest release), `php lou update --check`, or `php lou update --zip=lou-0.17.0.zip`.
 
 An update only replaces Lou's code (`src/`, `stubs/`, `vendor-bundled/`, `starters/`, `lou`). Content, templates, images, the database, settings and secrets are never touched. The live site keeps working until the rebuild.
 

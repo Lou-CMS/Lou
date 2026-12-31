@@ -5,7 +5,7 @@
   <nav aria-label="<?= $v->t('nav.label') ?>">
     <ul class="menu">
       <?php foreach ($v->menu() as $item): ?>
-        <li><a href="<?= $item['url'] ?>"<?= $item['active'] ? ' aria-current="page"' : '' ?>><?= $item['label'] ?></a></li>
+        <li><a href="<?= $item->url() ?>"<?= $item->active() ? ' aria-current="page"' : '' ?>><?= $item->title() ?></a></li>
       <?php endforeach ?>
     </ul>
   </nav>

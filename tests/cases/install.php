@@ -589,6 +589,16 @@ test('installer: seeds site/ from an uploaded GitHub-style zip or a Lou backup',
     check(is_file("$root/site/menu.json") && !is_file("$root/site/README.md") && !is_dir("$root/site/lou"), 'took the shallowest site folder only');
     check(is_file("$root/public/about-us/index.html"), 'built');
 
+    // a Lou Desktop site, as the app saves it
+    $desktop = temp_dir() . '/My site.lou';
+    $zip->open($desktop, ZipArchive::CREATE);
+    $zip->addFromString('.lou/site.json', '{"id": "0123456789abcdef"}');
+    foreach (Fs::files("$root/site") as $rel) {
+        $zip->addFromString("site/$rel", (string) file_get_contents("$root/site/$rel"));
+    }
+    $zip->close();
+    check(SiteArchive::extract($desktop, temp_dir() . '/site', temp_dir())['kind'] === 'site', 'a .lou file works as it is');
+
     // a Lou backup brings its submissions database along
     $app = new App($root);
     (new Lou\Db\Database($app->databaseFile()))->run("INSERT INTO submissions (form, lang, data, status, created_at) VALUES ('contact', 'hu', '{}', 'ok', '2026-01-01')");
@@ -889,6 +899,18 @@ test('updates: the upload section links the releases page in a new tab', functio
     $root = install();
     file_put_contents("$root/site/config.php", "<?php return ['updates' => ['repo' => 'not a repo']];");
     check((new Updater(new App($root), null, false))->releasesPage() === 'https://github.com/' . Updater::REPO . '/releases', 'a bad updates.repo falls back to the default page');
+});
+
+test('update emails: after the update check, plugins still see that the page was sent', function () {
+    $root = install();
+    Fs::write("$root/var/settings.json", '{"update_email": "dev@example.com"}');
+    touch("$root/var/update-check.attempt");   // checked just now, so nothing asks GitHub
+    // PHP-FPM's function answers false when it is called a second time
+    $php = 'function fastcgi_finish_request(): bool { static $n = 0; return $n++ === 0; }'
+        . 'require ' . var_export(dirname(__DIR__, 2) . '/src/autoload.php', true) . ';'
+        . 'Lou\Setup\UpdateNotice::afterResponse($argv[1]); echo Lou\Http\Response::finish() ? "sent" : "not sent";';
+    $out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($php) . ' ' . escapeshellarg($root) . ' 2>&1');
+    check($out === 'sent', $out);
 });
 
 test('update emails: one per new version to the chosen address, tried again an hour after a failure', function () {
