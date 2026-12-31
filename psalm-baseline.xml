@@ -814,8 +814,10 @@
       <code><![CDATA[echo $this->body;]]></code>
       <code><![CDATA[echo $this->body;]]></code>
       <code><![CDATA[echo $this->body;]]></code>
+      <code><![CDATA[echo $this->body;]]></code>
     </TaintedHtml>
     <TaintedTextWithQuotes>
+      <code><![CDATA[echo $this->body;]]></code>
       <code><![CDATA[echo $this->body;]]></code>
       <code><![CDATA[echo $this->body;]]></code>
       <code><![CDATA[echo $this->body;]]></code>

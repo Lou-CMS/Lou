@@ -2308,8 +2308,8 @@ admin page, no command, no code that runs. Official plugins: **Forms**
 (section 7: the submit endpoint, `$v->forms->…`, `forms.js`, the Forms page,
 `php lou retry|submissions`), **Newsletter** (needs Forms: the `subscribe`
 action and the Subscribers page), **Form uploads** (needs Forms; below),
-**Lightbox** (below), **Scheduled backups** (below) and **Admin bar** (8.4:
-`bar.php` and `bar.css`). Lou
+**Lightbox** (below), **Scheduled backups** (below), **Lou Central** (below)
+and **Admin bar** (8.4: `bar.php` and `bar.css`). Lou
 itself keeps the mailer, the spam checks (`captcha.js`, proof of work, rate
 limits) and the database tables.
 
@@ -2352,11 +2352,12 @@ behind answers 404 once the plugin is off), assets, a template helper object
 replace; login, role and CSRF are checked first) with side menu items and
 badges, dashboard lines, a part of the assistants' guide and `describe_site`
 keys, CLI commands, a usage check, and extension points for other plugins.
-`submenuItem()` puts a page under one of Lou's own menu sections (only
-Backups so far), and `afterResponse()` registers work that runs after an admin
+`submenuItem()` puts a page under one of Lou's own menu sections (Backups or
+Settings), and `afterResponse()` registers work that runs after an admin
 page was sent, only where PHP can let the browser go first (FPM, LiteSpeed).
 A plugin with `"seed": false` in `plugin.json` is not copied into Lou's
-release zip and not offered by the installer: for plugins with a large library.
+release zip and not offered by the installer: for plugins with a large library,
+or that few sites need.
 Plugin code gets a `Context` (the install, its own settings, the database,
 mailer and outside services) or an `AdminContext`, never the admin or the
 builder.
@@ -2516,6 +2517,39 @@ address, no database table.
 - **State:** `var/plugins/scheduled-backups/state.json`; passwords, keys and
   tokens in `secrets.json` next to it (0600), never shown again, logged or put
   into a backup.
+
+**Lou Central** (official plugin `central`, from the plugin list only) lets one
+Lou Central, a separate app that watches many Lou sites, ask this site how it is
+doing. It only reads: there is no action that changes the site.
+
+- **Connecting:** an admin types their password (and two-step code) under
+  Settings → Lou Central and gets a link, `https://…/<endpoint
+  folder>/central.php#<code>`, to paste into Central. The code (24 random
+  characters, stored as a SHA-256 hash) works once, for 15 minutes; a newer one
+  replaces it. Central makes an Ed25519 key pair for the site and sends the
+  public key with the code. One connection at a time: a new one replaces the old
+  when its link is used. Either side can end it.
+- **Requests:** `POST <endpoint folder>/central.php` with the JSON
+  `{"message": "<JSON text>", "signature": "<base64>"}`; the signature is over
+  `"lou-central-1\n"` and the message text as sent. Messages:
+  `{"action": "connect", "code", "key", "name", "address"}`, and
+  `{"action": "status"|"disconnect", "link": "<id from connect>", "at": <Unix
+  time>, "once": "<32 hex digits>"}`. `at` may differ from the server's clock by
+  5 minutes, and a `once` is accepted once. Refusals are
+  `{"ok": false, "error": "<code>"}`: `bad-request`, `not-connected`,
+  `signature`, `code`, `clock` (with the server's `now`), `used`,
+  `not-allowed`, `sodium`. With no connection and no waiting code the address
+  answers with the site's 404 page.
+- **Status:** versions of Lou, PHP and plugins, updates found by the site's own
+  check, the newest 20 problems of Site health (already without personal data,
+  paths and keys), number, size and date of the backups, disk space, the
+  certificate's expiry date (the site looks at its own address, at most twice a
+  day), last publish, changes waiting, unread form messages (the number),
+  administrators without two-step login (the number), MCP and maintenance mode.
+  A part that can't be read is `null`. No names, addresses, page contents or
+  submissions.
+- **State:** `var/plugins/central/link.json`, not part of backups. It holds the
+  public key, no secret.
 
 ## 9. LLM bridge
 

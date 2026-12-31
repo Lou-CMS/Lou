@@ -80,6 +80,7 @@ return [
         ['route' => 'spam-protection', 'label' => $t->plain('Spam protection')],
         ['route' => 'plugins', 'label' => $t->plain('Plugins'), 'match' => ['plugin', 'plugin-remove'], 'count' => (int) ($pluginUpdateCount ?? 0),
             'title' => $t->plain('{n} plugin update|{n} plugin updates', ['n' => (int) ($pluginUpdateCount ?? 0)])],
+        ...($pluginSubmenu['settings'] ?? []),   // the Lou Central plugin
     ]],
     '-',
     ['route' => 'profile', 'label' => $t->plain('Profile'), 'icon' => 'user'],
