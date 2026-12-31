@@ -12,6 +12,19 @@ text of its GitHub release (`php lou release-notes --version=X`).
   says on the Dashboard when backups don't arrive. Install it under Settings → Plugins; it is not in Lou's own zip.
 - Plugins can put a page under Backups in the menu, and do work after an admin page was sent.
 
+### Changed
+
+- **A mistyped key in a page file or in `site/config.php` is reported.** A key Lou doesn't know at the top of a page's
+  language file, inside its `"list"`, or in `site/config.php` used to be ignored in silence. The build now lists it as
+  a warning and names the key it most likely meant (`"tempalte"`, did you mean `"template"`?). Entry files, which
+  already reported unknown keys, name it too. A server setting written into `site/config.php`, which Lou ignores
+  there, is a warning as well.
+
+### Fixed
+
+- **A `config.php` written by an assistant returns plain values.** Variables in it are refused, and Lou loads the
+  file on its own, where none of Lou's variables can be seen.
+
 ## 0.17.0
 
 ### New
@@ -40,8 +53,6 @@ text of its GitHub release (`php lou release-notes --version=X`).
   stand (`$v->forms->fields('contact')`); `$v->forms` on its own, in a variable or passed to a partial, is refused, and
   so are `try` and `catch`. The objects a template may keep (`$v->page`, a page from `$v->site->page()`) hold only
   their own texts and lists. Templates in the usual form are not affected.
-- **A `config.php` written by an assistant returns plain values.** Variables in it are refused, and Lou loads the
-  file on its own, where none of Lou's variables can be seen.
 
 ### Upgrading
 

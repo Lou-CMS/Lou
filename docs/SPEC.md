@@ -132,6 +132,10 @@ site/content/pages/about/hu.json
   the page out of the site search (6.4).
 - `"visibility"`: `"unlisted"` or `"hidden"` (missing = live), see
   *Visibility* below.
+- Any other key at the top of a page file is ignored, and the build reports
+  it as a warning that names the key it most likely meant (`"tempalte"`,
+  did you mean `"template"`?). The same goes for a key Lou doesn't know
+  inside `"list"`, and for an entry's language file.
 - `home` is a reserved id that builds to the language root.
 - Nested pages: `"parent": "services"` in the JSON. The URL becomes
   `/services-slug/child-slug/`, built from each language's slugs.
@@ -1252,6 +1256,12 @@ the few that Git and CLI installs set there (`App::SITE_ALLOWED`: `base_url`,
 is server-only by default, so site content or a published assistant draft can
 never set it. An assistant writing one of them into `config.php` is refused
 with the key's name.
+
+Lou reads a fixed list of keys from `site/config.php` (its defaults,
+`App::SETTINGS` and `App::SITE_KEYS`). Any other key is a build warning that
+names the key it most likely meant (`"langauges"`, did you mean
+`"languages"`?), and so is a server setting that is ignored there. A test
+compares the list with the keys the code reads.
 
 ## 8. Admin and inline editor
 
