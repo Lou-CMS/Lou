@@ -2003,6 +2003,10 @@ There's a **single-file backup and restore** of everything that makes up the sit
   `.env.php` changes these numbers (`Lou\Backup\RestoreLimits`). The database, edit
   history and stored themes are
   restored right away; when only those are restored, nothing goes to Review.
+  A **Lou Desktop site** (`.lou`: a zip with `site/` and the app's `.lou/`) is
+  taken as a backup of content, media and design, with the same checks; the
+  app's own files in `.lou/` are left out, and without a manifest only the
+  zip's checksums are checked.
   The installer only seeds a site from a backup that holds both content and
   design. The CLI restore needs shell access and replaces `site/` directly.
 - **Scheduled:** an optional cron (`php lou backup --keep=14`, add e.g.

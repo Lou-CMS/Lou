@@ -114,7 +114,7 @@ final class InstallerApp
         if ($req->input('starter') === 'upload') {
             if (!is_array($upload) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
                 $tooBig = is_array($upload) && in_array($upload['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
-                return $this->form($req, $tooBig ? 'The zip is larger than this server accepts (' . ini_get('upload_max_filesize') . ').' : 'Choose the site .zip to upload.', $req->post, 422);
+                return $this->form($req, $tooBig ? 'The zip is larger than this server accepts (' . ini_get('upload_max_filesize') . ').' : 'Choose the site file (.zip or .lou) to upload.', $req->post, 422);
             }
             $tmp = (string) $upload['tmp_name'];
             if (PHP_SAPI !== 'cli' && !is_uploaded_file($tmp)) {
