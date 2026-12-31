@@ -51,11 +51,11 @@ final class CentralEndpoint implements Endpoint
         if ($signature === null || !sodium_crypto_sign_verify_detached($signature, Link::PREFIX . $message, $key)) {
             return self::refuse(403, 'signature');
         }
-        return $connecting ? $this->connect($ctx, $link, $m, $key, $req) : $this->answer($ctx, $link, $m, $connection, $req);
+        return $connecting ? $this->connect($ctx, $link, $m, $key) : $this->answer($ctx, $link, $m, $connection);
     }
 
     /** @param array<array-key, mixed> $m */
-    private function connect(Context $ctx, Link $link, array $m, string $key, Request $req): Response
+    private function connect(Context $ctx, Link $link, array $m, string $key): Response
     {
         $made = $link->connect(self::text($m['code'] ?? null, 100), $key, self::text($m['name'] ?? null, 80), self::text($m['address'] ?? null, 200));
         if ($made === null) {
@@ -63,14 +63,14 @@ final class CentralEndpoint implements Endpoint
         }
         $ctx->db()->audit('central', 'central-connect', $made['address'], $made['by']);
         return Response::json(200, ['ok' => true, 'link' => $made['id'], 'allow' => $made['allow'],
-            'site' => ['name' => (string) $ctx->app->config['name'], 'url' => $ctx->app->siteUrl($req)]]);
+            'site' => ['name' => (string) $ctx->app->config['name'], 'url' => $link->siteUrl()]]);
     }
 
     /**
      * @param array<array-key, mixed> $m
      * @param array<string, mixed> $connection
      */
-    private function answer(Context $ctx, Link $link, array $m, array $connection, Request $req): Response
+    private function answer(Context $ctx, Link $link, array $m, array $connection): Response
     {
         if (!is_int($m['at'] ?? null) || abs($m['at'] - $link->time()) > Link::CLOCK) {
             return self::refuse(403, 'clock', ['now' => $link->time()]);
@@ -90,7 +90,7 @@ final class CentralEndpoint implements Endpoint
         if ($action !== 'status' || !in_array('status', (array) $connection['allow'], true)) {
             return self::refuse(403, 'not-allowed');
         }
-        return Response::json(200, ['ok' => true, 'status' => (new Status($ctx, $link))->collect($req)]);
+        return Response::json(200, ['ok' => true, 'status' => (new Status($ctx, $link))->collect()]);
     }
 
     /** @param array<string, mixed> $more */

@@ -55,7 +55,7 @@ function central_message(string $link, string $action = 'status', ?int $at = nul
 function central_connected(App $app): array
 {
     $pair = sodium_crypto_sign_keypair();
-    $r = json_decode(central_ask($app, central_connect_message((new Link($app))->newCode('bence'), $pair), $pair)->body, true);
+    $r = json_decode(central_ask($app, central_connect_message((new Link($app))->newCode('bence', 'https://example.com'), $pair), $pair)->body, true);
     return [(string) $r['link'], $pair];
 }
 
@@ -70,8 +70,8 @@ test('lou central: a code connects once, for 15 minutes, and there is no address
     $pair = sodium_crypto_sign_keypair();
     check(central_ask($app, central_connect_message('x', $pair), $pair)->status === 404, 'nothing to find before a code is made');
     $link = new Link($app);
-    $old = $link->newCode('bence');
-    $code = $link->newCode('bence');
+    $old = $link->newCode('bence', 'https://example.com');
+    $code = $link->newCode('bence', 'https://example.com');
     check(preg_match('/^[a-z2-9]{24}$/', $code) === 1, 'long enough to not be guessed');
     check(!str_contains((string) file_get_contents($app->varDir . '/plugins/central/link.json'), $code), 'stored as a hash');
     check(Stub::handle($app, 'central', 'central', new Request('GET'))->status === 404, 'nothing to see in a browser');
@@ -140,6 +140,21 @@ test('lou central: the status has versions, problems, backups and the like, and 
 
     Status::$certificate = static fn (): int => throw new RuntimeException('asked again');
     check(json_decode(central_ask($app, central_message($id), $pair)->body, true)['status']['certificate'] === ['expires' => 1900000000], 'the certificate is not looked up every time');
+});
+
+test('lou central: a request can\'t choose which server the certificate is read from', function () {
+    $app = new App(install());
+    central_enable($app);
+    [$id, $pair] = central_connected($app);
+    $asked = [];
+    Status::$certificate = static function (string $host) use (&$asked): ?int {
+        $asked[] = $host;
+        return null;
+    };
+    $text = (string) json_encode(central_message($id));
+    $body = (string) json_encode(['message' => $text, 'signature' => base64_encode(sodium_crypto_sign_detached("lou-central-1\n" . $text, sodium_crypto_sign_secretkey($pair)))]);
+    $r = Stub::handle($app, 'central', 'central', new Request('POST', headers: ['host' => 'intranet.example.net:8443'], body: $body, https: true));
+    check($r->status === 200 && $asked === ['example.com'] && !str_contains($r->body, 'intranet'), implode(',', $asked) . $r->body);
 });
 
 test('lou central: an admin makes the link with their password, sees the connection and ends it', function () {

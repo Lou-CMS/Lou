@@ -38,7 +38,7 @@ final class AdminPages
             $this->a->db->audit('admin', 'central-code-refused', 'wrong password or code', $me);
             throw new LouException($this->a->tr('The password or the two-step code is wrong.'));
         }
-        $code = $this->link->newCode($me);
+        $code = $this->link->newCode($me, $this->a->app()->siteUrl($this->a->req));
         $this->a->db->audit('admin', 'central-code', null, $me);
         return $this->show($this->address() . '#' . $code);
     }

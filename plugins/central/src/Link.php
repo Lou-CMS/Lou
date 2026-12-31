@@ -13,8 +13,8 @@ use Lou\Support\Fs;
  * doesn't bring back an old one). Nothing in it is a secret: Central keeps the private key, and a code is only
  * stored as a hash.
  *
- *   code        {hash, expires, by}: a code waiting to be used
- *   connection  {id, key, name, address, by, at, allow, last}: Central's public key and what it may ask for
+ *   code        {hash, expires, by, url}: a code waiting to be used, and this site's address as the admin saw it
+ *   connection  {id, key, name, address, by, url, at, allow, last}: Central's public key and what it may ask for
  *   seen        one-time number => when it was used, so a recorded request can't be sent again
  *   cert        {at, expires}: the site's certificate, looked up now and then (see Status)
  */
@@ -34,7 +34,7 @@ final class Link
 
     private readonly string $file;
 
-    public function __construct(App $app, private readonly ?int $now = null)
+    public function __construct(private readonly App $app, private readonly ?int $now = null)
     {
         $this->file = $app->varDir . '/plugins/central/link.json';
     }
@@ -57,6 +57,16 @@ final class Link
         return is_array($c) ? $c : null;
     }
 
+    /**
+     * This site's address: the one in its settings, else the one the admin used when connecting. Never the one a request
+     * was sent to, because whoever sends it chooses that, and Status connects to this address.
+     */
+    public function siteUrl(): string
+    {
+        $set = rtrim((string) $this->app->config['base_url'], '/');
+        return $this->app->baseUrlConfigured() ? $set : (string) ($this->connection()['url'] ?? $set);
+    }
+
     /** When the waiting code stops working, or null when none is waiting. */
     public function codeUntil(): ?int
     {
@@ -65,14 +75,14 @@ final class Link
     }
 
     /** A new code, shown once. An older one stops working. The current connection stays until the code is used. */
-    public function newCode(string $by): string
+    public function newCode(string $by, string $url): string
     {
         $code = '';
         for ($i = 0; $i < 24; $i++) {
             $code .= 'abcdefghjkmnpqrstuvwxyz23456789'[random_int(0, 30)];   // about 119 bits, no look-alikes
         }
-        $this->change(function (array $d) use ($code, $by): array {
-            $d['code'] = ['hash' => hash('sha256', $code), 'expires' => $this->time() + self::CODE_TTL, 'by' => $by];
+        $this->change(function (array $d) use ($code, $by, $url): array {
+            $d['code'] = ['hash' => hash('sha256', $code), 'expires' => $this->time() + self::CODE_TTL, 'by' => $by, 'url' => $url];
             return $d;
         });
         return $code;
@@ -91,7 +101,7 @@ final class Link
                 return null;
             }
             $made = ['id' => bin2hex(random_bytes(16)), 'key' => base64_encode($key), 'name' => $name, 'address' => $address,
-                'by' => (string) $wait['by'], 'at' => $this->time(), 'allow' => self::ALLOW, 'last' => null];
+                'by' => (string) $wait['by'], 'url' => (string) $wait['url'], 'at' => $this->time(), 'allow' => self::ALLOW, 'last' => null];
             return ['connection' => $made] + array_diff_key($d, ['code' => 1, 'seen' => 1]);
         });
         return $made;

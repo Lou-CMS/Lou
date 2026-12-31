@@ -13,7 +13,6 @@ use Lou\Build\Job;
 use Lou\Build\Maintenance;
 use Lou\Content\History;
 use Lou\Content\Workspace;
-use Lou\Http\Request;
 use Lou\Plugin\Context;
 use Lou\Plugin\Manager;
 use Lou\Plugin\Plugins;
@@ -42,18 +41,18 @@ final class Status
     }
 
     /** @return array<string, mixed> */
-    public function collect(Request $req): array
+    public function collect(): array
     {
         $app = $this->c->app;
         $parts = [
-            'site'        => fn (): array => ['name' => (string) $app->config['name'], 'url' => $app->siteUrl($req), 'languages' => array_values((array) $app->config['languages'])],
+            'site'        => fn (): array => ['name' => (string) $app->config['name'], 'url' => $this->link->siteUrl(), 'languages' => array_values((array) $app->config['languages'])],
             'versions'    => fn (): array => ['lou' => App::VERSION, 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION],
             'update'      => $this->update(...),
             'plugins'     => $this->plugins(...),
             'problems'    => $this->problems(...),
             'backups'     => $this->backups(...),
             'disk'        => $this->disk(...),
-            'certificate' => fn (): array => ['expires' => $this->certificate($app->siteUrl($req))],
+            'certificate' => fn (): array => ['expires' => $this->certificate($this->link->siteUrl())],
             'publishing'  => $this->publishing(...),
             'messages'    => fn (): ?array => $this->c->other('forms') === null ? null
                 : ['unread' => (int) $this->c->db()->run('SELECT COUNT(*) FROM submissions WHERE read_at IS NULL')->fetchColumn()],
