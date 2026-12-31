@@ -40,6 +40,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
   stand (`$v->forms->fields('contact')`); `$v->forms` on its own, in a variable or passed to a partial, is refused, and
   so are `try` and `catch`. The objects a template may keep (`$v->page`, a page from `$v->site->page()`) hold only
   their own texts and lists. Templates in the usual form are not affected.
+- **A `config.php` written by an assistant returns plain values.** Variables in it are refused, and Lou loads the
+  file on its own, where none of Lou's variables can be seen.
 
 ### Upgrading
 

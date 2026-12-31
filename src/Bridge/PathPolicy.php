@@ -114,6 +114,23 @@ final class PathPolicy
     }
 
     /**
+     * config.php returns the settings as plain values: a variable in it could only be one of Lou's own, from where
+     * the file is loaded.
+     * @return list<string>
+     */
+    private static function configVariables(string $content): array
+    {
+        try {
+            $tokens = \PhpToken::tokenize($content, TOKEN_PARSE);
+        } catch (\ParseError) {
+            return []; // TemplateGuard reports the syntax error
+        }
+        $found = array_values(array_unique(array_map(static fn (\PhpToken $t): string => $t->text,
+            array_filter($tokens, static fn (\PhpToken $t): bool => $t->is(T_VARIABLE)))));
+        return $found === [] ? [] : ['config.php: variables (' . implode(', ', $found) . ') are not allowed, it returns the settings as plain values'];
+    }
+
+    /**
      * The string keys of the array config.php returns, at its top level only, so a form field or a nested option with
      * the same name as a setting (forms.contact.protection) is not mistaken for one.
      * @return list<string>
@@ -169,6 +186,7 @@ final class PathPolicy
                 $path === 'config.php' && !preg_match('/^\s*<\?php\s.*return\s*\[/s', $content) ? ['config.php must return an array'] : [],
                 // where the build writes, and how, belong to the server (installer, var/settings.json), not to a draft
                 $path === 'config.php' ? self::serverKeys($content) : [],
+                $path === 'config.php' ? self::configVariables($content) : [],
             ),
             'json' => $path === CustomCode::FILE ? CustomCode::check($content) : (json_decode($content) === null && trim($content) !== 'null' ? ["$path: invalid JSON (" . json_last_error_msg() . ')'] : []),
             'svg'  => Html::svgIsSafe($content) ? [] : ["$path: SVGs may not contain scripts, event handlers or entities"],

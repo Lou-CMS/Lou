@@ -45,7 +45,7 @@ final class App
         $this->stubsDir = dirname(__DIR__) . '/stubs';
 
         $file = $this->siteDir . '/config.php';
-        $site = is_file($file) ? require $file : [];
+        $site = is_file($file) ? self::load($file) : [];
         if (!is_array($site)) {
             throw new LouException("site/config.php must return an array");
         }
@@ -67,6 +67,12 @@ final class App
             throw new LouException("default_language '{$config['default_language']}' is not in languages");
         }
         $this->config = $config;
+    }
+
+    /** Runs site/config.php on its own: it sees none of the variables of the code that loads it, and no $this. */
+    private static function load(string $__file): mixed
+    {
+        return require $__file;
     }
 
     /**
