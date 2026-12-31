@@ -18,6 +18,7 @@ use Lou\Content\Visibility;
 use Lou\Plugin\Plugins;
 use Lou\Support\Arr;
 use Lou\Support\Html;
+use Lou\Template\Item;
 use Lou\Template\PageInfo;
 use Lou\Template\Scope;
 use Lou\Template\SiteInfo;
@@ -39,6 +40,8 @@ final class View
     private int $searchBoxes = 0;
     private string $content = '';
     private ?Seo $seo = null;
+    /** @var array<string, mixed>|null a list item's fields while one of its helpers runs ($item->text('lead')), see onItem() */
+    private ?array $source = null;
 
     /** What a template may read about the site: $v->site->page('contact')?->title, $v->site->globals(). */
     public readonly SiteInfo $site;
@@ -115,7 +118,7 @@ final class View
     /** Raw field value (no escaping). Use for logic, not for output. */
     public function field(string $path, mixed $default = null): mixed
     {
-        return Arr::get($this->thePage->fields, $path, $default);
+        return Arr::get($this->source ?? $this->thePage->fields, $path, $default);
     }
 
     public function has(string $path): bool
@@ -153,7 +156,7 @@ final class View
                 return $m[0];
             }
             $lang = $this->thePage->lang;
-            $edit = $this->mode === self::MODE_EDIT ? ' data-lou-page="' . Html::escape($p[1] . ($p[2] ?? '')) . '"' : '';
+            $edit = $this->marks() ? ' data-lou-page="' . Html::escape($p[1] . ($p[2] ?? '')) . '"' : '';
             if ($this->theSite->pageMeta($p[1], $lang) === null) {
                 $this->theSite->warn("Page '{$this->thePage->id}' ($lang): the text in '$path' links to page '{$p[1]}', which doesn't exist in this language, so the link was left out");
                 return $edit !== '' ? ' href="#"' . $edit : '';
@@ -180,7 +183,7 @@ final class View
             throw new LouException("Unknown editable type '$type'");
         }
         $ratio = $this->ratio($ratio);
-        if ($this->mode !== self::MODE_EDIT) {
+        if (!$this->marks()) {
             return '';
         }
         return ' data-lou-field="' . Html::escape($path) . '"' . ($type !== 'text' ? ' data-lou-type="' . $type . '"' : '')
@@ -209,7 +212,7 @@ final class View
         if (!preg_match('/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*\.\d+$/', $path)) {
             throw new LouException("\$v->item('$path'): expected the path of a list item, e.g. \"features.\$i\"");
         }
-        if ($this->mode !== self::MODE_EDIT) {
+        if (!$this->marks()) {
             return '';
         }
         return ' data-lou-item="' . Html::escape($path) . '"';
@@ -233,9 +236,9 @@ final class View
     }
 
     /**
-     * <img> from an image value that isn't a field of this page, such as an entry's picture in a list:
-     * $v->img($e['fields']['cover'], sizes: '(min-width: 48rem) 33vw, 50vw'). The same markup as image(), with the
-     * srcset of smaller copies, but not editable on this page. Prints nothing for an empty or malformed value.
+     * <img> from an image value that isn't a field of this page: $v->img($value, sizes: '(min-width: 48rem) 33vw, 50vw').
+     * The same markup as image(), with the srcset of smaller copies, but not editable on this page. Prints nothing
+     * for an empty or malformed value. A list item's picture is shorter as $e->image('cover', sizes: '…').
      */
     public function img(mixed $img, string $class = '', bool $lazy = true, string $sizes = ''): string
     {
@@ -248,7 +251,7 @@ final class View
     /** In the editor: the image's address as content holds it, so the image dialog can crop the current picture. */
     private function editSrc(array $img): string
     {
-        return $this->mode === self::MODE_EDIT ? ' data-lou-src="' . Html::escape((string) $img['src']) . '"' : '';
+        return $this->marks() ? ' data-lou-src="' . Html::escape((string) $img['src']) . '"' : '';
     }
 
     /** Sanitised markup of an HTML field (type "html"): the wider allow-list, still without scripts, styles or frames. */
@@ -391,6 +394,37 @@ final class View
             $out .= ' ' . $k . '="' . Html::escape($val) . '"';
         }
         return $out;
+    }
+
+    /** Whether to add the editor's marks: in the editor, and only on this page's own fields (not a list item's). */
+    private function marks(): bool
+    {
+        return $this->mode === self::MODE_EDIT && $this->source === null;
+    }
+
+    /** The field helpers a list item has too: $item->text('lead') is this View's text(), run on the item's fields. */
+    private const ITEM_HELPERS = ['field', 'has', 'text', 'html', 'markup', 'image', 'video', 'file', 'fileSize', 'fileType', 'embed', 'date'];
+
+    /**
+     * Runs one of the field helpers on a list item's fields instead of this page's (Template\Item, through
+     * Template\Internals). Links, pictures, dates and embeds come out as they do for the page; nothing is marked as
+     * editable, because the item belongs to another page.
+     *
+     * @param array<string, mixed> $fields
+     * @param list<mixed> $args
+     */
+    private function onItem(array $fields, string $helper, array $args): mixed
+    {
+        if (!in_array($helper, self::ITEM_HELPERS, true)) {
+            throw new LouException("List items have no helper '$helper'");
+        }
+        $before = $this->source;
+        $this->source = $fields;
+        try {
+            return $this->$helper(...$args);
+        } finally {
+            $this->source = $before;
+        }
     }
 
     // ------------------------------------------------------------ plugins
@@ -702,11 +736,11 @@ final class View
     }
 
     /**
-     * Menu items for the current language, with escaped label/url and an active flag.
+     * Menu items for the current language: $item->title() (the menu label), ->url(), ->active(), ->children().
      * Pages that don't exist in this language, and unlisted or hidden ones, are skipped (they keep their place in
-     * menu.json, so showing them again puts them back).
+     * menu.json, so showing them again puts them back). The array form: label, url (escaped), active, children.
      *
-     * @return list<array{label: string, url: string, active: bool, children: list<array>}>
+     * @return list<Item>
      */
     public function menu(): array
     {
@@ -717,12 +751,13 @@ final class View
                 if ($page === null || !$page->isListed()) {
                     continue;
                 }
-                $out[] = [
-                    'label'    => Html::escape($page->menuLabel),
-                    'url'      => Html::escape($this->theSite->url($page->id, $page->lang)),
+                $out[] = new Item($this, [
+                    'id'       => $page->id,
+                    'label'    => $page->menuLabel,
+                    'url'      => $this->theSite->url($page->id, $page->lang),
                     'active'   => $page->id === $this->thePage->id,
                     'children' => $build($item['children']),
-                ];
+                ]);
             }
             return $out;
         };
@@ -732,10 +767,12 @@ final class View
     /**
      * Child pages of $parentId (default: this page) in the current language, for listings such as job ads.
      * Unlisted and hidden pages are left out.
-     * Sorted by the page's "order" (lower first, default 0), then title. Label, url and description are
-     * escaped; "fields" is the raw field data (escape it with $v->e() when printing).
+     * Sorted by the page's "order" (lower first, default 0), then title. Each is an item: $child->title(),
+     * ->label() (the menu label), ->url(), ->description(), and its fields with the helpers $v has
+     * ($child->text('summary'), ->image('photo')). The array form: id, title, label, url, description (escaped) and
+     * fields (as stored).
      *
-     * @return list<array{id: string, title: string, label: string, url: string, description: string, fields: array<string, mixed>}>
+     * @return list<Item>
      */
     public function children(?string $parentId = null): array
     {
@@ -744,14 +781,14 @@ final class View
         $pages = array_values(array_filter($this->theSite->allPages(),
             fn (Page $p) => $p->lang === $lang && $p->parent === $parentId && $p->kind === Page::KIND_PAGE && $p->isListed()));
         usort($pages, fn (Page $a, Page $b) => [(int) ($a->data['order'] ?? 0), $a->title] <=> [(int) ($b->data['order'] ?? 0), $b->title]);
-        return array_map(fn (Page $p) => [
+        return array_map(fn (Page $p) => new Item($this, [
             'id'          => $p->id,
-            'title'       => Html::escape($p->title),
-            'label'       => Html::escape($p->menuLabel),
-            'url'         => Html::escape($this->theSite->url($p->id, $lang)),
-            'description' => Html::escape($p->description),
+            'title'       => $p->title,
+            'label'       => $p->menuLabel,
+            'url'         => $this->theSite->url($p->id, $lang),
+            'description' => $p->description,
             'fields'      => $p->fields,
-        ], $pages);
+        ]), $pages);
     }
 
     // ------------------------------------------------------------ collections (SPEC 4.1)
@@ -760,12 +797,15 @@ final class View
      * Entries of a collection, for lists and archives. Without a collection, on an archive page (one with "list") or a
      * term page: the entries of the current page of that list, so pagination() fits. Filters run at build time:
      * term "taxonomy:term", where (field => value, or a list of values), sort ("-date", "title", "order", a field).
-     * Title, url and description are escaped; url is '' for collections without pages. fields is raw (escape it
-     * with $v->e()), terms is taxonomy => list of {id, name, url} (escaped). Only live entries; $unlisted adds the
-     * unlisted ones (reachable by their address, kept out of lists unless a template asks). Hidden ones never come.
+     * Each is an item (Template\Item): $e->title(), ->url() ('' for collections without pages), ->description(),
+     * ->terms('tags'), and its fields with the helpers $v has: $e->text('lead'), ->html('body'), ->image('cover'),
+     * ->date('date', 'day'), ->field('x') for the stored value. The array form: id, collection, title, url,
+     * description (escaped), fields (as stored), terms (taxonomy => list of terms).
+     * Only live entries; $unlisted adds the unlisted ones (reachable by their address, kept out of lists unless a
+     * template asks). Hidden ones never come.
      *
      * @param array<string, mixed> $where
-     * @return list<array{id: string, collection: string, title: string, url: string, description: string, fields: array<string, mixed>, terms: array<string, list<array>>}>
+     * @return list<Item>
      */
     public function entries(string $collection = '', int $limit = 0, string $term = '', string $sort = '', array $where = [], int $offset = 0, bool $unlisted = false): array
     {
@@ -778,7 +818,7 @@ final class View
             $list = $this->theSite->collections()->query($collection, $this->thePage->lang, $term, $where, $sort, $unlisted);
         }
         $list = array_slice($list, max(0, $offset), $limit > 0 ? $limit : null);
-        return array_map(fn (Entry $e) => $this->entryArray($e), $list);
+        return array_map(fn (Entry $e) => $this->entryItem($e), $list);
     }
 
     /**
@@ -801,10 +841,11 @@ final class View
     }
 
     /**
-     * Terms of the current entry in a taxonomy, as {id, name, url, description, count, parent, fields} (name, url and
-     * description escaped; url is '' without a term page). With $all, every term of the taxonomy in this language
-     * (for a category list), with count = entries that have it.
-     * @return list<array{id: string, name: string, url: string, description: string, count: int, parent: ?string, fields: array<string, mixed>}>
+     * Terms of the current entry in a taxonomy, as items: $t->title() (its name), ->url() ('' without a term page),
+     * ->description(), ->count(), ->parent(), and its fields ($t->text('x')). With $all, every term of the taxonomy
+     * in this language (for a category list), with count() = entries that have it. The array form: id, name, url,
+     * description (escaped), count, parent, fields (as stored).
+     * @return list<Item>
      */
     public function terms(string $taxonomy, bool $all = false): array
     {
@@ -817,30 +858,30 @@ final class View
         $out = [];
         foreach ($ids as $id) {
             if (isset($terms[$id])) {
-                $out[] = $this->termArray($terms[$id]);
+                $out[] = new Item($this, $this->termArray($terms[$id]));
             }
         }
         return $out;
     }
 
-    /** The term of a term page ({id, taxonomy, name, description, url, fields}), null elsewhere. */
-    public function term(): ?array
+    /** The term of a term page, as an item ($t->title(), ->description(), ->taxonomy(), its fields); null elsewhere. */
+    public function term(): ?Item
     {
         if ($this->thePage->kind !== Page::KIND_TERM) {
             return null;
         }
         [$tax, $id] = explode(':', $this->thePage->baseId(), 2);
         $t = $this->theSite->collections()->term($tax, $id, $this->thePage->lang);
-        return $t === null ? null : ['taxonomy' => $tax] + $this->termArray($t);
+        return $t === null ? null : new Item($this, ['taxonomy' => $tax] + $this->termArray($t));
     }
 
     /** The entry an entry field links to (e.g. 'author'), in this language; null when empty or not translated. */
-    public function entry(string $path): ?array
+    public function entry(string $path): ?Item
     {
         return $this->related($path)[0] ?? null;
     }
 
-    /** The entries an entry field (with "multiple": true) links to, in the field's order. @return list<array> */
+    /** The entries an entry field (with "multiple": true) links to, in the field's order. @return list<Item> */
     public function related(string $path): array
     {
         $def = $this->fieldDef($path);
@@ -851,20 +892,20 @@ final class View
         foreach ((array) $this->field($path, []) as $id) {
             $e = $this->theSite->collections()->entry($def['collection'], (string) $id, $this->thePage->lang);
             if ($e !== null && $this->theSite->collections()->visibility($e) !== Visibility::HIDDEN) {
-                $out[] = $this->entryArray($e);
+                $out[] = $this->entryItem($e);
             }
         }
         return $out;
     }
 
     /** The previous entry of the current entry's collection, in the collection's order (null for the first). */
-    public function prev(): ?array
+    public function prev(): ?Item
     {
         return $this->neighbour(-1);
     }
 
     /** The next entry of the current entry's collection, in the collection's order (null for the last). */
-    public function next(): ?array
+    public function next(): ?Item
     {
         return $this->neighbour(1);
     }
@@ -890,7 +931,7 @@ final class View
         return $this->dateOf($this->field($path), $format);
     }
 
-    /** Like date(), for a date that isn't a field of this page, such as an entry's in a list: $v->dateOf($e['fields']['date'], 'day'). */
+    /** Like date(), for a date that isn't a field of this page: $v->dateOf($value, 'day'). A list item's date is $e->date('date', 'day'). */
     public function dateOf(mixed $v, string $format = 'long'): string
     {
         if (!is_string($v) || !preg_match('/^(\d{4})-(\d\d)-(\d\d)/', $v, $m) || !Fields::validDate($m[0])) {
@@ -907,7 +948,7 @@ final class View
             '{month}' => $months[(int) $m[2] - 1] ?? $m[2]]));
     }
 
-    private function neighbour(int $step): ?array
+    private function neighbour(int $step): ?Item
     {
         if ($this->thePage->kind !== Page::KIND_ENTRY) {
             return null;
@@ -916,7 +957,7 @@ final class View
         $list = $this->theSite->collections()->query($col, $this->thePage->lang); // the listed ones, in the collection's order
         foreach ($list as $i => $e) {
             if ($e->id === $id) {
-                return isset($list[$i + $step]) ? $this->entryArray($list[$i + $step]) : null;
+                return isset($list[$i + $step]) ? $this->entryItem($list[$i + $step]) : null;
             }
         }
         return null;
@@ -932,26 +973,26 @@ final class View
         return $col?->fields->defs[explode('.', $path)[0]] ?? null;
     }
 
-    private function entryArray(Entry $e): array
+    private function entryItem(Entry $e): Item
     {
         $page = $this->theSite->entryPage($e);
         $terms = [];
         foreach ($e->terms as $tax => $ids) {
             foreach ($ids as $id) {
                 if (($t = $this->theSite->collections()->term($tax, $id, $e->lang)) !== null) {
-                    $terms[$tax][] = $this->termArray($t, false);
+                    $terms[$tax][] = new Item($this, $this->termArray($t, false));
                 }
             }
         }
-        return [
+        return new Item($this, [
             'id'          => $e->id,
             'collection'  => $e->collection,
-            'title'       => Html::escape($e->title),
-            'url'         => $page !== null ? Html::escape($this->theSite->url($page->id, $e->lang)) : '',
-            'description' => Html::escape($e->description),
+            'title'       => $e->title,
+            'url'         => $page !== null ? $this->theSite->url($page->id, $e->lang) : '',
+            'description' => $e->description,
             'fields'      => $e->fields,
             'terms'       => $terms,
-        ];
+        ]);
     }
 
     private function termArray(Term $t, bool $count = true): array
@@ -959,9 +1000,9 @@ final class View
         $page = $this->theSite->termPage($t);
         return [
             'id'          => $t->id,
-            'name'        => Html::escape($t->name),
-            'url'         => $page !== null ? Html::escape($this->theSite->url($page->id, $t->lang)) : '',
-            'description' => Html::escape($t->description),
+            'name'        => $t->name,
+            'url'         => $page !== null ? $this->theSite->url($page->id, $t->lang) : '',
+            'description' => $t->description,
             'count'       => $count ? count($this->theSite->collections()->withTerm($t->taxonomy, $t->id, $t->lang)) : 0,
             'parent'      => $t->parent,
             'fields'      => $t->fields,

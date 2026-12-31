@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lou\Bridge;
 
+use Lou\Template\Item;
 use Lou\Template\PageInfo;
 use Lou\Template\SiteInfo;
 
@@ -15,6 +16,9 @@ use Lou\Template\SiteInfo;
  *     Lou\View meant for templates, what Template\PageInfo ($v->page, $v->site->page()) and Template\SiteInfo
  *     ($v->site) have, and an enabled plugin's helpers ($v->forms->fields()). Lou's own machinery (the build,
  *     config, server paths) can't be reached from $v, and what isn't listed is refused all the same
+ *   - on any other variable only the helpers of a list item, as calls: foreach ($v->entries() as $post) and then
+ *     $post->title(), $post->text('lead') (the public methods of Template\Item). A variable can hold nothing
+ *     else that has methods
  *   - $v itself is only ever used as $v->…: it can't be assigned, looped into, passed on or printed. The same
  *     goes for a plugin's helpers ($v->forms->fields() is a call; $v->forms alone is refused), and there is no
  *     try/catch: a template never holds an object from inside Lou. What it may hold ($v->page, a page from
@@ -57,6 +61,9 @@ final class TemplateGuard
         'absoluteurl', 'feed', 'option', 'asset', 'menu', 'children', 'entries', 'pagination', 'terms', 'term', 'entry',
         'related', 'prev', 'next', 'date', 'dateof', 'alternates', 'seolinks', 'mode', 'page', 'site',
     ];
+
+    /** The helpers of Lou\View that return one list item (Template\Item) or null: $v->next()?->title(). */
+    private const ONE_ITEM = ['entry', 'prev', 'next', 'term'];
 
     private const SUPERGLOBALS = ['$_GET', '$_POST', '$_SERVER', '$_COOKIE', '$_FILES', '$_ENV', '$_REQUEST', '$_SESSION', '$GLOBALS'];
 
@@ -115,15 +122,21 @@ final class TemplateGuard
             } elseif ($t->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR])) {
                 // property/method access must hang off a chain rooted at $v, and name a member meant for templates
                 $chain = self::chain($significant, $i);
-                if ($chain === null) {
-                    $bad('-> on anything other than $v');
+                $after = $significant[$i + 2] ?? null;
+                // $post->title(): a helper of a list item, on a variable that holds one (foreach ($v->entries() as $post))
+                $onItem = $chain === null && $prev !== null && $prev->is(T_VARIABLE) && !in_array($prev->text, ['$v', '$this'], true);
+                if ($onItem && $next !== null && $next->is(T_STRING)) {
+                    if (!in_array(strtolower($next->text), self::itemHelpers(), true) || $after?->text !== '(') {
+                        $bad("->{$next->text} on {$prev->text} (a list item has helpers such as {$prev->text}->title(), ->url(), ->text('field'); nothing else has ->)");
+                    }
+                } elseif ($chain === null) {
+                    $bad('-> on anything other than $v or a list item');
                 }
                 if ($next !== null && !$next->is(T_STRING)) {
                     $bad('dynamic property or method names');
                 } elseif ($next !== null && strtolower($next->text) === 'app') {
                     $bad('->app (Lou\'s configuration and server paths)');
                 } elseif ($next !== null && $chain !== null) {
-                    $after = $significant[$i + 2] ?? null;
                     $why = self::member($chain, $next->text, $after !== null && $after->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]), $after?->text === '(');
                     if ($why !== null) {
                         $bad($why);
@@ -222,6 +235,9 @@ final class TemplateGuard
             // $v->site and $v->page are small read-only objects made for templates: all they have is allowed
             $chain === ['site'] => in_array($n, self::members(SiteInfo::class), true) ? null : $internal,
             $chain === ['page'], $chain === ['site', 'page'] => in_array($n, self::members(PageInfo::class), true) ? null : $internal,
+            // $v->next()?->title(): the helpers that return one list item (or null)
+            count($chain) === 1 && in_array($chain[0], self::ONE_ITEM, true)
+                => $call && in_array($n, self::itemHelpers(), true) ? null : "->$name after \$v->" . $chain[0] . '() (a list item has helpers such as ->title(), ->url(), ->text(\'field\'))',
             // $v->forms->fields(): one call into a plugin's helpers, which are written for templates
             count($chain) === 1 && !in_array($chain[0], self::VIEW, true) && !self::viewHas($chain[0])
                 => $call ? null : "->$name after \$v->" . $chain[0] . " without calling it (a plugin's helpers are methods: \$v->" . $chain[0] . "->$name())",
@@ -248,6 +264,15 @@ final class TemplateGuard
             $cache[$class] = array_values(array_unique($names));
         }
         return $cache[$class];
+    }
+
+    /**
+     * What a template may call on a list item (Template\Item): its public methods, without the array form's own.
+     * @return list<string>
+     */
+    public static function itemHelpers(): array
+    {
+        return array_values(array_filter(self::members(Item::class), static fn (string $n): bool => !str_starts_with($n, 'offset')));
     }
 
     private static function viewHas(string $name): bool

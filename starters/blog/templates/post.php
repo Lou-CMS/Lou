@@ -6,5 +6,5 @@
 </article>
 <?php $older = $v->next() ?>
 <?php if ($older !== null): ?>
-<p class="before"><?= $v->t('post.before') ?> <a href="<?= $older['url'] ?>"><?= $older['title'] ?></a></p>
+<p class="before"><?= $v->t('post.before') ?> <a href="<?= $older->url() ?>"><?= $older->title() ?></a></p>
 <?php endif ?>

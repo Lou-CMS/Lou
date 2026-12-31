@@ -5,6 +5,15 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## 0.17.0
 
+### New
+
+- **List items have the helpers `$v` has.** What `$v->entries()`, `related()`, `terms()`, `children()` and `menu()` list,
+  and what `entry()`, `prev()`, `next()` and `term()` return, are now items with helpers of their own:
+  `$post->title()`, `->url()`, `->description()`, `->text('lead')`, `->html('body')`, `->image('cover', sizes: '33vw')`,
+  `->date('date', 'day')`, `->terms('topic')`, and for menu items `->active()` and `->children()`. One rule, the same
+  as on `$v`: what a helper returns is ready to print, and `->field('x')` alone hands out the stored value. No more
+  remembering that `title` was escaped and `fields` was not. The example site and the blog starter use them.
+
 ### Changed
 
 - **Templates only have `$v`.** A template file now runs outside Lou's View, so it has no `$this` and can use only what
@@ -25,6 +34,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### Upgrading
 
+- Templates that read list items as arrays (`$post['title']`, `$post['fields']['lead']`, `$item['label']`) keep working
+  and print the same. An item is an object now, so PHP's array functions (`array_merge()`, `array_column()`,
+  `is_array()`) no longer take a single item; the lists themselves are still arrays.
 - Templates that used `$v->site->page(…)`, `$v->site->globals(…)` and `$v->page->…` keep working unchanged. A template
   that reached further (`$v->site->app`, `$v->site->path()`, a private member of the View) stops the build with a
   message that names it: use a helper (`$v->url()`, `$v->global()`, `$v->option()`) instead.

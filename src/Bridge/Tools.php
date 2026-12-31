@@ -899,16 +899,29 @@ final class Tools
         $v->url('page-id'), $v->asset('path'), $v->t('key', ['name' => 'value']), $v->global('company')
         $v->editableGlobal('footer') (marks the element that shows a site text, so editors can click it), $v->globalImage('logo', class: 'x')
         (<img> of a shared image, editable in the editor), $v->hasGlobal('logo'). Mark header and footer texts and images this way.
-        $v->menu() (items: label, url, active, children), $v->children() (child pages: id, title, url, description, raw fields; sorted by "order"), $v->alternates() (language switcher), $v->scripts()
+        $v->menu() (list items: ->title(), ->url(), ->active(), ->children()), $v->children() (child pages as list items, sorted by "order"), $v->alternates() (language switcher), $v->scripts()
         $v->head() (in the layout's <head>: <title>, meta description, canonical, hreflang, robots, Open Graph, JSON-LD)
         $v->search() (site search box, e.g. in the header; static index, no server code), $v->searchResults() (all results, in a
         page whose "template" is "search"). Texts: search.* strings. data-search="off" on an element keeps its text out of the index.
         Collections: $v->entries('news', limit: 3, term: 'topic:company', sort: '-date', where: ['featured' => true]) (anywhere;
-        without arguments on a list or term page: the entries of the current page), each {id, collection, title, url, description,
-        fields (raw), terms: {topic: [{id, name, url}]}}; $v->pagination() ({current, total, prev, next, pages: [{n, url, current}]});
+        without arguments on a list or term page: the entries of the current page), each a list item;
+        $v->pagination() ({current, total, prev, next, pages: [{n, url, current}]});
         $v->terms('topic') (the entry's terms; true as 2nd argument: all terms with count), $v->term() (on a term page),
         $v->entry('author') / $v->related('authors') (linked entries), $v->prev(), $v->next(), $v->date('date', 'long'|'short'|'day'|'iso'),
-        $v->dateOf($e['fields']['date'], 'day') (a date from a list), $v->feed('news') (the feed's address for a visible link).
+        $v->feed('news') (the feed's address for a visible link).
+        List items (what entries(), related(), terms(), children() and menu() list, and what entry(), prev(), next() and term() return or null)
+        have the helpers $v has, and what a helper returns is ready to print:
+          <?php foreach ($v->entries('news', limit: 3) as $post): ?>
+            <a href="<?= $post->url() ?>"><?= $post->title() ?></a> <?= $post->date('date', 'day') ?>
+            <?= $post->image('cover', sizes: '33vw') ?> <p><?= $post->text('lead') ?></p>
+            <?php foreach ($post->terms('topic') as $t): ?><a href="<?= $t->url() ?>"><?= $t->title() ?></a><?php endforeach ?>
+          <?php endforeach ?>
+        Every item: ->id(), ->title() (a term's name, a menu item's label), ->label() (a page's menu label), ->url() ('' without a page), ->description().
+        Its fields: ->text('x'), ->html('x'), ->markup('x'), ->image('x', class: '', sizes: ''), ->date('x', 'day'), ->video(), ->file(), ->fileSize(),
+        ->fileType(), ->embed(), ->has('x'). ->field('x') alone is the stored value (for logic; print it through $v->e()). Also ->terms('topic')
+        and ->collection() (entries), ->count(), ->parent(), ->taxonomy() (terms), ->active(), ->children() (menu items; they have no fields).
+        Call them on the loop variable or right after the helper ($v->next()?->title()). Never escape a helper's result again.
+        The older array form still works and reads the same values ($post['title'] and ['url'] escaped, $post['fields'] as stored); prefer the helpers.
         In an entry's template the usual $v->text('lead'), $v->html('body'), $v->editable('lead') work on its fields.
         $v->lang(), $v->title() (page title, e.g. for an <h1>), $v->metaTitle(), $v->description(), $v->e($string)
         Another page: $v->site->page('contact')?->title (also ->menuLabel, ->description, ->id, ->slug, ->fields; null if it
