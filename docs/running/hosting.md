@@ -5,7 +5,7 @@ This page is about Lou on a server. [Lou Desktop](https://lou.fodi.be/desktop/) 
 ## What Lou needs
 
 - **PHP 8.3 or newer** (8.3 to 8.6 are tested), with a few common extensions.
-- **Apache or LiteSpeed.** That is what most shared hosting uses. nginx and Caddy work too, with some setup.
+- **Apache or LiteSpeed.** That is what most shared hosting uses. nginx and Caddy should work too, with some setup, but [that is untested](#nginx-and-caddy).
 - **A folder outside the public one.** Lou’s own files must not be reachable from the web.
 
 That’s all. There is no database server to set up and no program that has to keep running. The cheapest plan with PHP is usually enough.
@@ -36,7 +36,9 @@ If your host always uses `public_html`, Lou can build into that. See [Install Lo
 
 ## nginx and Caddy
 
-On Apache and LiteSpeed, Lou writes its rules into `.htaccess` files. nginx and Caddy don’t read those. The pages work, but these parts need rules in the server’s own configuration:
+> **Not tested yet.** Lou is developed and used on Apache and LiteSpeed. Do you run it on nginx or Caddy? Reports are welcome, also when everything works: [open an issue on GitHub](https://github.com/Lou-CMS/Lou/issues).
+
+On Apache and LiteSpeed, Lou writes its rules into `.htaccess` files. nginx and Caddy don’t read those. The pages should work, but these parts need rules in the server’s own configuration:
 
 - redirects, the “not found” page and the security headers,
 - the admin’s secret address and the address forms send to,

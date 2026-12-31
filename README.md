@@ -37,7 +37,8 @@ Download `lou-<version>.zip` from the [releases](https://github.com/Lou-CMS/Lou/
 > until you add the equivalent rules to the server's own configuration. Maintenance mode shows its
 > nginx and Caddy lines (with a copy button) under **Maintenance mode → Technical details**; the others
 > are described in [docs/SPEC.md](docs/SPEC.md). Without them, a site on nginx or Caddy still serves its
-> pages, but stays up when maintenance mode is on.
+> pages, but stays up when maintenance mode is on. Lou hasn't been
+> tested on nginx or Caddy yet: [reports](https://github.com/Lou-CMS/Lou/issues) are welcome.
 
 Git-based deploys (`php lou deploy`, cPanel's `.cpanel.yml`) remain available: see [docs/deploy-cpanel.md](docs/deploy-cpanel.md).
 
