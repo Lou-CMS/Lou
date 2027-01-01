@@ -42,11 +42,17 @@ trait ProblemRoutes
             'newCount'  => count(array_filter($all, static fn (array $g): bool => empty($g['seen']))),
             'reporting' => $reporting + ['reported_at' => $this->problemLog()->summary()['reported_at'], 'saved' => isset($this->req->query['saved'])],
             'repo'      => $this->updater()->repo(),
-            'mailReady' => ($this->app->config['mail']['transport'] ?? 'smtp') === 'log' || trim((string) ($this->app->config['mail']['from'] ?? '')) !== '',
+            'mailReady' => $this->mailReady(),
             // Lou Desktop brings its own PHP, so there is nothing to change there
             'blocked'    => $this->app->isDesktop() ? [] : (new Requirements($this->app->root))->blockedFunctions(),
             'deprecated' => \Lou\Plugin\Deprecations::find($this->app),
         ]);
+    }
+
+    /** Whether Settings → Email is filled in, so Lou can send emails at all. */
+    private function mailReady(): bool
+    {
+        return ($this->app->config['mail']['transport'] ?? 'smtp') === 'log' || trim((string) ($this->app->config['mail']['from'] ?? '')) !== '';
     }
 
     /** "Mark all as seen": the badge goes away until something new (or something seen before) happens. */

@@ -7,6 +7,10 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### New
 
+- Update emails: enter an address under Dashboard → Updates, and Lou emails it once about each new version, with what's
+  new. The subject says when a release fixes security problems. With an address set, the daily check also runs after form
+  messages and assistants' requests, not only while an admin has the admin open. For quiet sites there is
+  `php lou update --notify` for cron.
 - Scheduled backups 1.0.0, a new plugin: backs the site up every day, week or month and keeps the newest ones. It can
   send copies to SFTP, FTPS, S3 and similar storage, WebDAV, Dropbox and Google Drive, tries again when a copy fails, and
   says on the Dashboard when backups don't arrive. Install it under Settings → Plugins; it is not in Lou's own zip.

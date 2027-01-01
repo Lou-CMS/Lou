@@ -175,7 +175,7 @@ final class Updater
 
     /**
      * Asks GitHub for the latest release and remembers the answer in var/update-check.json.
-     * @return array{current: string, version: string, newer: bool, url: string, page: string, published: string, checked: string}
+     * @return array{current: string, version: string, newer: bool, url: string, page: string, published: string, notes: string, checked: string}
      */
     public function check(): array
     {
@@ -226,6 +226,7 @@ final class Updater
             'url'       => $url,
             'page'      => is_string($data['html_url'] ?? null) ? $data['html_url'] : "https://github.com/$repo/releases",
             'published' => is_string($data['published_at'] ?? null) ? $data['published_at'] : '',
+            'notes'     => UpdateNotice::notes($data['body'] ?? null),
             'checked'   => gmdate('c'),
         ];
         Fs::writeJson($this->checkFile(), $result);

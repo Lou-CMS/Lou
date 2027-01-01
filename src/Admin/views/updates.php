@@ -1,4 +1,7 @@
-<?php /** @var callable $e */ ?>
+<?php
+/** @var callable $e */
+use Lou\Admin\FoldCard;
+?>
 <div class="page-head"><h1><?= $t('Updates') ?></h1></div>
 <p class="lead"><?= $t('Updating changes Lou itself only. Your content, images, design, form submissions, settings and passwords stay as they are, and the site keeps running.') ?> <a href="<?= $self ?>?r=theme"><?= $t('The site\'s look is changed under Theme.') ?></a></p>
 
@@ -62,6 +65,29 @@
   <?php endif ?>
 
 </section>
+
+<?php if (!$blocked && $channel !== 'main'): // Git installs and main builds get no update emails (Lou\Setup\UpdateNotice) ?>
+<div class="fold-cards">
+<?= FoldCard::open('update-emails', $t('Update emails'), $emails['address'] !== ''
+    ? $t('New versions of Lou are emailed to {email}.', ['email' => $emails['address']])
+    : $t('Off. A new version only shows as a badge in the admin.'),
+    $emails['address'] !== '' ? [$t('On'), 'ok'] : [$t('Off'), 'muted'], $emails['saved']) ?>
+  <?php if ($emails['saved']): ?><div class="alert alert-ok"><?= $t('Update email settings saved.') ?></div><?php endif ?>
+  <p><?= $t('Get an email when a new version of Lou is out, with what’s new in it. One email per version.') ?></p>
+  <?php if (!$mailReady): ?><div class="alert alert-error"><?= $t('Emails can’t be sent yet. Set them up on Settings → Email first.') ?> <a href="<?= $self ?>?r=email"><?= $t('Email') ?></a></div><?php endif ?>
+  <form method="post" action="<?= $self ?>?r=update-email" class="stack">
+    <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+    <label><?= $t('Email new versions to') ?> <input type="email" name="email" value="<?= $e($emails['address']) ?>" maxlength="200" placeholder="developer@example.com" autocomplete="off"></label>
+    <p class="muted"><?= $t('Leave the address empty to turn emails off.') ?><?php if ($emails['sent']): ?> <?= $t('Last email: {!time}.', ['time' => $time($emails['sent'])]) ?><?php endif ?></p>
+    <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
+  </form>
+  <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
+    <p class="muted"><?= $t('With an address set, Lou looks for a new version once a day when someone uses the admin, sends a form or connects an assistant. If the site can go days without any of these, add this as a daily cron job, with the full path of the install folder:') ?></p>
+    <?= Lou\Admin\CopyField::text('update-notify-cli', 'php lou update --notify', $t('Copy {what}', ['what' => 'php lou update --notify']), $t('Copy')) ?>
+  </details>
+<?= FoldCard::close() ?>
+</div>
+<?php endif ?>
 
 <section class="widget settings-section" id="rebuild">
   <h2><?= $t('Rebuild the live site') ?></h2>
