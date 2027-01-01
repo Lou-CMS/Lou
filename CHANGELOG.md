@@ -14,6 +14,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   settings), and Lou refuses a site whose format is newer than it knows instead of guessing.
 - The documentation has two new parts: how to build a site, from an empty folder to a form and a second language, and
   reference lists of every template helper, field type, file and setting.
+- Go back after an update: Lou keeps the version it replaced, and Dashboard → Updates puts it back with one button. Your
+  content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
+  --back --root=.` does the same. It works for updates made from this version on.
 
 ## 0.18.0
 
