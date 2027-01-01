@@ -221,6 +221,109 @@ test('update: swaps in the code from a release zip, keeps site/, var/ and .env.p
     }
 });
 
+test('update: the replaced version is kept, and going back restores the code but leaves content, settings and plugins that fit', function () {
+    $target = temp_dir() . '/lou';
+    (new Deployer(dirname(__DIR__, 2)))->deploy($target);
+    $app = new App($target);
+    foreach (['forms', 'lightbox'] as $id) {
+        Lou\Plugin\Store::swapIn($app, "$target/starters/plugins/$id", $id, true);
+    }
+    $u = new Updater($app, new FakeReleaseHttp([]), false);
+    check($u->previous() === null, 'nothing to go back to on a fresh install');
+    try {
+        $u->goBack();
+        check(false, 'going back needs a kept version');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'no previous version');
+    }
+    Fs::write("$target/src/Mark.php", '<?php // only in the old version');
+    $code = fn (): array => array_map(fn (string $f) => sha1_file("$target/$f"), Fs::files("$target/src") ? array_map(fn ($f) => "src/$f", Fs::files("$target/src")) : []);
+    $before = $code();
+    $u->apply(release_zip('9.0.0'));
+    check(!is_file("$target/src/Mark.php") && $u->previous()['version'] === App::VERSION, 'updated, the old version is offered');
+    check(glob("$target/var/.previous-*") === [], 'nothing half-copied left');
+    $u->apply(release_zip('9.0.0'));
+    check($u->previous()['version'] === App::VERSION, 'installing the same version again keeps the one from before');
+
+    // since the update: new content, and plugin versions of which only one still runs on the old Lou
+    Fs::write("$target/site/content/marker", 'written after the update');
+    editJson("$target/plugins/forms/plugin.json", fn ($d) => ['version' => '99.0.0', 'lou' => '>=9.0'] + $d);
+    editJson("$target/plugins/lightbox/plugin.json", fn ($d) => ['version' => '99.0.0'] + $d);
+
+    Fs::write("$target/var/previous/src/Extra.php", '<?php // not from Lou');
+    try {
+        $u->goBack();
+        check(false, 'a changed copy must be refused');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'was changed');
+    }
+    unlink("$target/var/previous/src/Extra.php");
+    $mark = (string) file_get_contents("$target/var/previous/src/Mark.php");
+    Fs::write("$target/var/previous/src/Mark.php", '<?php // edited');
+    try {
+        $u->goBack();
+        check(false, 'an edited file must be refused');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'was changed');
+    }
+    contains((string) file_get_contents("$target/src/App.php"), "'9.0.0'", 'refused before anything changed');
+    Fs::write("$target/var/previous/src/Mark.php", $mark);
+
+    $r = $u->goBack();
+    check($r === ['from' => '9.0.0', 'to' => App::VERSION, 'plugins' => ['forms']], 'went back: ' . json_encode($r));
+    check($code() === $before, 'exactly the old code');
+    check(file_get_contents("$target/site/content/marker") === 'written after the update', 'content stays as it is now');
+    check(Fs::readJson("$target/plugins/forms/plugin.json")['version'] !== '99.0.0', 'a plugin that needs the newer Lou goes back');
+    check(Fs::readJson("$target/plugins/lightbox/plugin.json")['version'] === '99.0.0', 'one that runs on both stays');
+    check($u->previous() === null, 'once back, there is nothing further to go back to');
+
+    // an update Lou didn't make (FTP) replaces another version than the kept one
+    $u->apply(release_zip('9.0.0'));
+    Fs::write("$target/src/App.php", str_replace("'9.0.0'", "'9.0.1'", (string) file_get_contents("$target/src/App.php")));
+    check($u->previous() === null, 'the kept version is not offered after an update by hand');
+});
+
+test('update: when the new version does not start, the kept copy\'s own command goes back', function () {
+    $target = temp_dir() . '/lou';
+    (new Deployer(dirname(__DIR__, 2)))->deploy($target);
+    $run = function (string $cmd) use ($target): array {
+        exec('cd ' . escapeshellarg($target) . ' && ' . escapeshellarg(PHP_BINARY) . " $cmd 2>&1", $out, $code);
+        return [$code, implode("\n", $out)];
+    };
+    (new Updater(new App($target), new FakeReleaseHttp([]), false))->apply(release_zip('9.0.0'));
+    Fs::write("$target/src/Support/Fs.php", '<?php this is broken');
+    check($run('lou update --back')[0] !== 0, 'the new version does not start');
+    [$code, $out] = $run('var/previous/lou update --back --root=.');
+    check($code === 0, $out);
+    contains($out, 'Went back from Lou 9.0.0 to ' . App::VERSION);
+    check(Fs::readJson("$target/var/live.json")['lou'] === App::VERSION, 'and the site is built with it');
+    [$code, $out] = $run('lou update --back');
+    check($code !== 0 && str_contains($out, 'no previous version'), $out);
+});
+
+test('admin: Updates offers the version before the last update and goes back to it', function () {
+    [$admin, , $app] = admin_setup();
+    Fs::write($app->root . '/src/App.php', (string) file_get_contents(dirname(__DIR__, 2) . '/src/App.php'));
+    Fs::write($app->root . '/lou', 'x');
+    $admin->useUpdater(new Updater($app, new FakeReleaseHttp([]), false));
+    $html = ['headers' => ['accept' => 'text/html']];
+    $page = fn (): string => $admin->handle(admin_req('GET', 'updates', [], $html))->body;
+    check(!str_contains($page(), 'update-back'), 'nothing offered without a kept version');
+    $admin->handle(admin_req('POST', 'update-upload', [], $html, ['release' => ['tmp_name' => release_zip('9.0.0'), 'error' => UPLOAD_ERR_OK, 'name' => 'lou-9.0.0.zip']]));
+    contains($page(), 'Go back to Lou ' . App::VERSION);
+
+    [$editor] = admin_setup('editor');
+    check($editor->handle(admin_req('POST', 'update-back', [], $html))->status === 403, 'admins only');
+
+    $r = $admin->handle(admin_req('POST', 'update-back', [], $html));
+    check($r->status === 303, 'redirects: ' . strip_tags($r->body));
+    contains((string) file_get_contents($app->root . '/src/App.php'), "VERSION = '" . App::VERSION . "'");
+    contains($page(), 'Went back from 9.0.0 to ' . App::VERSION);
+    check(!str_contains($page(), 'update-back'), 'offered once');
+    $log = (new Lou\Db\Database($app->databaseFile()))->run("SELECT detail FROM audit_log WHERE action = 'update' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    check($log === '9.0.0 → ' . App::VERSION . ' (went back)', (string) $log);
+});
+
 test('update: before the repository moves, asks the former address and trusts its downloads; afterwards, either address', function () {
     $root = install();
     $zip = release_zip('9.1.0');

@@ -20,6 +20,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - **New sites start with `config.json`.** The example site and the Blog starter ship their settings as
   `site/config.json`, and the admin's help texts name that file. A theme zip downloaded under Theme holds a placeholder
   `config.json` instead of a `config.php`, so it uploads to sites that run this version or a newer one.
+- Go back after an update: Lou keeps the version it replaced, and Dashboard → Updates puts it back with one button. Your
+  content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
+  --back --root=.` does the same. It works for updates made from this version on.
 
 ### Upgrading
 

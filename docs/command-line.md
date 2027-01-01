@@ -20,6 +20,7 @@ Everything here can also be done in the admin, except where it says so. Run the 
 | `php lou restore FILE` | Restores one, live at once. The current state is backed up first |
 | `php lou backup cleanup --keep=10` | Lists old backups, and deletes them with `--yes` |
 | `php lou update` | Installs the latest release and rebuilds |
+| `php lou update --back` | Goes back to the version before the last update and rebuilds |
 
 ## People and access
 

@@ -526,6 +526,23 @@ try {
             if (($why = $updater->blocked()) !== null) {
                 throw new LouException($why);
             }
+            // build with the new code in a fresh process, not with the classes loaded here
+            $rebuild = static function (string $failed) use ($root, $opt): void {
+                if (isset($opt['no-build'])) {
+                    return;
+                }
+                $proc = proc_open([PHP_BINARY, "$root/lou", 'build', "--root=$root"], [], $pipes);
+                if ((is_resource($proc) ? proc_close($proc) : 1) !== 0) {
+                    throw new LouException($failed);
+                }
+            };
+            if (isset($opt['back'])) {   // also run as `php var/previous/lou update --back --root=.` when the new version doesn't start
+                class_exists(LouException::class);
+                $r = $updater->goBack();
+                echo "Went back from Lou {$r['from']} to {$r['to']}" . ($r['plugins'] ? ', plugins too: ' . implode(', ', $r['plugins']) : '') . "\n";
+                $rebuild('The code went back but the build failed (see above), the previous build is still live');
+                break;
+            }
             if (is_string($opt['zip'] ?? null)) {
                 $zip = $opt['zip'];
             } else {
@@ -546,14 +563,11 @@ try {
             }
             echo "Updated Lou {$r['from']} → {$r['to']}" . ($r['signed'] ? ' (signature checked)' : ' (not signed)') . "\n";
             if (!isset($opt['no-build'])) {
-                // migrate and build with the new code in a fresh process, not with the classes loaded here
+                // move the site's files with the new code, in a fresh process like the build; a site that can't be moved still builds as it is
                 $proc = proc_open([PHP_BINARY, "$root/lou", 'migrate', "--root=$root"], [], $pipes);
-                is_resource($proc) && proc_close($proc);   // a site that can't be moved still builds as it is
-                $proc = proc_open([PHP_BINARY, "$root/lou", 'build', "--root=$root"], [], $pipes);
-                if ((is_resource($proc) ? proc_close($proc) : 1) !== 0) {
-                    throw new LouException('The code was updated but the build failed (see above), the previous build is still live');
-                }
+                is_resource($proc) && proc_close($proc);
             }
+            $rebuild('The code was updated but the build failed (see above), the previous build is still live');
             break;
 
         case 'protection':
@@ -749,9 +763,12 @@ try {
                                               on the server since the last deploy. --pull (for cron): git pull
                                               first (the client repo with --site, plus its submodules) and do
                                               nothing when there is nothing new
-              update [--check|--notify] [--zip=FILE] [--force] [--no-build]
+              update [--check|--notify|--back] [--zip=FILE] [--force] [--no-build]
                                               Update Lou from the latest GitHub release (or a release zip), then
-                                              build. Content, var/ and .env.php are kept. --check: only report
+                                              build. Content, var/ and .env.php are kept. --check: only report.
+                                              --back: go back to the version before the last update, kept in
+                                              var/previous/ (when Lou doesn't start any more:
+                                              php var/previous/lou update --back --root=.)
               release [--version=X] [--out=DIR] [--unsigned] [--commit=SHA] [--same-as=X.Y.Z]
                                               Build lou-<version>.zip for installing without Git (signed when
                                               LOU_SIGNING_KEY is set). --commit records the Git commit,
