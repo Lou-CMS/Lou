@@ -12,6 +12,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
   site's files are laid out. A site with `config.php` works as before. Nothing converts a site yet: that comes with the
   update that follows. Assistants may write `config.json`, with the same refusals as for `config.php` (no server
   settings), and Lou refuses a site whose format is newer than it knows instead of guessing.
+- The documentation has two new parts: how to build a site, from an empty folder to a form and a second language, and
+  reference lists of every template helper, field type, file and setting.
 
 ## 0.18.0
 

@@ -32,4 +32,4 @@ Under **Subscribers**, if the site uses the Newsletter plugin. There you also se
 
 ## Nothing arrives here?
 
-Some sites send their forms to an outside service, such as Formspree. Those messages are in that service, not in Lou. An administrator can see which under **Forms → Destinations**. Sites made with Lou Desktop always work this way.
+Some sites send their forms to an outside service, such as Formspree. Those messages are in that service, not in Lou. An administrator can see which under **Forms → Settings**. Sites made with Lou Desktop always work this way.
