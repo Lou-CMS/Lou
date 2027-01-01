@@ -17,6 +17,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   does the same by hand, for a site in a Git repository too. A backup or a site zip from before arrives in the new
   format. A `config.php` that a data file can't hold (rare: it would have to make objects) is left alone, keeps
   working, and Site health says what stands in the way.
+- **New sites start with `config.json`.** The example site and the Blog starter ship their settings as
+  `site/config.json`, and the admin's help texts name that file. A theme zip downloaded under Theme holds a placeholder
+  `config.json` instead of a `config.php`, so it uploads to sites that run this version or a newer one.
 
 ### Upgrading
 

@@ -1,0 +1,15 @@
+{
+    "format": 2,
+    "name": "Small notes",
+    "base_url": "https://example.com",
+    "languages": [
+        "en"
+    ],
+    "default_language": "en",
+    "prefix_default": false,
+    "seo": {
+        "title_pattern": "{page} | {site}",
+        "social_tags": true,
+        "structured_data": true
+    }
+}

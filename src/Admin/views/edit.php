@@ -191,7 +191,7 @@ $langLinks = (string) ob_get_clean();
         <dt><?= $t('Share image') ?></dt><dd><code id="seo-image"></code></dd>
         <dt><?= $t('Structured data') ?></dt><dd><code id="seo-structured"></code></dd>
       </dl>
-      <p class="muted"><?= $t('Title pattern, share tags and structured data are set under <code>seo</code> in <code>site/config.php</code>.') ?></p>
+      <p class="muted"><?= $t('Title pattern, share tags and structured data are set under <code>seo</code> in <code>site/config.json</code>.') ?></p>
     </details>
     </details>
     <?php if ($customCode): ?><p class="muted"><?= $t('Previews don\'t include the custom code (analytics, tracking). It only runs on the live site.') ?></p><?php endif ?>

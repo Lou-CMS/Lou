@@ -12,7 +12,7 @@ use Lou\SiteConfig;
 use Lou\Support\Fs;
 
 test('migrations: config.php becomes config.json with the same settings, and a second run does nothing', function () {
-    $root = install();
+    $root = installOld();
     $before = new App($root);
     (new Builder($before))->build(outDir: "$root/var/before");
     check(Migrations::pending("$root/site") && SiteConfig::formatIn("$root/site") === 1, 'a site with config.php is waiting');
@@ -20,6 +20,7 @@ test('migrations: config.php becomes config.json with the same settings, and a s
     $changes = Migrations::migrateDir("$root/site");
     check($changes === ['added' => ['config.json'], 'modified' => [], 'deleted' => ['config.php']], json_encode($changes));
     check(!is_file("$root/site/config.php") && !Migrations::pending("$root/site"), 'moved');
+    check(siteConfig($root) === siteConfig(install()), 'to what the example site ships: ' . json_encode(siteConfig($root)));
     $json = Fs::readJson("$root/site/config.json");
     check(array_key_first($json) === 'format' && $json['format'] === SiteConfig::FORMAT, 'the format number comes first');
     $after = new App($root);
@@ -47,7 +48,7 @@ test('migrations: config.php becomes config.json with the same settings, and a s
 });
 
 test('migrations: settings that a data file can\'t hold are left alone, with the place named', function () {
-    $root = install();
+    $root = installOld();
     $php = (string) file_get_contents("$root/site/config.php");
     file_put_contents("$root/site/config.php", str_replace('return [', "return [\n    'history' => ['made' => new DateTimeImmutable('2026-01-01')],", $php));
     try {
@@ -60,7 +61,7 @@ test('migrations: settings that a data file can\'t hold are left alone, with the
     check(is_file("$root/site/config.php") && !is_file("$root/site/config.json"), 'the site is as it was');
 
     // a site made by a newer Lou is refused, not guessed at
-    $newer = install();
+    $newer = installOld();
     unlink("$newer/site/config.php");
     file_put_contents("$newer/site/config.json", '{"format": ' . (SiteConfig::FORMAT + 1) . '}');
     check(!Migrations::pending("$newer/site") && SiteConfig::formatIn("$newer/site") === SiteConfig::FORMAT + 1, 'not older');
@@ -73,7 +74,7 @@ test('migrations: settings that a data file can\'t hold are left alone, with the
 });
 
 test('migrations: the live site moves with one History entry, and drafts and changes waiting for review keep their changes', function () {
-    [$app, $db, $bence, $kliens] = workflow_setup();
+    [$app, $db, $bence, $kliens] = workflow_setup(root: installOld());
     $html = ['headers' => ['accept' => 'text/html']];
     // waiting for review: a title. In bence's draft: another title, and a setting
     save_title($kliens, 'Waiting title', 'about', 'en');
@@ -104,7 +105,7 @@ test('migrations: the live site moves with one History entry, and drafts and cha
 });
 
 test('migrations: the rebuild after an update moves the site, php lou migrate does the same, and a site that can\'t move is rebuilt as it is', function () {
-    [$app, $db, $bence] = workflow_setup();
+    [$app, $db, $bence] = workflow_setup(root: installOld());
     $html = ['headers' => ['accept' => 'text/html']];
     $bence->handle(admin_req('POST', 'rebuild', [], $html));
     $live = new App($app->root);
@@ -112,14 +113,14 @@ test('migrations: the rebuild after an update moves the site, php lou migrate do
     check(is_file($live->outputDir() . '/index.html'), 'and rebuilt it');
     check(count($db->run("SELECT * FROM audit_log WHERE action = 'migrate'")->fetchAll()) === 1, 'the audit log has it');
 
-    $cli = install();
+    $cli = installOld();
     $out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/lou') . ' migrate --root=' . escapeshellarg($cli) . ' 2>&1');
     contains($out, 'Moved the site from format 1 to format ' . SiteConfig::FORMAT . ': config.json, config.php');
     check(is_file("$cli/site/config.json") && !is_file("$cli/site/config.php"), 'moved by the command');
     $out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/lou') . ' migrate --root=' . escapeshellarg($cli) . ' 2>&1');
     contains($out, 'Nothing to do');
 
-    [$app2, $db2, $bence2] = workflow_setup("'git' => ['made' => INF],");
+    [$app2, $db2, $bence2] = workflow_setup(root: installOld("'git' => ['made' => INF],"));
     $bence2->handle(admin_req('POST', 'rebuild', [], $html));
     check(is_file($app2->siteDir . '/config.php') && !is_file($app2->siteDir . '/config.json'), 'left on config.php');
     check(is_file($app2->outputDir() . '/index.html'), 'and still rebuilt');
@@ -127,7 +128,7 @@ test('migrations: the rebuild after an update moves the site, php lou migrate do
 });
 
 test('migrations: a backup or a site zip from before config.json arrives in the current format', function () {
-    [$app] = workflow_setup();
+    [$app] = workflow_setup(root: installOld());
     $backups = new Lou\Backup\Backup($app);
     $old = $backups->create();   // made while the site had config.php
     Migrations::run(new App($app->root));

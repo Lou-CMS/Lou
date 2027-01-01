@@ -10,11 +10,11 @@ use Lou\Db\Database;
 use Lou\Support\Fs;
 
 /** @return array{0: App, 1: Database, 2: Lou\Admin\AdminApp, 3: Lou\Admin\AdminApp} admin "bence" and editor "kliens" */
-function workflow_setup(string $config = ''): array
+function workflow_setup(array $config = [], ?string $root = null): array
 {
-    $root = install();
-    if ($config !== '') {
-        file_put_contents("$root/site/config.php", str_replace("'base_url'", "$config\n    'base_url'", file_get_contents("$root/site/config.php")));
+    $root ??= install();
+    if ($config !== []) {
+        editConfig($root, $config);
     }
     $app = new App($root);
     (new Builder($app))->build();
@@ -130,7 +130,7 @@ test('workflow: history keeps old and new versions of every published file, temp
 });
 
 test('workflow: history limits are configurable and it can be turned off', function () {
-    [$app, , $bence] = workflow_setup("'history' => ['keep' => 2],");
+    [$app, , $bence] = workflow_setup(['history' => ['keep' => 2]]);
     foreach (['A', 'B', 'C'] as $t) {
         save_title($bence, $t);
         submit_and_publish($bence, $app);
@@ -139,7 +139,7 @@ test('workflow: history limits are configurable and it can be turned off', funct
     check(count($h->all()) === 2, 'only the last 2 kept, got ' . count($h->all()));
     check(str_contains((string) $h->version($h->all()[0]['id'], 'after', 'content/pages/about/hu.json'), '"C"'), 'newest kept');
 
-    [$app2, , $bence2] = workflow_setup("'history' => false,");
+    [$app2, , $bence2] = workflow_setup(['history' => false]);
     save_title($bence2, 'X');
     submit_and_publish($bence2, $app2);
     check((new History($app2))->all() === [], 'disabled');
@@ -149,7 +149,7 @@ test('workflow: published changes are committed to Git when enabled', function (
     if (trim((string) shell_exec('command -v git')) === '') {
         return; // no git on this machine
     }
-    [$app, , $bence] = workflow_setup("'git' => ['commit' => true],");
+    [$app, , $bence] = workflow_setup(['git' => ['commit' => true]]);
     $root = $app->root;
     $git = fn (string ...$a) => trim((string) shell_exec('git -C ' . escapeshellarg($root) . ' ' . implode(' ', array_map('escapeshellarg', $a)) . ' 2>&1'));
     $git('init', '-q');

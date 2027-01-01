@@ -10,7 +10,7 @@ use Lou\Support\Arr;
 
 /**
  * Login and spam protection settings, as the admin set them (protection in var/settings.json, Admin → Security and
- * Settings → Spam protection), falling back to site/config.php for forms and captcha site keys.
+ * Settings → Spam protection), falling back to site/config.json for forms and captcha site keys.
  *
  * The admin's choices are server settings: site files (and so an assistant's draft) can't weaken them.
  *
@@ -72,7 +72,7 @@ final class Protection
     public const FORM_DEFAULT_CAPTCHA = 'builtin';
 
     /**
-     * The spam check a form uses: the admin's choice if there is one, else 'captcha' in site/config.php, else the
+     * The spam check a form uses: the admin's choice if there is one, else 'captcha' in site/config.json, else the
      * built-in check. 'none' (or false) turns it off. Null: none.
      */
     public function formCaptcha(string $formId): ?string
@@ -82,7 +82,7 @@ final class Protection
         return is_string($type) && $type !== '' && $type !== 'none' ? $type : null;
     }
 
-    /** True when the admin chose the form's spam check (so site/config.php no longer decides). */
+    /** True when the admin chose the form's spam check (so site/config.json no longer decides). */
     public function formCaptchaFromAdmin(string $formId): bool
     {
         return is_string($this->settings()['forms'][$formId]['captcha'] ?? null);
@@ -99,7 +99,7 @@ final class Protection
         return ['max' => max(1, (int) $l['max']), 'window' => max(60, (int) $l['window'])];
     }
 
-    /** Public site key of an outside captcha: the admin's, else captcha.<type>.site_key in site/config.php. */
+    /** Public site key of an outside captcha: the admin's, else captcha.<type>.site_key in site/config.json. */
     public function siteKey(string $type): string
     {
         $admin = $this->settings()['keys'][$type] ?? null;

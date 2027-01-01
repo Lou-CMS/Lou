@@ -15,7 +15,7 @@ final class MailSettings
      * @param \Closure(string): string $input   reads one posted field
      * @param array<string, mixed>     $current the stored SMTP settings (an empty password keeps the stored one)
      * @return array{mail: array{transport: string, from?: string, from_name: string}, smtp: ?array<string, mixed>}
-     *         from is left out when empty (only allowed with the log transport), so a mail.from in site/config.php
+     *         from is left out when empty (only allowed with the log transport), so a mail.from in site/config.json
      *         still applies; smtp is null when no SMTP server was entered (and none is needed)
      * @throws LouException
      */

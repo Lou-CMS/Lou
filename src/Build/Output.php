@@ -11,7 +11,7 @@ use Lou\Support\Fs;
 /**
  * Puts a finished build in place as the web root.
  *
- * Two ways, set with 'output_swap' in site/config.php (the installer sets it in var/settings.json):
+ * Two ways, set with 'output_swap' in site/config.json (the installer sets it in var/settings.json):
  *
  * - 'rename' (default): the build is rendered next to the output folder and swapped in with two renames.
  *   Atomic, but the output folder must be Lou's alone and its parent writable (lou/public as the docroot).

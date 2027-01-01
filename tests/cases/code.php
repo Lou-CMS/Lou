@@ -173,8 +173,8 @@ test('security: the live CSP can be strict, report-only or off; admins only, CSR
     check(!isset(Fs::readJson($app->varDir . '/settings.json')['csp']), 'strict is the default, not stored');
     contains($htaccess(), 'Header always set Content-Security-Policy "default-src');
 
-    // site/config.php (which assistants can edit) can't turn it off
-    file_put_contents($app->siteDir . '/config.php', str_replace('return [', "return [\n    'csp' => 'off',", (string) file_get_contents($app->siteDir . '/config.php')));
+    // the site's settings file (which assistants can edit) can't turn it off
+    editConfig($app->root, ['csp' => 'off']);
     (new Builder(new App($app->root)))->build();
     contains($htaccess(), 'Header always set Content-Security-Policy "default-src');
 

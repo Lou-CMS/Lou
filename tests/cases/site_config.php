@@ -24,11 +24,11 @@ function config_as_json(string $root, array $extra = []): array
 }
 
 test('site config: config.json holds the same settings as config.php did, and the site builds to the same pages', function () {
-    $old = install();
+    $old = installOld();
     (new Builder(new App($old)))->build();
     check((new App($old))->format === 1 && (new App($old))->configFile === 'config.php', 'a site with config.php is format 1');
 
-    $root = install();
+    $root = installOld();
     $config = config_as_json($root);
     check(json_decode((string) json_encode($config), true) === $config, 'the example settings are plain values that JSON keeps as they are');
     $app = new App($root);
@@ -46,7 +46,7 @@ test('site config: config.json holds the same settings as config.php did, and th
 });
 
 test('site config: config.json wins over a config.php left beside it, and the build says so', function () {
-    $root = install();
+    $root = installOld();
     $config = require "$root/site/config.php";
     Fs::writeJson("$root/site/config.json", ['name' => 'From JSON'] + $config);
     $app = new App($root);
@@ -63,7 +63,7 @@ test('site config: config.json wins over a config.php left beside it, and the bu
 });
 
 test('site config: a broken config.json, or one in a newer format, is refused with the reason', function () {
-    $root = install();
+    $root = installOld();
     $config = config_as_json($root);
     $bad = [
         '{"name": "x",}'                                  => 'must hold the settings as an object',
@@ -91,7 +91,7 @@ test('site config: a broken config.json, or one in a newer format, is refused wi
 
 test('site config: an assistant may write config.json, but no server setting in it', function () {
     PathPolicy::checkWrite('config.json');
-    $root = install();
+    $root = installOld();
     $config = config_as_json($root);
     $ok = (string) file_get_contents("$root/site/config.json");
     check(PathPolicy::checkContent('config.json', $ok) === [], 'the example settings pass');
@@ -107,7 +107,7 @@ test('site config: an assistant may write config.json, but no server setting in 
 });
 
 test('site config: a site folder with config.json is a site for the installer, the starters and an uploaded zip', function () {
-    $root = install();
+    $root = installOld();
     config_as_json($root);
     check((new Installer($root))->starters() === ['existing' => 'The site already in site/'], 'the installer sees the site');
 
@@ -131,7 +131,7 @@ test('site config: a site folder with config.json is a site for the installer, t
 });
 
 test('site config: a publish that changes config.json builds with the new settings in the same request, and config.json can\'t be deleted', function () {
-    [$app, $db, , $kliens] = workflow_setup();
+    [$app, $db, , $kliens] = workflow_setup(root: installOld());
     config_as_json($app->root);
     $app = new App($app->root);
     save_title($kliens, 'Chunked title', 'about', 'en');
@@ -155,7 +155,7 @@ test('site config: a publish that changes config.json builds with the new settin
 });
 
 test('site config: a draft can move the settings from config.php to config.json, and undoing that publish brings config.php back', function () {
-    [$app, , $bence] = workflow_setup();
+    [$app, , $bence] = workflow_setup(root: installOld());
     $html = ['headers' => ['accept' => 'text/html']];
     $draft = Lou\Content\Workspace::draft($app, 'user:bence');
     $draft->open();

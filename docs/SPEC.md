@@ -117,11 +117,13 @@ document root's `.htaccess` are carried over to every build.
   doesn't. Lou refuses a site whose format is newer than it knows, and says
   to update Lou. A `config.json` without the key counts as format 2.
 - **Format 1** is a site from before `config.json`: its settings are in
-  `site/config.php`, a PHP file that returns the same keys as an array. Lou
+  `site/config.json`, a PHP file that returns the same keys as an array. Lou
   still reads it when there is no `config.json`, so such a site builds and
   runs as before. When both files are there, `config.json` counts and the
-  build warns that `config.php` is ignored. Where this document says
-  `site/config.php`, a format 2 site has the same keys in `site/config.json`.
+  build warns that `config.php` is ignored. What this document says about
+  `site/config.json` holds for a format 1 site's `config.php` too. The
+  example site and the starters are in format 2; the tests keep the old
+  example `config.php` as a fixture (`tests/fixtures/format-1/`).
 - The file must hold a JSON object. Everything that treats the settings
   file specially does so for both names (`SiteConfig::NAMES`): it can be
   changed in a draft but not deleted, Review calls it "Site settings", a
@@ -270,8 +272,8 @@ draft, so a new page goes live through Review and publish like any edit.
   pointed at the page, and takes the page out of `menu.json` (its sub-items
   take its place). It lists pages whose rich text links to it (those links
   are left out once it's gone). Home, not-found, pages with pages under them,
-  a collection's or taxonomy's page and pages that a template or
-  `config.php` names in quotes (`$v->url('contact')`, a form's thank-you
+  a collection's or taxonomy's page and pages that a template or the
+  settings file names in quotes (`$v->url('contact')`, a form's thank-you
   page) can't be deleted here; the page offers Hide instead.
 
 ### Visibility
@@ -313,11 +315,12 @@ its text, slug and terms, and showing it again brings it back as it was.
 
 ### Languages
 
-```php
-// site/config.php
-'languages'        => ['en', 'hu'],
-'default_language' => 'en',
-'prefix_default'   => false,   // en at /, hu at /hu/
+In `site/config.json` (English at `/`, Hungarian at `/hu/`):
+
+```json
+"languages": ["en", "hu"],
+"default_language": "en",
+"prefix_default": false
 ```
 
 - URLs: `/about-us/` (en, default, no prefix) and `/hu/rolunk/` (hu).
@@ -570,7 +573,7 @@ Templates are plain PHP files that receive a `View` helper as `$v`.
   image value from `$v->img($value, sizes: '50vw')`.
   The editor shows the picture alone. Uploads are
   at most 1920 px wide; a site that wants bigger ones sets
-  `'admin' => ['image_max_width' => 2400]` in `site/config.php`. The SEO
+  `"admin": {"image_max_width": 2400}` in `site/config.json`. The SEO
   check doesn't flag a big picture that has smaller copies, since only big
   screens download it whole.
 - **Repeating items** come from JSON lists (`"features": [ {...}, {...} ]`).
@@ -820,7 +823,7 @@ Deploy options:
   in use including server edits, as a zip the upload accepts back here or
   on another Lou site (`ThemeLibrary::writeZip`): `site/templates/` and
   `site/assets/` minus `assets/uploads/`, plus a placeholder
-  `site/config.php` (`return [];`) and an empty `site/content/` so
+  `site/config.json` (only the format number) and an empty `site/content/` so
   `SiteArchive` finds the site folder. No pages, menu, settings, database or
   secrets. The web installer refuses such a zip (no files under `content/`)
   and says to upload it in Admin → Theme instead.
@@ -849,7 +852,7 @@ Deploy options:
   for Lou Desktop, which runs Lou on the user's computer and publishes static
   files. Live builds then write no PHP stubs, no MCP files and no maintenance
   pages, IndexNow never pings, and only the endpoint's assets are copied.
-  `site/config.php` can't set it (only the install can). The admin has no
+  `site/config.json` can't set it (only the install can). The admin has no
   login there: every request is the one `desktop` administrator
   (`Lou\Admin\Desktop`), and screens that need a server (users, two-step
   login, Security, MCP, maintenance, updates, shared links, email, spam
@@ -963,7 +966,7 @@ outside service is called.
   title, and "Hide this page from search engines". The canonical address,
   robots rule, share image source and structured data types sit under
   "Technical details".
-- **Settings** live in `site/config.php` under `seo` (`title_pattern`,
+- **Settings** live in `site/config.json` under `seo` (`title_pattern`,
   `social_tags`, `structured_data`, `share_image`, `logo`, `same_as`). They
   are site content, so they go through drafts and review like any other
   change.
@@ -1091,7 +1094,7 @@ endpoint folder has no `submit` stub and templates can't use `$v->forms`.
 
 **The endpoint folder.** `_lou/` in this document stands for the endpoint
 folder, set by `endpoint_dir` in `var/settings.json` (a server setting only;
-`site/config.php` can't change it). The web installer gives new installs the
+`site/config.json` can't change it). The web installer gives new installs the
 neutral `_app`; installs without the setting keep `_lou`. Settings → General
 → Admin folder moves it (rebuild, new preview links, redirect to the new admin).
 Pages may not live inside it. The public site doesn't name Lou: no generator
@@ -1152,29 +1155,35 @@ root, so a misconfigured server can never leak core source.
 ### Forms = definitions + actions
 
 Every form (contact, newsletter, a quote request…) is defined in
-`site/config.php`. The HTML posts `form=<id>`, and the endpoint looks the
+`site/config.json`. The HTML posts `form=<id>`, and the endpoint looks the
 definition up. Unknown ids are rejected.
 
-```php
-'forms' => [
-  'contact' => [
-    'fields'  => ['name' => 'required|max:100', 'email' => 'required|email',
-                  'message' => 'required|max:5000', 'consent' => 'accepted'],
-    'captcha' => 'turnstile',            // or 'recaptcha', 'none'; left out: 'builtin' (Settings → Spam protection wins)
-    'actions' => [
-      ['store'],                         // always first: saved even if email fails
-      ['email', 'to' => ['info@example.com'], 'subject' => '[{site}] New message: {name}'],
-      ['webhook', 'webhook' => 'zapier_contact'],   // URL under webhooks in .env.php
+```json
+"forms": {
+  "contact": {
+    "fields": {"name": "required|max:100", "email": "required|email",
+               "message": "required|max:5000", "consent": "accepted"},
+    "captcha": "turnstile",
+    "actions": [
+      {"type": "store"},
+      {"type": "email", "to": ["info@example.com"], "subject": "[{site}] New message: {name}"},
+      {"type": "webhook", "webhook": "zapier_contact"}
     ],
-    'success' => ['page' => 'thank-you'],   // page id: redirect target without JS
-  ],
-  'newsletter' => [
-    'fields'  => ['email' => 'required|email', 'consent' => 'accepted'],
-    'captcha' => 'none',                // no extra check
-    'actions' => [['store'], ['subscribe', 'provider' => 'mailerlite', 'group' => '…']],
-  ],
-],
+    "success": {"page": "thank-you"}
+  },
+  "newsletter": {
+    "fields": {"email": "required|email", "consent": "accepted"},
+    "captcha": "none",
+    "actions": [{"type": "store"}, {"type": "subscribe", "provider": "mailerlite", "group": "…"}]
+  }
+}
 ```
+
+- **`captcha`** is `turnstile`, `recaptcha` or `none`; left out, the form
+  uses the built-in check (Settings → Spam protection wins). **`store`**
+  comes first, so a submission is saved even if the email fails. A
+  **webhook**'s address is in `.env.php` under `webhooks`, by its name.
+  **`success.page`** is a page id: where the visitor lands without JS.
 
 - **Actions** run in order: `store` (SQLite), `email` (Mailer),
   `webhook` (generic JSON POST), and actions other plugins add: `subscribe`
@@ -1184,14 +1193,14 @@ definition up. Unknown ids are rejected.
 - **Outside form services:** a form with a `destination` posts straight to
   a form service instead of Lou (sites with no PHP behind them, such as
   Lou Desktop's, need this; server sites may use it too):
-  `'destination' => ['service' => 'formspree', 'id' => 'xyzabcd']`.
+  `"destination": {"service": "formspree", "id": "xyzabcd"}`.
   Services: `formspree`, `basin`, `forminit` (Getform until 2026; `getform`
   still works with its old address) (id from the form's URL),
   `web3forms` (id = access key; redirects to the `success` page when
   `base_url` is set), `netlify` (Netlify Forms: `data-netlify`, `form-name`,
   the `success` page as action), `mailchimp` and `mailerlite` (`url` = the
   action of the service's embedded form), or any https address
-  (`['url' => 'https://…']`). `$v->forms->attrs()/fields()` then write the
+  (`{"url": "https://…"}`). `$v->forms->attrs()/fields()` then write the
   service's action, hidden fields and honeypot (`_gotcha`, `botcheck`,
   Mailchimp's `b_<u>_<id>`), with no token, no built-in check and no
   `forms.js`; `captcha()` prints nothing. Field names must be the ones the
@@ -1227,7 +1236,7 @@ definition up. Unknown ids are rejected.
   webhook) or *an outside form service* (the services above). The choice
   is a server setting (`plugins.forms.settings.destinations.<form>` in
   `var/settings.json`, Forms 1.4.0) and, once saved, wins over the form's
-  `actions` and `destination` in `site/config.php` (actions other plugins
+  `actions` and `destination` in `site/config.json` (actions other plugins
   add are kept); "Use the site's files again" removes it. Saving rebuilds
   the live site. Secrets are write-only: the Mailchimp/MailerLite API keys
   (`mailchimp_key`, `mailerlite_key`) and webhook addresses
@@ -1240,8 +1249,8 @@ definition up. Unknown ids are rejected.
   form doesn't use `name()`, the page says so and gives a prompt for the
   assistant. In Lou Desktop only outside services can be chosen.
 - **Routing:** an `email` action can pick its recipients from a field, e.g.
-  a topic dropdown: `'to_by' => ['field' => 'topic', 'map' => ['job' =>
-  'hr@example.com']]`. Values not in the map fall back to `to`. Validate the
+  a topic dropdown: `"to_by": {"field": "topic", "map": {"job":
+  "hr@example.com"}}`. Values not in the map fall back to `to`. Validate the
   field with `in:…` so only known values are accepted.
 - **Spam protection** applies to every form: a honeypot field (bots get a
   fake success), a minimum fill time, a per-visitor plus per-form rate limit
@@ -1251,7 +1260,7 @@ definition up. Unknown ids are rejected.
 - **Settings → Spam protection** (admins) sets each form's check and its
   per-visitor limit, and takes the Turnstile/reCAPTCHA keys. These are server
   settings (`protection` in `var/settings.json`); once a form is saved there,
-  its `captcha` and `rate_limit` in `site/config.php` no longer count, so an
+  its `captcha` and `rate_limit` in `site/config.json` no longer count, so an
   assistant's draft can't turn spam protection off. Without an admin choice the
   form's `captcha` (left out or null: the built-in check, the default for
   every form; `'none'` turns it off), its own `rate_limit` or the site-wide
@@ -1279,7 +1288,7 @@ definition up. Unknown ids are rejected.
   (`GET /_lou/submit?token=<form>`) when the visitor first touches the
   form. Submissions that arrive too fast, or with a forged or foreign token,
   get a fake success. Visitors without JS send no token and are still
-  accepted, unless the form sets `'require_token' => true`.
+  accepted, unless the form sets `"require_token": true`.
 - Forms work **without JavaScript** (plain POST, then a redirect to the
   success page in the visitor's language). With JS they submit via `fetch`,
   get JSON back, and show inline messages. Error texts come from
@@ -1319,14 +1328,14 @@ file, never half of one, and an existing file keeps its permissions.
 changes and writes it; when the rebuild that follows a change fails, only the
 keys that change touched are put back.
 
-Server settings (`App::SETTINGS`) are ignored in `site/config.php`, except
+Server settings (`App::SETTINGS`) are ignored in `site/config.json`, except
 the few that Git and CLI installs set there (`App::SITE_ALLOWED`: `base_url`,
 `mail`, `admin_language`, `output_dir`, `output_swap`). A setting added later
 is server-only by default, so site content or a published assistant draft can
-never set it. An assistant writing one of them into `config.php` is refused
+never set it. An assistant writing one of them into the settings file is refused
 with the key's name.
 
-Lou reads a fixed list of keys from `site/config.php` (its defaults,
+Lou reads a fixed list of keys from `site/config.json` (its defaults,
 `App::SETTINGS` and `App::SITE_KEYS`). Any other key is a build warning that
 names the key it most likely meant (`"langauges"`, did you mean
 `"languages"`?), and so is a server setting that is ignored there. A test
@@ -1388,7 +1397,7 @@ compares the list with the keys the code reads.
     breaks and no redirects are needed. Removing a folder moves its files up
     a level.
   - *Where a file is used.* Every file shows how many site files mention its
-    address: content and collection JSON, `config.php`, `menu.json`,
+    address: content and collection JSON, the settings file, `menu.json`,
     `code.json`, templates, and styles and scripts under `assets/` (for theme
     images also the path below `assets/`, as `$v->asset()` names it). A
     file's page lists them, with links to the page, entry or Site details
@@ -1571,7 +1580,7 @@ compares the list with the keys the code reads.
     30 s step of drift, wrong codes count towards the login limits. A reset
     link doesn't skip the code. Turning it off or renewing recovery codes needs
     the password. Admins can **require it for everyone** on the Security page
-    (`require_2fa` in `var/settings.json`, never from `site/config.php`, so an
+    (`require_2fa` in `var/settings.json`, never from `site/config.json`, so an
     assistant's draft can't turn it off; they must have it on themselves
     first): people without it can only set it up. Admins reset it for a lost
     phone (also `php lou user 2fa-reset NAME`), which signs the user out.
@@ -1778,7 +1787,7 @@ compares the list with the keys the code reads.
   Languages are switched with `.lang-switch` (full names), files are chosen with `Lou\Admin\FileDrop`, and deleting
   is a `.btn-danger` button (plain red only inside "…" menus).
 - **Security** (admins only): the live site's CSP mode, a server setting
-  (`csp` in `var/settings.json`, never from `site/config.php`): `strict`
+  (`csp` in `var/settings.json`, never from `site/config.json`): `strict`
   (default, the header from `stubs/.htaccess` plus what the custom code
   needs), `report-only` (sent as `Content-Security-Policy-Report-Only`, so
   browsers log what would be blocked) or `off` (no CSP header; the other
@@ -1787,7 +1796,7 @@ compares the list with the keys the code reads.
   holds the "require two-step login for everyone" switch (moved from Users,
   which now shows its state and links here), and Login protection (limits,
   the login security check and the owner email, see Users above; `protection`
-  in `var/settings.json`, which `site/config.php` can't set).
+  in `var/settings.json`, which `site/config.json` can't set).
   **Browser features** sets the live `Permissions-Policy` header for camera,
   microphone and geolocation (`Lou\Build\PermissionsPolicy`): each is off
   (default, `camera=()`), "this site only" (`camera=(self)`) or "this site and
@@ -1796,7 +1805,7 @@ compares the list with the keys the code reads.
   are also added to the CSP's `frame-src`, because they only matter as
   frames (which also need an `allow="camera"` attribute). Other features keep
   the browser's defaults. A server setting (`permissions` in
-  `var/settings.json`, never from `site/config.php`, never over MCP); saving
+  `var/settings.json`, never from `site/config.json`, never over MCP); saving
   rebuilds the live site and is audit-logged. The admin folder's `.htaccess`
   keeps all three off for the admin, previews and share links.
 - **Repeating items:** elements marked with `$v->item()` show a small
@@ -1890,7 +1899,7 @@ compares the list with the keys the code reads.
   with one block for light and the same dark block twice, like the base
   palette. Every theme is tested at 7:1 in light and dark; Profile previews a
   theme as soon as it is picked (admin.js) and keeps it on save. The admin's language is the user's choice, else
-  `admin_language` (Settings, or `site/config.php`), else the browser's
+  `admin_language` (Settings, or `site/config.json`), else the browser's
   `Accept-Language`, else English; the login page uses the last three.
   Every admin text, including the inline editor's hints and item toolbar
   inside the preview (`editor.js` reads the admin page's `data-i18n`) and
@@ -2013,7 +2022,7 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
 - **Publish** checks the staging revision (no blind publishing of
   something that changed during review), validates, takes a safety backup,
   records history, copies the changed files into `site/`, builds live,
-  and optionally commits `site/` to Git (`'git' => ['commit' => true]`; run
+  and optionally commits `site/` to Git (`"git": {"commit": true}`; run
   without a shell, never pushes). Files changed in `site/` since staging
   opened (a restore, a rollback edit) are conflicts that need "overwrite".
   `redirects.json` is always merged by `from`, because live builds add
@@ -2063,8 +2072,8 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   for older publishes ("Go back to before this", "Bring this version
   back", "Undo just this"), the versions go into the person's draft.
   Configurable:
-  `'history' => ['keep' => 200, 'days' => 0]` (last N publishes / max age,
-  0 = no limit), or `'history' => false`.
+  `"history": {"keep": 200, "days": 0}` (last N publishes / max age,
+  0 = no limit), or `"history": false`.
 - **Live viewer links** show the client changes as the editor makes them.
   They work like shareable previews of the editor's draft, valid for a day,
   but every rebuild also writes a static `version.json` next to the
@@ -2111,7 +2120,7 @@ There's a **single-file backup and restore** of everything that makes up the sit
   Create backup: a checklist with each part's current size, then "Start
   backup now") or
   `php lou backup --parts=… / --exclude=…` picks them:
-  - `content`: pages, site texts, menu, redirects, `config.php`
+  - `content`: pages, site texts, menu, redirects, the settings file
   - `media`: editor uploads (`site/assets/uploads/`)
   - `design`: `templates/` and the rest of `assets/`
   - `database`: the SQLite snapshot
@@ -2138,9 +2147,10 @@ There's a **single-file backup and restore** of everything that makes up the sit
   current state first**. The admin restores into **staging** (refused while
   something else is on staging), so you get a preview link and a redirect
   report before anything goes live, and publishing it works like any other
-  change. Because a backup is a zip anyone could have made, its templates and
-  `config.php` get the same `TemplateGuard` checks as an assistant's, and
-  dotfiles or PHP outside `templates/` and `config.php` are refused.
+  change. Because a backup is a zip anyone could have made, its templates
+  (and an older backup's `config.php`) get the same `TemplateGuard` checks
+  as an assistant's, its `config.json` the same refusals, and dotfiles or
+  PHP outside `templates/` and `config.php` are refused.
   **Partial restores:** only the parts the backup holds *and* that are ticked
   (Backups → Restore a backup, or `--parts=… / --exclude=…` on the CLI) are
   replaced; every other part stays as it is (missing parts of `site/` are
@@ -2398,7 +2408,7 @@ limits) and the database tables.
 `Lou\Plugin\Forms\Action`: runs after the submission is stored, gets a
 `FormRun` with its id, form, language and data; a failure marks it for
 `php lou retry`) and `$r->extend('forms.field', …)` (a `FieldType`: a field
-whose rules start with its name, e.g. `'cv' => 'file|types:pdf'`, is checked
+whose rules start with its name, e.g. `"cv": "file|types:pdf"`, is checked
 by `validate()` before anything is stored, may raise the request size limit
 with `maxBytes()`, and `store()` keeps it once the submission has its id; its
 return value is what the submission stores).
@@ -2483,7 +2493,7 @@ warns that local plugins are allowed.
 **Updates of Lou.** Release zips carry a copy of each official plugin in
 `starters/plugins/`. The first time Lou looks at its plugins (no `plugins` key
 in `var/settings.json`) it turns on what the site already uses (Forms: forms
-in `site/config.php` or stored submissions; Newsletter: a `subscribe` action or
+in `site/config.json` or stored submissions; Newsletter: a `subscribe` action or
 stored subscribers; Admin bar: the old `admin_bar` setting on), installing it from that copy, so updating changes nothing
 for a site. Each feature that becomes a plugin is looked at once
 (`plugins_seen` in `var/settings.json`). Later updates and deploys
@@ -2498,8 +2508,8 @@ names the files, and Site health, Review and Settings → Plugins list where
 they are, with a prompt to paste into an assistant.
 
 **Form uploads** (official plugin `form-uploads`, needs Forms) adds the
-`file` field type: `'cv' => 'file|required|types:pdf,docx|max_kb:5000'`,
-`'photos' => 'file|types:images|count:3'`. `types:` takes jpg, png, webp, gif,
+`file` field type: `"cv": "file|required|types:pdf,docx|max_kb:5000"`,
+`"photos": "file|types:images|count:3"`. `types:` takes jpg, png, webp, gif,
 pdf, docx, xlsx, pptx, odt, ods, odp, txt or the groups `images`, `documents`,
 `text` (default: images and PDF); SVG, HTML, scripts, archives, doc/xls/ppt,
 RTF and macro-enabled formats are never accepted. Ceilings in code: 20 MB a
@@ -2707,7 +2717,7 @@ without approval.
   one of signing in and tokens stays on. Switched-off tools are left out of
   `tools/list` and the OpenAPI document, and calling one returns an error
   result.
-- Stored as `mcp` in `var/settings.json` (a server setting; `site/config.php`
+- Stored as `mcp` in `var/settings.json` (a server setting; `site/config.json`
   can't set it). `'mcp' => false` in `.env.php` keeps it off for good.
   CLI: `php lou mcp status|on [--for=2h]|off`.
 - **Updates.** Installs from before this setting have no `mcp` entry. The
@@ -2846,10 +2856,10 @@ without approval.
 ### Guardrails
 
 - The bridge can only write inside `site/`: `templates/`, `content/`, `collections/`, `taxonomies/`,
-  `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css`, `theme-options.json`,
-  `plugin-options.json` (8.6). Paths must be
+  `assets/`, `config.json` (`config.php` on a format 1 site), `menu.json`, `redirects.json`,
+  `custom.css`, `theme-options.json`, `plugin-options.json` (8.6). Paths must be
   ASCII, with no dotfiles and no `..`. PHP is only allowed in `templates/`
-  and `config.php`. Text files only (php, json, css, js, svg, txt, md,
+  and a format 1 site's `config.php`. Text files only (php, json, css, js, svg, txt, md,
   html), images via `upload_site_image`. Max 512 KB per file, valid UTF-8.
   Fonts via `upload_site_font`: `.woff2`, `.woff`, `.ttf` or `.otf` under
   `assets/` (not `assets/uploads/`), max 2 MB, and the bytes must start with
@@ -2895,7 +2905,7 @@ without approval.
   by hand aren't checked) a template still can't reach Lou's own objects,
   because `$v` doesn't hand them out (5).
 - JSON must parse. SVG must not contain scripts, event handlers,
-  `javascript:`, `foreignObject` or entities. `config.php` must return an
+  `javascript:`, `foreignObject` or entities. A format 1 site's `config.php` must return an
   array of plain values (variables are refused in it, and Lou loads the
   file on its own, with none of its own variables in sight), and the whole
   staged site must load (`Site::load`) before a preview or approval.

@@ -15,7 +15,7 @@ $day = null;
   <form class="list-search" role="search"><input type="search" data-filter-rows="#history-list" placeholder="<?= $t('Find a change') ?>" aria-label="<?= $t('Find a change') ?>"></form>
   <?php endif ?>
 </div>
-<?php if (!$enabled): ?><p class="alert alert-error"><?= $t('History is turned off in site/config.php (<code>history => false</code>).') ?></p><?php endif ?>
+<?php if (!$enabled): ?><p class="alert alert-error"><?= $t('History is turned off in site/config.json (<code>history</code> is <code>false</code>).') ?></p><?php endif ?>
 <p class="lead muted"><?= $file !== '' ? $t('Every publish that changed {!file}.', ['file' => '<code>' . $e($file) . '</code>']) : $t('Everything that was published. You can bring back any earlier version.') ?></p>
 <?php if ($rolledBack): ?><div class="notice notice-warn"><strong><?= $t('The live site shows an earlier copy.') ?></strong> <?= $t('Your content has not changed. {!review} to bring the live site up to date again.', ['review' => '<a href="' . $self . '?r=review">' . $t('Publish it') . '</a>']) ?></div><?php endif ?>
 <?php if (!$rows): ?><div class="empty"><p><strong><?= $t('No history yet.') ?></strong></p><p class="muted"><?= $t('Every publish shows up here with who changed what, and you can go back to an earlier version.') ?></p><p><a class="btn" href="<?= $self ?>?r=review"><?= $t('Go to Review') ?></a></p></div><?php else: ?>

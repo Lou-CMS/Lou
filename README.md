@@ -85,7 +85,7 @@ public/        build output = web root, gitignored
 
 - `site/content/pages/<page-id>/<lang>.json` is one file per page per language. The page id never changes, and the `slug` is per language.
 - Templates are plain PHP using `$v`: `$v->text('hero.title')`, `$v->url('contact')`, `$v->t('form.send')`, `$v->editable('hero.title')`.
-- Forms: define them under `forms` in `site/config.php`, then use `<form<?= $v->forms->attrs('contact') ?>><?= $v->forms->fields('contact') ?> … <?= $v->forms->captcha('contact') ?></form>` (forms come with the Forms plugin, Settings → Plugins).
+- Forms: define them under `forms` in `site/config.json`, then use `<form<?= $v->forms->attrs('contact') ?>><?= $v->forms->fields('contact') ?> … <?= $v->forms->captcha('contact') ?></form>` (forms come with the Forms plugin, Settings → Plugins).
 - Pictures that open full screen: `<?= $v->lightbox->image('photo') ?>` instead of `$v->image('photo')`, or `<div<?= $v->lightbox->gallery() ?>>` around several pictures (the Lightbox plugin).
 
 ## Drafts, review and history
@@ -110,7 +110,7 @@ Apps that take only a URL and can't sign in can use `https://example.com/_app/mc
 
 Steps for every app are in [Connect an assistant](docs/assistants/connect-an-assistant.md); tokens, tools, limits and the protocol in [docs/mcp.md](docs/mcp.md).
 
-Set `'git' => ['commit' => true]` in `site/config.php` to commit `site/` after each publish, if the install is a Git checkout. Lou never pushes.
+Set `"git": {"commit": true}` in `site/config.json` to commit `site/` after each publish, if the install is a Git checkout. Lou never pushes.
 
 ## License
 

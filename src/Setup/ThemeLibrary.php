@@ -8,6 +8,7 @@ use Lou\App;
 use Lou\Backup\RestoreLimits;
 use Lou\Build\CustomCss;
 use Lou\LouException;
+use Lou\SiteConfig;
 use Lou\Support\Fs;
 
 /**
@@ -120,7 +121,7 @@ final class ThemeLibrary
 
     /**
      * Write a theme as a zip that Admin → Theme accepts back, here or on another Lou site: site/templates/ and
-     * site/assets/ (without editor uploads), plus the placeholder site/config.php and empty site/content/ that
+     * site/assets/ (without editor uploads), plus a placeholder site/config.json and empty site/content/ that
      * the upload looks for to find the site folder. Nothing else of the site goes in: no pages, menu, settings,
      * database or secrets. The design in use also brings its custom CSS (site/custom.css). An upload only ever reads
      * templates/ and assets/ from it: custom CSS belongs to the site and is never replaced by a theme.
@@ -138,7 +139,8 @@ final class ThemeLibrary
         if ($zip->open($out, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             throw new LouException('Cannot create the theme zip');
         }
-        $zip->addFromString('site/config.php', self::ZIP_CONFIG);
+        // placeholders, so the upload finds the site folder; a site's own settings and pages are never part of a theme
+        $zip->addFromString('site/' . SiteConfig::FILE, "{\n    \"format\": " . SiteConfig::FORMAT . "\n}\n");
         $zip->addEmptyDir('site/content');
         foreach ($files as $rel) {
             $zip->addFile("$site/$rel", "site/$rel");
@@ -152,17 +154,6 @@ final class ThemeLibrary
         }
         return count($files);
     }
-
-    private const ZIP_CONFIG = <<<'PHP'
-        <?php
-
-        // A theme zip downloaded from Lou (Admin → Theme). Upload it in Admin → Theme on any Lou site: only
-        // templates/ and assets/ are used (custom.css, when there is one, is for reference: copy it into Admin → Theme →
-        // Custom CSS or into the theme). This file and the empty content/ folder are placeholders, so the
-        // upload finds the site folder; the site's own settings and pages are never part of a theme.
-        return [];
-
-        PHP;
 
     /** The stored theme that matches the design in use, if any. */
     public function activeId(): ?string

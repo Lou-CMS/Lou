@@ -1,0 +1,75 @@
+{
+    "format": 2,
+    "name": "Example Ltd.",
+    "base_url": "https://example.com",
+    "languages": [
+        "en",
+        "hu"
+    ],
+    "default_language": "en",
+    "prefix_default": false,
+    "seo": {
+        "title_pattern": "{page} | {site}",
+        "social_tags": true,
+        "structured_data": true,
+        "share_image": "/assets/img/share.png",
+        "logo": "",
+        "same_as": []
+    },
+    "mail": {
+        "transport": "log",
+        "from": "web@example.com",
+        "from_name": "Example Ltd. website"
+    },
+    "captcha": {
+        "turnstile": {
+            "site_key": ""
+        },
+        "recaptcha": {
+            "site_key": "",
+            "min_score": 0.5
+        }
+    },
+    "rate_limit": {
+        "max": 5,
+        "window": 600
+    },
+    "forms": {
+        "contact": {
+            "fields": {
+                "name": "required|max:100",
+                "email": "required|email|max:200",
+                "phone": "phone",
+                "message": "required|max:5000",
+                "consent": "accepted"
+            },
+            "actions": [
+                {
+                    "type": "store"
+                },
+                {
+                    "type": "email",
+                    "to": [
+                        "info@example.com"
+                    ],
+                    "subject": "[{site}] New message: {name}"
+                }
+            ],
+            "success": {
+                "page": "thank-you"
+            }
+        },
+        "newsletter": {
+            "fields": {
+                "email": "required|email|max:200",
+                "consent": "accepted"
+            },
+            "actions": [
+                {
+                    "type": "store"
+                }
+            ],
+            "success_message": "newsletter.success"
+        }
+    }
+}

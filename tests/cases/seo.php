@@ -9,18 +9,10 @@ use Lou\Content\Seo;
 use Lou\Content\Site;
 use Lou\Support\Fs;
 
-/** Change the 'seo' block of site/config.php. */
+/** Replace 'seo' in the site's settings. */
 function seo_config(string $root, array $seo): void
 {
-    $file = "$root/site/config.php";
-    $code = (string) file_get_contents($file);
-    $block = "    'seo' => [\n";
-    foreach ($seo as $k => $v) {
-        $block .= '        ' . var_export($k, true) . ' => ' . str_replace("\n", '', var_export($v, true)) . ",\n";
-    }
-    $code = preg_replace("/    'seo' => \[.*?\n    \],\n/s", str_replace(['\\', '$'], ['\\\\', '\\$'], $block) . "    ],\n", $code, 1, $n);
-    check($n === 1, 'the example config should have a seo block');
-    file_put_contents($file, $code);
+    editConfig($root, ['seo' => $seo]);
 }
 
 test('seo: title pattern, own search engine title, and no site name twice', function () {
@@ -98,8 +90,7 @@ test('seo: hidden pages get noindex and leave the sitemap and hreflang', functio
 
     // without base_url, hidden pages still say noindex
     editJson("$root/site/content/pages/about/en.json", fn ($d) => $d + ['noindex' => true]);
-    $code = str_replace("'base_url'         => 'https://example.com',", "'base_url' => '',", (string) file_get_contents("$root/site/config.php"));
-    file_put_contents("$root/site/config.php", $code);
+    editConfig($root, ['base_url' => '']);
     (new Builder(new App($root)))->build();
     contains(file_get_contents("$root/public/en/about-us/index.html"), '<meta name="robots" content="noindex">');
 });

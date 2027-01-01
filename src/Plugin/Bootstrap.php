@@ -12,7 +12,7 @@ use Lou\Settings;
  * Runs once for each feature that moved into a plugin (MOVED; var/settings.json "plugins_seen" lists those done): a
  * site that uses the feature gets the plugin turned on, so updating changes nothing for it.
  *
- * - Forms: site/config.php defines forms, or the database holds submissions.
+ * - Forms: site/config.json defines forms, or the database holds submissions.
  * - Newsletter: a form has a subscribe action, or the database holds subscribers.
  * - Admin bar: the old switch ("admin_bar" in var/settings.json) is on. The switch itself goes.
  *

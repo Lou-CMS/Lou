@@ -30,7 +30,7 @@ final class App
     ];
 
     /**
-     * Every key site/config.php may hold, besides those of DEFAULTS and SETTINGS. Lou reads no other key, so the build
+     * Every key site/config.json may hold, besides those of DEFAULTS and SETTINGS. Lou reads no other key, so the build
      * reports any other as a warning (a typo such as 'langauges' would otherwise go unnoticed).
      */
     public const SITE_KEYS = ['seo', 'forms', 'captcha', 'rate_limit', 'allowed_origins', 'admin', 'history', 'git', 'search',
@@ -80,7 +80,7 @@ final class App
         $settings = $this->settings();
         $config = array_replace(self::DEFAULTS, $site, $settings);
         if (isset($settings['mail'])) {
-            // the admin only sets some mail keys; keep the rest from site/config.php
+            // the admin only sets some mail keys; keep the rest from site/config.json
             $config['mail'] = array_replace((array) ($site['mail'] ?? []), (array) $settings['mail']);
         }
         if (!self::validEndpointDir((string) $config['endpoint_dir'])) {
@@ -100,17 +100,17 @@ final class App
 
     /**
      * Install settings (var/settings.json), changed in the admin or written by the installer.
-     * They belong to this server, not to the site, so they override site/config.php.
+     * They belong to this server, not to the site, so they override site/config.json.
      */
     public const SETTINGS = ['base_url', 'mail', 'output_dir', 'output_swap', 'admin_language', 'endpoint_dir', 'admin_slug', 'require_2fa', 'csp', 'permissions', 'indexnow', 'protection', 'admin_host', 'cloudflare_access', 'mcp', 'admin_bar', 'problems', 'update_email'];
 
     /**
-     * The settings site/config.php may also hold (Git and CLI installs set them there). Every other key of SETTINGS
-     * is for this server only and is ignored in site/config.php, so a setting added later is server-only by default.
+     * The settings site/config.json may also hold (Git and CLI installs set them there). Every other key of SETTINGS
+     * is for this server only and is ignored in site/config.json, so a setting added later is server-only by default.
      */
     public const SITE_ALLOWED = ['base_url', 'mail', 'admin_language', 'output_dir', 'output_swap'];
 
-    /** @return list<string> the settings site/config.php can't set (they come from var/settings.json or .env.php only) */
+    /** @return list<string> the settings site/config.json can't set (they come from var/settings.json or .env.php only) */
     public static function serverOnly(): array
     {
         return array_values(array_diff(self::SETTINGS, self::SITE_ALLOWED));

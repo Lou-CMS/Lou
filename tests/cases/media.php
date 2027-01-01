@@ -154,7 +154,7 @@ test('media: the picker lists files as JSON, and the editor and Site details tak
     $field = Fs::readJson(draft_site($app) . '/content/pages/home/en.json')['fields']['hero']['image'];
     check($field === ['src' => $photo, 'alt' => 'Picked', 'width' => 640, 'height' => 480] || ($field['src'] === $photo && $field['width'] === 640 && $field['height'] === 480), json_encode($field));
     check($admin->handle(admin_req('POST', 'image', ['page' => 'home', 'lang' => 'en', 'field' => 'hero.image', 'media' => $pdf]))->status === 422, 'only images');
-    check($admin->handle(admin_req('POST', 'image', ['page' => 'home', 'lang' => 'en', 'field' => 'hero.image', 'media' => '/assets/uploads/../../config.php']))->status === 422, 'only library files');
+    check($admin->handle(admin_req('POST', 'image', ['page' => 'home', 'lang' => 'en', 'field' => 'hero.image', 'media' => '/assets/uploads/../../config.json']))->status === 422, 'only library files');
     $html = ['headers' => ['accept' => 'text/html']];
     contains($admin->handle(admin_req('GET', 'edit', [], $html + ['query' => ['page' => 'home', 'lang' => 'en']]))->body, 'data-media-pick="image"');
 });
@@ -169,7 +169,7 @@ test('media: files are served from the draft only from the library, typed by ext
         $doc = $admin->handle(admin_req('GET', 'media-file', [], ['query' => ['src' => $res['added'][1]]]));
         check($doc->headers['Content-Type'] === 'application/octet-stream' && str_starts_with($doc->headers['Content-Disposition'], 'attachment'), 'documents download');
     }
-    foreach (['/config.php', '/content/pages/home/en.json', '/assets/../config.php', '/assets/css/site.css', 'assets/uploads/nothing.pdf'] as $bad) {
+    foreach (['/config.json', '/content/pages/home/en.json', '/assets/../config.json', '/assets/css/site.css', 'assets/uploads/nothing.pdf'] as $bad) {
         check($admin->handle(admin_req('GET', 'media-file', [], ['query' => ['src' => $bad]]))->status === 404, "refused: $bad");
     }
     [$guest] = admin_setup('admin', false);

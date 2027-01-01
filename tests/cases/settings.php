@@ -97,26 +97,22 @@ test('settings: parallel changes from several processes all survive', function (
     check($s['base_url'] === 'https://example.com', 'untouched key kept');
 });
 
-test('settings: site/config.php can\'t set server settings, including ones added later', function () {
+test('settings: the site\'s settings file can\'t set server settings, including ones added later', function () {
     $root = install();
     check(App::serverOnly() !== [] && array_intersect(App::serverOnly(), App::SITE_ALLOWED) === [], 'server-only and site-allowed keys are apart');
     foreach (['problems', 'update_email', 'admin_bar', 'indexnow', 'mcp', 'csp', 'admin_slug'] as $k) {
         check(in_array($k, App::serverOnly(), true), "$k is server-only");
     }
-    $site = require "$root/site/config.php";
-    $marker = ['set-by' => 'site/config.php'];
-    foreach (App::serverOnly() as $k) {
-        $site[$k] = $marker;
-    }
-    Fs::write("$root/site/config.php", '<?php return ' . var_export($site, true) . ";\n");
+    $marker = ['set-by' => 'site/config.json'];
+    editConfig($root, array_fill_keys(App::serverOnly(), $marker));
     $app = new App($root);
     foreach (App::serverOnly() as $k) {
-        check(($app->config[$k] ?? null) !== $marker, "$k from site/config.php is ignored");
+        check(($app->config[$k] ?? null) !== $marker, "$k from site/config.json is ignored");
     }
     check(\Lou\Problems\Reporter::settings($app)['email'] === '', 'problem reports stay off');
     $notes = implode("\n", $app->configNotes);
     foreach (App::serverOnly() as $k) {
-        check((bool) preg_match('/^config\.php: .*\b' . $k . '\b.* is ignored here/m', $notes), "the build says that $k is ignored");
+        check((bool) preg_match('/^config\.json: .*\b' . $k . '\b.* is ignored here/m', $notes), "the build says that $k is ignored");
     }
     check(!str_contains($notes, 'unknown key'), 'and it is not called unknown');
 
@@ -125,23 +121,20 @@ test('settings: site/config.php can\'t set server settings, including ones added
     check(\Lou\Problems\Reporter::settings(new App($root))['email'] === 'dev@example.com', 'var/settings.json sets it');
 });
 
-test('settings: base_url, mail and admin_language may still come from site/config.php', function () {
+test('settings: base_url, mail and admin_language may still come from the site\'s settings file', function () {
     $root = install();
-    $site = require "$root/site/config.php";
-    $site['base_url'] = 'https://site.example';
-    $site['admin_language'] = 'hu';
-    Fs::write("$root/site/config.php", '<?php return ' . var_export($site, true) . ";\n");
+    editConfig($root, ['base_url' => 'https://site.example', 'admin_language' => 'hu']);
     $app = new App($root);
     check($app->config['base_url'] === 'https://site.example', 'base_url kept');
     check($app->config['admin_language'] === 'hu', 'admin_language kept');
     check(is_array($app->config['mail'] ?? null), 'mail kept');
 });
 
-test('settings: a key Lou does not know in site/config.php is a build warning that names the likely key', function () {
+test('settings: a key Lou does not know in the site\'s settings is a build warning that names the likely key', function () {
     $root = install();
     $app = new App($root);
     check($app->configNotes === [], 'the example site has none');
-    check(!str_contains(implode("\n", Lou\Content\Site::load($app)->warnings()), 'config.php'), 'so the build has no warning about it');
+    check(!str_contains(implode("\n", Lou\Content\Site::load($app)->warnings()), 'config.'), 'so the build has no warning about it');
     foreach (glob(dirname(__DIR__, 2) . '/starters/*', GLOB_ONLYDIR) ?: [] as $starter) {
         $r = sys_get_temp_dir() . '/lou-test-' . bin2hex(random_bytes(4));
         register_shutdown_function(fn () => Fs::removeDir($r));
@@ -160,10 +153,10 @@ test('settings: a key Lou does not know in site/config.php is a build warning th
     $known = [...array_keys((new ReflectionClassConstant(App::class, 'DEFAULTS'))->getValue()), ...App::SETTINGS, ...App::SITE_KEYS];
     check(array_diff(array_keys($read), $known) === [], 'read but not on the list: ' . implode(', ', array_diff(array_keys($read), $known)));
 
-    $site = require "$root/site/config.php";
-    Fs::write("$root/site/config.php", '<?php return ' . var_export(['langauges' => ['en'], 'SEO' => [], 'colour' => 'red'] + $site, true) . ";\n");
+    $site = siteConfig($root);
+    editConfig($root, fn (array $c) => ['langauges' => ['en'], 'SEO' => [], 'colour' => 'red'] + $c);
     $app = new App($root);
-    check($app->configNotes === ['config.php: unknown key "langauges" (did you mean "languages"?), "SEO" (did you mean "seo"?), "colour" (Lou reads no setting by that name)'],
+    check($app->configNotes === ['config.json: unknown key "langauges" (did you mean "languages"?), "SEO" (did you mean "seo"?), "colour" (Lou reads no setting by that name)'],
         'got: ' . implode(' | ', $app->configNotes));
     check(in_array($app->configNotes[0], Lou\Content\Site::load($app)->warnings(), true), 'the build lists it as a warning');
     check($app->config['languages'] === $site['languages'], 'and the site still loads with its own languages');

@@ -92,7 +92,7 @@ test('release: the zip holds code, a starter and the installer, never site/, var
         $names[] = $zip->getNameIndex($i);
     }
     foreach (['lou/lou', 'lou/src/App.php', 'lou/stubs/_lou/admin.php', 'lou/vendor-bundled/phpmailer/PHPMailer.php',
-              'lou/starters/example/config.php', 'lou/public/install.php', 'lou/public/index.php', 'lou/release.json'] as $n) {
+              'lou/starters/example/config.json', 'lou/public/install.php', 'lou/public/index.php', 'lou/release.json'] as $n) {
         check(in_array($n, $names, true), "missing $n");
     }
     foreach ($names as $n) {
@@ -240,7 +240,7 @@ test('update: before the repository moves, asks the former address and trusts it
     check(hash_file('sha256', $u->download()) === hash_file('sha256', $zip), 'downloaded from the former address');
 
     // an install that names its own repository trusts only that one
-    file_put_contents("$root/site/config.php", "<?php return ['updates' => ['repo' => 'acme/lou-fork']];");
+    editConfig($root, fn () => ['format' => 2, 'updates' => ['repo' => 'acme/lou-fork']]);
     $own = new Updater(new App($root), new FakeReleaseHttp(['https://api.github.com/repos/acme/lou-fork/releases/latest' => $release($oldAsset)]), false);
     check($own->trustedRepos() === ['acme/lou-fork'], 'no former addresses for a configured repository');
     check($own->releasesPage() === 'https://github.com/acme/lou-fork/releases', 'the releases page follows a configured repository');
@@ -897,7 +897,7 @@ test('updates: the upload section links the releases page in a new tab', functio
     $page = $admin->handle(admin_req('GET', 'updates', [], ['headers' => ['accept' => 'text/html']]))->body;
     contains($page, 'from the <a href="https://github.com/' . Updater::REPO . '/releases" target="_blank" rel="noopener">releases page</a> and upload it here', 'linked releases page');
     $root = install();
-    file_put_contents("$root/site/config.php", "<?php return ['updates' => ['repo' => 'not a repo']];");
+    editConfig($root, fn () => ['format' => 2, 'updates' => ['repo' => 'not a repo']]);
     check((new Updater(new App($root), null, false))->releasesPage() === 'https://github.com/' . Updater::REPO . '/releases', 'a bad updates.repo falls back to the default page');
 });
 

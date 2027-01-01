@@ -81,8 +81,7 @@ test('error pages: without an error template or not-found page, plain neutral pa
 
 test('error pages: with every language prefixed, the web root uses the default language\'s folder', function () {
     $root = install();
-    $cfg = (string) file_get_contents("$root/site/config.php");
-    file_put_contents("$root/site/config.php", str_replace("'prefix_default'   => false", "'prefix_default'   => true", $cfg));
+    editConfig($root, ['prefix_default' => true]);
     $app = new App($root);
     check($app->config['prefix_default'] === true, 'config changed');
     (new Builder($app))->build();
@@ -175,9 +174,8 @@ test('admin url: .env.php wins over the Security page (and can turn it off), so 
         check(false, 'an invalid address is an error, not silently public');
     } catch (Lou\LouException) {
     }
-    // site/config.php (and so an assistant's draft) can't set it
-    $cfg = (string) file_get_contents($app->siteDir . '/config.php');
-    file_put_contents($app->siteDir . '/config.php', str_replace("return [\n", "return [\n    'admin_slug' => 'set-by-the-site-123',\n", $cfg));
+    // the site's settings file (and so an assistant's draft) can't set it
+    editConfig($app->root, ['admin_slug' => 'set-by-the-site-123']);
     unlink($app->envFile());
     check((new App($app->root))->adminSlug() === 'k3jx9q2mzt7v4pw8ra1c', 'site config ignored');
 });

@@ -8,7 +8,7 @@ namespace Lou\Content;
  * Search engine and social sharing data for a page: the document title, robots rule, share image and
  * structured data (JSON-LD). Used by the View at build time and by the admin's page settings.
  *
- * Settings come from 'seo' in site/config.php (see DEFAULTS). Per page, the JSON may set
+ * Settings come from 'seo' in site/config.json (see DEFAULTS). Per page, the JSON may set
  * "seo_title" (used as the whole <title>), "noindex" (true hides the page from search engines and the
  * sitemap) and "share_image" (an /assets/ path; otherwise the page's first image field is used).
  * Every value returned here is unescaped: the View escapes.
@@ -43,7 +43,7 @@ final class Seo
         return (bool) $this->config()[$key];
     }
 
-    /** {site} in the title pattern: site_name or company from Site details, else 'name' in site/config.php. */
+    /** {site} in the title pattern: site_name or company from Site details, else 'name' in site/config.json. */
     public function siteName(string $lang): string
     {
         $g = $this->site->globals($lang);

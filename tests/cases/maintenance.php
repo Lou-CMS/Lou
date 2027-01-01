@@ -200,7 +200,7 @@ test('maintenance: admin page turns it on and off, the top bar shows it, and onl
 
 test('maintenance: site files cannot turn it on or off', function () {
     $app = maint_setup();
-    Fs::write($app->siteDir . '/config.php', "<?php return array_replace(require '" . dirname(__DIR__, 2) . "/site/config.php', ['maintenance' => true]);");
+    editConfig($app->root, ['maintenance' => true]);
     check(!(new Maintenance(new App($app->root)))->isOn(), 'not a site setting');
 });
 
