@@ -5,15 +5,19 @@ declare(strict_types=1);
 use Lou\Admin\Users;
 use Lou\App;
 use Lou\Build\Builder;
+use Lou\Env;
 use Lou\Http\HttpClient;
 use Lou\Http\Request;
+use Lou\Integrations;
 use Lou\LouException;
+use Lou\Problems\ProblemLog;
 use Lou\Setup\Deployer;
 use Lou\Setup\Installer;
 use Lou\Setup\InstallerApp;
 use Lou\Setup\Release;
 use Lou\Setup\Requirements;
 use Lou\Setup\SiteArchive;
+use Lou\Setup\UpdateNotice;
 use Lou\Setup\Updater;
 use Lou\Support\Fs;
 
@@ -895,4 +899,85 @@ test('updates: the upload section links the releases page in a new tab', functio
     $root = install();
     file_put_contents("$root/site/config.php", "<?php return ['updates' => ['repo' => 'not a repo']];");
     check((new Updater(new App($root), null, false))->releasesPage() === 'https://github.com/' . Updater::REPO . '/releases', 'a bad updates.repo falls back to the default page');
+});
+
+test('update emails: after the update check, plugins still see that the page was sent', function () {
+    $root = install();
+    Fs::write("$root/var/settings.json", '{"update_email": "dev@example.com"}');
+    touch("$root/var/update-check.attempt");   // checked just now, so nothing asks GitHub
+    // PHP-FPM's function answers false when it is called a second time
+    $php = 'function fastcgi_finish_request(): bool { static $n = 0; return $n++ === 0; }'
+        . 'require ' . var_export(dirname(__DIR__, 2) . '/src/autoload.php', true) . ';'
+        . 'Lou\Setup\UpdateNotice::afterResponse($argv[1]); echo Lou\Http\Response::finish() ? "sent" : "not sent";';
+    $out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($php) . ' ' . escapeshellarg($root) . ' 2>&1');
+    check($out === 'sent', $out);
+});
+
+test('update emails: one per new version to the chosen address, tried again an hour after a failure', function () {
+    ProblemLog::resetNoted();
+    [$admin, $session, $app, $db] = admin_setup();
+    $html = ['headers' => ['accept' => 'text/html']];
+    $updates = fn (): string => (new Lou\Admin\AdminApp(new App($app->root), $db, $session))->handle(admin_req('GET', 'updates', [], $html))->body;
+    $asset = 'https://github.com/' . Updater::REPO . '/releases/download/v9.1.0/lou-9.1.0.zip';
+    $http = new FakeReleaseHttp(['https://api.github.com/repos/' . Updater::REPO . '/releases/latest' => ['status' => 200, 'body' => json_encode([
+        'tag_name' => 'v9.1.0', 'body' => "### New\r\n\r\n- Something good\r\n\r\n### Security\r\n\r\n- A fix", 'html_url' => 'https://github.com/' . Updater::REPO . '/releases/tag/v9.1.0',
+        'assets' => [['name' => 'lou-9.1.0.zip', 'browser_download_url' => $asset]]])]]);
+    $mailer = new ArrayMailer();
+    $send = function (int $now) use ($app, $http, $mailer): bool {
+        $app = new App($app->root);
+        $integrations = new Integrations($app, Env::load($app));
+        $integrations->useMailer($mailer);
+        return UpdateNotice::sendDue($app, new Updater($app, $http, false), $integrations, $now);
+    };
+    (new Updater($app, $http, false))->check();
+    $t0 = 1_800_000_000;
+    check(!$send($t0) && $mailer->sent === [], 'off until there is an address');
+
+    check($admin->handle(admin_req('POST', 'update-email', ['email' => 'not-an-address']))->status === 422, 'a bad address is refused');
+    $r = $admin->handle(admin_req('POST', 'update-email', ['email' => 'dev@example.com'], $html));
+    check($r->status === 303 && str_contains($r->headers['Location'], 'r=updates&saved=1'), 'saved');
+
+    $mailer->fail = true;
+    check(!$send($t0), 'the mail server is down');
+    check(in_array('update-email-failed', array_column((new ProblemLog($app->root))->groups(), 'code'), true), 'noted on Site health');
+    $mailer->fail = false;
+    check(!$send($t0 + 60), 'no retry right away');
+    check($send($t0 + UpdateNotice::RETRY), 'sent an hour later');
+    $m = $mailer->sent[0];
+    check($m->to === ['dev@example.com'], 'to the chosen address');
+    contains($m->subject, 'Lou 9.1.0 is available, with security fixes');
+    contains($m->text, 'runs ' . App::VERSION);
+    contains($m->text, '- Something good');
+    check(!str_contains($m->text, "\r") && !str_contains($m->text, 'admin.php') && !str_contains($m->text, $app->adminPath()), 'no admin address');
+    check(!$send($t0 + 40 * 86400) && count($mailer->sent) === 1, 'once per version');
+
+    $page = $updates();
+    contains($page, 'New versions of Lou are emailed to dev@example.com.');
+    contains($page, 'Last email:');
+
+    $admin->handle(admin_req('POST', 'update-email', ['email' => 'new@example.com'], $html));
+    Fs::writeJson($app->varDir . '/updated.json', ['from' => App::VERSION, 'to' => '9.1.0', 'signed' => true, 'at' => gmdate('c')]);
+    check(!$send($t0 + 41 * 86400), 'not about a version that was just installed');
+    unlink($app->varDir . '/updated.json');
+    check($send($t0 + 41 * 86400) && $mailer->sent[1]->to === ['new@example.com'], 'a new address hears about it too');
+
+    Fs::write($app->root . '/.env.php', "<?php return ['update_channel' => 'main'];\n");
+    check(!str_contains($updates(), 'r=update-email'), 'not offered on the main channel');
+    unlink($app->root . '/.env.php');
+    $admin->handle(admin_req('POST', 'update-email', ['email' => ''], $html));
+    check(UpdateNotice::address(new App($app->root)) === '', 'off again');
+    [$editor] = admin_setup('editor');
+    check($editor->handle(admin_req('POST', 'update-email', ['email' => 'x@example.com']))->status === 403, 'admins only');
+});
+
+test('update emails: which release texts mean security fixes, and long ones are cut', function () {
+    foreach (["### Security\n\n- x", "### Fixed\n\n- Security: the installer refuses x"] as $yes) {
+        check(UpdateNotice::fixesSecurity($yes), $yes);
+    }
+    foreach (["### New\n\n- **Security checks on every change.** x", "- Settings → Security has x", ''] as $no) {
+        check(!UpdateNotice::fixesSecurity($no), $no);
+    }
+    $long = UpdateNotice::notes(str_repeat("- árvíztűrő tükörfúrógép\n", 2000));
+    check(strlen($long) < 12100 && mb_check_encoding($long, 'UTF-8') && str_ends_with($long, "tükörfúrógép\n…"), 'cut at a line');
+    check(UpdateNotice::notes(null) === '', 'no text');
 });

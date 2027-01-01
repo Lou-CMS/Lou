@@ -1,14 +1,14 @@
 {
     "id": "central",
     "name": "Lou Central",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "lou": ">=0.17.0 <1.0",
     "requires": [],
-    "summary": "Connects this site to your own Lou Central, which shows the state of all your Lou sites in one place. It can only read the state: versions, problems, backups, disk space.",
+    "summary": "Connects this site to your own Lou Central, which shows the state of all your Lou sites in one place. It reads the state (versions, problems, backups, disk space) and, if you allow it, makes backups and installs updates.",
     "exposes": {
         "public_endpoints": ["central"],
         "stores_visitor_data": false,
-        "outside_services": ["Your own Lou Central, which asks this site for its state (once connected)"]
+        "outside_services": ["Your own Lou Central, which asks this site for its state, and for backups and updates if you allow them (once connected)"]
     },
     "data": {
         "var": ["plugins/central"]

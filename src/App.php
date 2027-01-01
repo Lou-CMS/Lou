@@ -98,7 +98,7 @@ final class App
      * Install settings (var/settings.json), changed in the admin or written by the installer.
      * They belong to this server, not to the site, so they override site/config.php.
      */
-    public const SETTINGS = ['base_url', 'mail', 'output_dir', 'output_swap', 'admin_language', 'endpoint_dir', 'admin_slug', 'require_2fa', 'csp', 'permissions', 'indexnow', 'protection', 'admin_host', 'cloudflare_access', 'mcp', 'admin_bar', 'problems'];
+    public const SETTINGS = ['base_url', 'mail', 'output_dir', 'output_swap', 'admin_language', 'endpoint_dir', 'admin_slug', 'require_2fa', 'csp', 'permissions', 'indexnow', 'protection', 'admin_host', 'cloudflare_access', 'mcp', 'admin_bar', 'problems', 'update_email'];
 
     /**
      * The settings site/config.php may also hold (Git and CLI installs set them there). Every other key of SETTINGS

@@ -7,12 +7,17 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### New
 
+- Update emails: enter an address under Dashboard → Updates, and Lou emails it once about each new version, with what's
+  new. The subject says when a release fixes security problems. With an address set, the daily check also runs after form
+  messages and assistants' requests, not only while an admin has the admin open. For quiet sites there is
+  `php lou update --notify` for cron.
 - Scheduled backups 1.0.0, a new plugin: backs the site up every day, week or month and keeps the newest ones. It can
   send copies to SFTP, FTPS, S3 and similar storage, WebDAV, Dropbox and Google Drive, tries again when a copy fails, and
   says on the Dashboard when backups don't arrive. Install it under Settings → Plugins; it is not in Lou's own zip.
-- Lou Central 1.0.0, a new plugin: connects the site to your own Lou Central, a separate app that shows how all your Lou
-  sites are doing in one place. It can only read the state (versions, problems, backups, disk space and the like), not
-  change anything. You connect it with a link that works once, and can disconnect it at any time. Not in Lou's own zip.
+- Lou Central 1.1.0, a new plugin: connects the site to your own Lou Central, a separate app that shows how all your Lou
+  sites are doing in one place (versions, problems, backups, disk space and the like). If you allow it, Lou Central can
+  also make backups and install updates of Lou and the official plugins, always after a backup. It can't change anything
+  else. You connect it with a link that works once, and can disconnect it at any time. Not in Lou's own zip.
 - Plugins can put a page under Backups or Settings in the menu, and do work after an admin page was sent.
 - New documentation: short pages for newcomers, editors, assistants and hosting, with `docs/README.md` as the index.
   The `INSTALL.md` in the release zip is a shorter install guide.

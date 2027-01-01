@@ -13,6 +13,24 @@ Lou looks for a new version once a day, while an administrator has the admin ope
 
 Security fixes are marked in the list of changes. Install those soon.
 
+## Get an email about new versions
+
+Enter an address under **Update emails** on the Updates page. Lou sends one email per new version, with what changed. The subject says so if there is a security fix.
+
+With an address set, Lou also looks for updates after form messages and assistants’ requests, not only while the admin is open.
+
+<details><summary>For a site that hardly anyone opens</summary>
+
+Add a daily cron job. It is also needed on servers that can’t send a page first and check afterwards, which means anything but PHP-FPM and LiteSpeed.
+
+```
+0 7 * * * php ~/lou/lou update --notify >/dev/null
+```
+
+A site that is updated through Git, or that follows the main branch, gets no emails.
+
+</details>
+
 ## If the server can’t reach GitHub
 
 Download the zip from the [releases page](https://github.com/Lou-CMS/Lou/releases) and choose it under **Upload a release** on the same page.

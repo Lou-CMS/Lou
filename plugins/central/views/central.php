@@ -5,6 +5,7 @@
  * @var callable $time
  * @var Lou\Admin\I18n $t
  * @var ?array<string, mixed> $connection
+ * @var bool $work whether it may make backups and install updates
  * @var ?string $connectLink
  * @var ?int $codeUntil
  * @var ?string $impossible
@@ -14,12 +15,14 @@
 use Lou\Admin\CopyField;
 
 $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
-$code = static function (string $button, bool $primary) use ($self, $csrfField, $t, $hasTotp): string {
-    return '<form method="post" action="' . $self . '?r=central-code" class="stack">' . $csrfField
+$form = static function (string $route, string $more, string $button, bool $primary) use ($self, $csrfField, $t, $hasTotp): string {
+    return '<form method="post" action="' . $self . '?r=' . $route . '" class="stack">' . $csrfField . $more
         . '<label>' . $t('Your password') . ' <input type="password" name="password" autocomplete="current-password" required></label>'
         . ($hasTotp ? '<label>' . $t('Two-step code') . ' <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required></label>' : '')
         . '<p><button class="btn' . ($primary ? ' btn-primary' : '') . '" type="submit">' . $button . '</button></p></form>';
 };
+$code = static fn (bool $primary): string => $form('central-code', '<label class="check"><input type="checkbox" name="work" value="1" checked> '
+    . $t('Let Lou Central also make backups and install updates') . '</label>', $t('Make a connection link'), $primary);
 ?>
 <h1>Lou Central</h1>
 <p class="lead muted"><?= $t('Lou Central is a separate app that shows how all your Lou sites are doing in one place. Connect this site to see it there too.') ?></p>
@@ -42,9 +45,19 @@ $code = static function (string $button, bool $primary) use ($self, $csrfField, 
   <dd><?= $e($connection['name'] !== '' ? $connection['name'] : 'Lou Central') ?><?php if ($connection['address'] !== ''): ?><br><small class="muted"><?= $e($connection['address']) ?></small><?php endif ?></dd>
   <dt><?= $t('Connected by') ?></dt>
   <dd><?= $e($connection['by']) ?>, <?= $time(gmdate('c', (int) $connection['at'])) ?></dd>
+  <dt><?= $t('What it may do') ?></dt>
+  <dd><?= $work ? $t('See how the site is doing, make backups, install updates') : $t('Only see how the site is doing') ?></dd>
   <dt><?= $t('Last asked') ?></dt>
   <dd><?= $connection['last'] === null ? $t('Not yet') : $time(gmdate('c', (int) $connection['last'])) ?></dd>
 </dl>
+<?php if ($work): ?>
+<form method="post" action="<?= $self ?>?r=central-allow"><?= $csrfField ?>
+  <button class="btn" type="submit"><?= $t('Stop allowing backups and updates') ?></button></form>
+<?php else: ?>
+<details class="fold fold-small"><summary><?= $t('Allow backups and updates') ?></summary>
+  <?= $form('central-allow', '<input type="hidden" name="work" value="1">', $t('Allow'), false) ?>
+</details>
+<?php endif ?>
 <form method="post" action="<?= $self ?>?r=central-disconnect" data-confirm="<?= $t('Disconnect? Lou Central stops seeing this site at once. To connect it again you need a new link.') ?>"><?= $csrfField ?>
   <button class="btn btn-danger" type="submit"><?= $t('Disconnect') ?></button></form>
 </section>
@@ -54,7 +67,7 @@ $code = static function (string $button, bool $primary) use ($self, $csrfField, 
 <section class="widget settings-section">
 <h2><?= $t('Connect this site') ?></h2>
 <p><?= $t('Make a connection link here, then paste it into Lou Central within 15 minutes.') ?></p>
-<?= $code($t('Make a connection link'), true) ?>
+<?= $code(true) ?>
 </section>
 <?php endif ?>
 
@@ -68,7 +81,16 @@ $code = static function (string $button, bool $primary) use ($self, $csrfField, 
   <li><?= $t('How many messages are unread, and how many administrators have no two-step login') ?></li>
   <li><?= $t('Whether assistants (MCP) and maintenance mode are on') ?></li>
 </ul>
-<p><?= $t('It can’t sign in, change anything, or read your pages, users or messages.') ?></p>
+<p><?= $t('It can’t sign in, change your pages or settings, or read your pages, users or messages.') ?></p>
+</section>
+
+<section class="widget settings-section">
+<h2><?= $t('What it can do if you allow it') ?></h2>
+<ul>
+  <li><?= $t('Make a backup on this server. The newest {n} it made are kept, your other backups are never deleted.', ['n' => (string) Lou\Plugin\Central\Work::KEEP]) ?></li>
+  <li><?= $t('Install the newest Lou and newer versions of the official plugins, after a backup, and rebuild the site') ?></li>
+</ul>
+<p><?= $t('This site downloads updates from Lou’s own releases and checks their signature, exactly as on the Updates page. Lou Central can’t send files or go back to an older version.') ?></p>
 </section>
 
 <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
@@ -78,6 +100,6 @@ $code = static function (string $button, bool $primary) use ($self, $csrfField, 
 <?php if ($connection !== null && $connectLink === null && $impossible === null): ?>
 <details class="fold fold-small"><summary><?= $t('Connect another Lou Central instead') ?></summary>
   <p><?= $t('The one connected now stays until the new link is used.') ?></p>
-  <?= $code($t('Make a connection link'), false) ?>
+  <?= $code(false) ?>
 </details>
 <?php endif ?>
