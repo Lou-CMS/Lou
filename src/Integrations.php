@@ -44,7 +44,7 @@ final class Integrations
             'log'   => new LogMailer($this->app->varDir . '/mail.log', $this->logSender()),
             'smtp'  => new PhpMailerMailer(
                 (array) $this->env->require('smtp'),
-                (string) ($this->config('mail.from') ?? throw new LouException("Missing 'mail.from' in site/config.php")),
+                (string) ($this->config('mail.from') ?? throw new LouException("Missing 'mail.from' in {$this->app->settingsFile()}")),
                 (string) $this->config('mail.from_name', $this->app->config['name']),
             ),
             default => throw new LouException("Unknown mail.transport '{$this->config('mail.transport')}'"),

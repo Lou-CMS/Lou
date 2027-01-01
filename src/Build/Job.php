@@ -381,17 +381,19 @@ final class Job
     }
 
     /**
-     * The App again, with site/config.php as the publish just wrote it: this request read the old one, so a form or
+     * The App again, with the site's settings file as the publish just wrote it: this request read the old one, so a form or
      * language added in the same publish would otherwise only count from the next build. opcache could hand back the
      * old file for a few seconds, so it forgets it first.
      */
     private static function reread(App $app): App
     {
-        $file = $app->siteDir . '/config.php';
-        if (function_exists('opcache_invalidate')) {
-            @opcache_invalidate($file, true);
+        foreach (\Lou\SiteConfig::NAMES as $name) {
+            $file = $app->siteDir . '/' . $name;
+            if (function_exists('opcache_invalidate') && str_ends_with($name, '.php')) {
+                @opcache_invalidate($file, true);
+            }
+            clearstatcache(true, $file);
         }
-        clearstatcache(true, $file);
         return new App($app->root, $app->siteDir);
     }
 

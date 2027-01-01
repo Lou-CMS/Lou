@@ -14,7 +14,7 @@ use Lou\Support\Fs;
  * Unpacks a site from a zip into a site/ folder. Two kinds are accepted:
  *
  * - a Lou backup (manifest.json + site/ + lou.sqlite), checked like `lou restore` does;
- * - any zip that holds a site folder: the shallowest folder with config.php and content/ is taken, so a
+ * - any zip that holds a site folder: the shallowest folder with config.json (or config.php) and content/ is taken, so a
  *   GitHub "Download ZIP" of a client repository (example.com-site-main/site/…) works as it is.
  */
 final class SiteArchive
@@ -36,7 +36,7 @@ final class SiteArchive
         if ($zip->open($zipFile, \ZipArchive::RDONLY) !== true) {
             throw new LouException('The uploaded file is not a zip');
         }
-        $isBackup = $zip->locateName('manifest.json') !== false && $zip->locateName('site/config.php') !== false;
+        $isBackup = $zip->locateName('manifest.json') !== false && ($zip->locateName('site/config.json') !== false || $zip->locateName('site/config.php') !== false);
         if ($isBackup) {
             $zip->close();
             // Backup needs an App only for its paths; $scratch stands in for the install root.
@@ -63,7 +63,7 @@ final class SiteArchive
             }
             $prefix = null;
             foreach ($names as $name) {
-                if (preg_match('#^((?:[^/]+/)*)config\.php$#', $name, $m)
+                if (preg_match('#^((?:[^/]+/)*)config\.(?:json|php)$#', $name, $m)
                     && in_array($m[1] . 'content/', array_map(static fn ($n) => substr($n, 0, strlen($m[1]) + 8), $names), true)
                     && ($prefix === null || strlen($m[1]) < strlen($prefix))) {
                     $prefix = $m[1];
@@ -71,7 +71,7 @@ final class SiteArchive
             }
             if ($prefix === null) {
                 Backup::refuseFinishedPages($zip);
-                throw new LouException('No Lou site found in the zip: it needs a folder with config.php and content/ (usually site/)');
+                throw new LouException('No Lou site found in the zip: it needs a folder with config.json and content/ (usually site/)');
             }
 
             $total = 0;

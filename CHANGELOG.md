@@ -7,6 +7,16 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### New
 
+- **`site/config.json`: the site's settings as data.** Lou now reads the settings from `site/config.json` when a site
+  has one: the same keys as `site/config.php`, as a JSON object, plus `"format": 2`, the number that says how the
+  site's files are laid out. A site with `config.php` works as before. Nothing converts a site yet: that comes with the
+  update that follows. Assistants may write `config.json`, with the same refusals as for `config.php` (no server
+  settings), and Lou refuses a site whose format is newer than it knows instead of guessing.
+
+## 0.18.0
+
+### New
+
 - Update emails: enter an address under Dashboard → Updates, and Lou emails it once about each new version, with what's
   new. The subject says when a release fixes security problems. With an address set, the daily check also runs after form
   messages and assistants' requests, not only while an admin has the admin open. For quiet sites there is
@@ -22,6 +32,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
   content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
   --back --root=.` does the same. It works for updates made from this version on.
 - Plugins can put a page under Backups or Settings in the menu, and do work after an admin page was sent.
+- New documentation: short pages for newcomers, editors, assistants and hosting, with `docs/README.md` as the index.
+  The `INSTALL.md` in the release zip is a shorter install guide.
 
 ### Changed
 

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Lou\Setup;
 
+use Lou\SiteConfig;
+
 /**
- * The sites a new Lou site can start from: the folders in starters/ of a release that have a config.php. Used by the
+ * The sites a new Lou site can start from: the folders in starters/ of a release that have a settings file (config.json, or config.php). Used by the
  * web installer and by Lou Desktop. In the repository the company site is site/ itself (Release copies it to
  * starters/example/).
  */
@@ -21,10 +23,12 @@ final class Starters
     public static function all(string $root): array
     {
         $dirs = [];
-        foreach (glob("$root/starters/*/config.php") ?: [] as $config) {
-            $dirs[basename(dirname($config))] = dirname($config);
+        foreach (glob("$root/starters/*", GLOB_ONLYDIR) ?: [] as $dir) {
+            if (SiteConfig::nameIn($dir) !== null) {
+                $dirs[basename($dir)] = $dir;
+            }
         }
-        if (!isset($dirs['example']) && is_dir("$root/tests") && is_file("$root/site/config.php")) {
+        if (!isset($dirs['example']) && is_dir("$root/tests") && SiteConfig::nameIn("$root/site") !== null) {
             $dirs['example'] = "$root/site";   // a checkout of the repository
         }
         $out = [];
@@ -38,10 +42,10 @@ final class Starters
     private static function siteName(string $dir): ?string
     {
         try {
-            $c = (static fn (string $f) => require $f)("$dir/config.php");
+            $c = SiteConfig::read($dir)->data;
         } catch (\Throwable) {
             return null;
         }
-        return is_array($c) && is_string($c['name'] ?? null) ? $c['name'] : null;
+        return is_string($c['name'] ?? null) ? $c['name'] : null;
     }
 }

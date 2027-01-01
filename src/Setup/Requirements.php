@@ -179,7 +179,7 @@ final class Requirements
         try {
             $app = new App($root);
         } catch (\Throwable $e) {
-            return [...$r, $this->item(self::FAIL, 'site/config.php', $e->getMessage())];
+            return [...$r, $this->item(self::FAIL, 'site/' . (\Lou\SiteConfig::nameIn("$root/site") ?? \Lou\SiteConfig::FILE), $e->getMessage())];
         }
         $out = $app->outputDir();
         $parent = dirname($out);
@@ -197,9 +197,9 @@ final class Requirements
 
         $base = (string) $app->config['base_url'];
         if ($base === '') {
-            $r[] = $this->item(self::WARN, 'base_url', "not set: set the real https:// address in Admin → Settings or site/config.php (sitemap, hreflang, bridge URL)");
+            $r[] = $this->item(self::WARN, 'base_url', "not set: set the real https:// address in Admin → Settings or {$app->settingsFile()} (sitemap, hreflang, bridge URL)");
         } elseif (!$app->baseUrlConfigured()) {
-            $r[] = $this->item(self::FAIL, 'base_url', "still the example ($base): set the real https:// address in Admin → Settings (or site/config.php, then php lou build)");
+            $r[] = $this->item(self::FAIL, 'base_url', "still the example ($base): set the real https:// address in Admin → Settings (or {$app->settingsFile()}, then php lou build)");
         }
         if (!is_file($app->envFile())) {
             $r[] = $this->item(self::WARN, '.env.php', 'missing: copy .env.example.php to .env.php for API keys (SMTP can be set in Admin → Settings)');

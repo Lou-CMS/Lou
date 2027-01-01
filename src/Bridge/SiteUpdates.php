@@ -100,7 +100,7 @@ final class SiteUpdates
         }
         $out['note'] = $updates
             ? 'Call get_site_update with an id for the changed fields, and with diff: true for line diffs. status "pending" means it was published in the admin but is not on the live site yet (see unfinished_publish).'
-            : ($history->enabled() ? 'No published updates match.' : 'Publish history is turned off in config.php (\'history\' => false).');
+            : ($history->enabled() ? 'No published updates match.' : 'Publish history is turned off in the site settings (history is false).');
         return $out;
     }
 
