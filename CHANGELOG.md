@@ -3,7 +3,7 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.18.0
 
 ### New
 
@@ -19,6 +19,8 @@ text of its GitHub release (`php lou release-notes --version=X`).
   also make backups and install updates of Lou and the official plugins, always after a backup. It can't change anything
   else. You connect it with a link that works once, and can disconnect it at any time. Not in Lou's own zip.
 - Plugins can put a page under Backups or Settings in the menu, and do work after an admin page was sent.
+- New documentation: short pages for newcomers, editors, assistants and hosting, with `docs/README.md` as the index.
+  The `INSTALL.md` in the release zip is a shorter install guide.
 
 ### Changed
 
