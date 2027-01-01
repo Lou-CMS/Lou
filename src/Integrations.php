@@ -20,7 +20,7 @@ use Lou\Support\Arr;
 
 /**
  * Builds the configured mailer, captchas and webhooks (newsletter providers come with the Newsletter plugin).
- * Non-secret settings come from site/config.php, secrets from .env.php.
+ * Non-secret settings come from site/config.json, secrets from .env.php.
  */
 final class Integrations
 {

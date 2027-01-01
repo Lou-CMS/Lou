@@ -359,9 +359,9 @@ test('form uploads: the submission page lists the files; downloads are safe, aud
 
 test('form uploads: a form with a file field gets enctype="multipart/form-data" from $v->forms->attrs()', function () {
     $root = install();
-    $cfg = require "$root/site/config.php";
+    $cfg = siteConfig($root);
     $cfg['forms']['contact']['fields']['cv'] = 'file|types:pdf';
-    file_put_contents("$root/site/config.php", '<?php return ' . var_export($cfg, true) . ';');
+    editConfig($root, fn () => $cfg);
     $app = new App($root);
     (new Lou\Build\Builder($app))->build();
     $html = (string) file_get_contents($app->outputDir() . '/kapcsolat/index.html');

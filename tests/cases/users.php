@@ -436,9 +436,9 @@ test('totp: admins can require it for everyone (after turning it on themselves) 
     check($kliens->handle(admin_req('GET', 'pages', [], HTML))->status === 200, 'free to work once set up');
     contains($kliens->handle(admin_req('POST', 'totp-disable', ['password' => 'kliens-jelszo-12'], HTML))->body, 'it can’t be turned off');
 
-    // site/config.php (which an assistant's draft can change) can't switch the requirement off
-    file_put_contents("$app->root/site/config.php", str_replace("'base_url'", "'require_2fa' => false,\n    'base_url'", (string) file_get_contents("$app->root/site/config.php")));
-    check((new App($app->root))->config['require_2fa'] === true, 'the server setting wins over site/config.php');
+    // the site's settings file (which an assistant's draft can change) can't switch the requirement off
+    editConfig($app->root, ['require_2fa' => false]);
+    check((new App($app->root))->config['require_2fa'] === true, 'the server setting wins over the site\'s file');
     check($kliens->handle(admin_req('GET', 'pages', [], HTML))->status === 200, 'still allowed (has 2FA)');
 
     // lost phone: the admin resets it, the user is signed out

@@ -17,12 +17,11 @@ use Lou\Support\Fs;
 function destination_install(array $destinations, bool $desktop = false): string
 {
     $root = install();
-    $cfgFile = "$root/site/config.php";
-    $cfg = require $cfgFile;
+    $cfg = siteConfig($root);
     foreach ($destinations as $id => $dest) {
         $cfg['forms'][$id]['destination'] = $dest;
     }
-    file_put_contents($cfgFile, '<?php return ' . var_export($cfg, true) . ';');
+    editConfig($root, fn () => $cfg);
     if ($desktop) {
         Fs::write("$root/.env.php", "<?php return ['profile' => 'desktop'];\n");
     }
@@ -122,7 +121,7 @@ test('form destinations: on Lou Desktop a form without one is hidden, with a war
 
 // ------------------------------------------------------------------ Forms → Settings (admin choice, Routing)
 
-test('form destinations: an admin choice wins over site/config.php and keeps other plugins\' actions', function () {
+test('form destinations: an admin choice wins over the site\'s settings file and keeps other plugins\' actions', function () {
     $def = ['fields' => ['email' => 'required|email'], 'destination' => ['service' => 'formspree', 'id' => 'xyzabcd'], 'actions' => [
         ['store'], ['email', 'to' => ['old@example.com'], 'reply_to' => 'email'], ['webhook', 'webhook' => 'zapier'], ['crm', 'list' => 'x'],
     ]];

@@ -196,6 +196,29 @@ final class Workspace implements ChangeSource
         $this->saveMeta($meta);
     }
 
+    /**
+     * After the live site's files moved to a newer format: moves this workspace's snapshot and its own copy the same
+     * way, so its changes stay what they were instead of turning into conflicts. A copy that can't be moved (a draft
+     * with a broken or unchecked config.php) is left as it is, and meets the change as a conflict like any other.
+     */
+    public function migrate(): void
+    {
+        if (!$this->exists()) {
+            return;
+        }
+        $old = $this->siteDir() . '/' . \Lou\SiteConfig::OLD_FILE;
+        try {
+            if (\Lou\Setup\Migrations::pending($this->siteDir()) && is_file($old)
+                && PathPolicy::checkContent(\Lou\SiteConfig::OLD_FILE, (string) file_get_contents($old)) !== []) {
+                return;
+            }
+            // the copy first: when it can't be moved, the snapshot stays too
+            \Lou\Setup\Migrations::migrateDir($this->siteDir());
+            \Lou\Setup\Migrations::migrateDir($this->baseDir());
+        } catch (\Throwable) {
+        }
+    }
+
     // ---------------------------------------------------------------- changes
 
     /** @return array{added: list<string>, modified: list<string>, deleted: list<string>} */

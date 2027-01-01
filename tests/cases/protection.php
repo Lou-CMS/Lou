@@ -79,16 +79,16 @@ test('protection: built-in puzzles verify once, for their purpose, until they ex
     check($pow->verify($answer, ''), 'the real answer still works after the bad ones');
 });
 
-test('protection: site files can\'t change login protection; the admin\'s form settings win over site/config.php', function () {
+test('protection: site files can\'t change login protection; the admin\'s form settings win over the site\'s settings file', function () {
     $root = install();
-    $cfg = require "$root/site/config.php";
+    $cfg = siteConfig($root);
     $cfg['protection'] = ['login' => ['captcha' => 'off', 'ip_limit' => 1000]];
     $cfg['forms']['contact']['captcha'] = 'turnstile';
     $cfg['forms']['contact']['rate_limit'] = ['max' => 50, 'window' => 60];
-    file_put_contents("$root/site/config.php", '<?php return ' . var_export($cfg, true) . ';');
+    editConfig($root, fn () => $cfg);
     $app = new App($root);
     $p = new Protection($app);
-    check($p->login() === Protection::LOGIN_DEFAULTS, 'protection in site/config.php is ignored');
+    check($p->login() === Protection::LOGIN_DEFAULTS, 'protection in the site\'s settings file is ignored');
     check($p->formCaptcha('contact') === 'turnstile' && !$p->formCaptchaFromAdmin('contact'), 'the site file decides until the admin does');
     check($p->formCaptcha('newsletter') === 'builtin', 'forms that choose nothing get the built-in check');
     check($p->formRateLimit('contact') === ['max' => 50, 'window' => 60] && $p->formRateLimit('newsletter') === ['max' => 5, 'window' => 600], 'per-form rate limit from config, else the site-wide one');

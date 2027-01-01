@@ -21,7 +21,7 @@ $sel = static fn (string $a, string $b): string => $a === $b ? ' selected' : '';
     </label>
     <p class="muted"><?= $t('The address visitors type to reach the site, such as https://www.example.hu. Saving rebuilds the live site.') ?></p>
     <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
-      <p class="muted"><?= $t('Used for the sitemap, canonical and hreflang links, preview and share links, and the assistant bridge URL. No path. It overrides <code>base_url</code> in <code>site/config.php</code>.') ?></p>
+      <p class="muted"><?= $t('Used for the sitemap, canonical and hreflang links, preview and share links, and the assistant bridge URL. No path. It overrides <code>base_url</code> in <code>site/config.json</code>.') ?></p>
     </details>
     <p><button class="btn btn-primary" type="submit"><?= $t('Save address') ?></button></p>
   </form>

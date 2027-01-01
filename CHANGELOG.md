@@ -7,16 +7,32 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### New
 
-- **`site/config.json`: the site's settings as data.** Lou now reads the settings from `site/config.json` when a site
-  has one: the same keys as `site/config.php`, as a JSON object, plus `"format": 2`, the number that says how the
-  site's files are laid out. A site with `config.php` works as before. Nothing converts a site yet: that comes with the
-  update that follows. Assistants may write `config.json`, with the same refusals as for `config.php` (no server
-  settings), and Lou refuses a site whose format is newer than it knows instead of guessing.
+- **`site/config.json`: the site's settings as data.** Lou now reads the settings from `site/config.json`: the same
+  keys as `site/config.php`, as a JSON object, plus `"format": 2`, the number that says how the site's files are laid
+  out. Assistants may write `config.json`, with the same refusals as for `config.php` (no server settings), and Lou
+  refuses a site whose format is newer than it knows instead of guessing.
+- **Your site is moved for you.** The rebuild after this update ("Rebuild now", or `php lou update`) turns
+  `site/config.php` into `site/config.json`. Nothing else changes: the site builds to the same pages. History shows it
+  as one entry that can be undone, and drafts and changes waiting for review keep their changes. `php lou migrate`
+  does the same by hand, for a site in a Git repository too. A backup or a site zip from before arrives in the new
+  format. A `config.php` that a data file can't hold (rare: it would have to make objects) is left alone, keeps
+  working, and Site health says what stands in the way.
+- **New sites start with `config.json`.** The example site and the Blog starter ship their settings as
+  `site/config.json`, and the admin's help texts name that file. A theme zip downloaded under Theme holds a placeholder
+  `config.json` instead of a `config.php`, so it uploads to sites that run this version or a newer one.
 - The documentation has two new parts: how to build a site, from an empty folder to a form and a second language, and
   reference lists of every template helper, field type, file and setting.
 - Go back after an update: Lou keeps the version it replaced, and Dashboard → Updates puts it back with one button. Your
   content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
   --back --root=.` does the same. It works for updates made from this version on.
+
+### Upgrading
+
+- `site/config.php` keeps working for now, but a later version will read `site/config.json` only. After this update
+  the site is moved by itself (see above). The comments inside `config.php` are not carried over.
+- In a Git repository that holds a site, run `php lou migrate --root=.` once and commit the result.
+- In `config.json`, a form's actions are written with their name under `"type"`:
+  `{"type": "email", "to": ["info@example.com"]}`.
 
 ## 0.18.0
 

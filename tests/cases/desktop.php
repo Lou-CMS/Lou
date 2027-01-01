@@ -51,10 +51,9 @@ test('desktop: the profile is server unless .env.php says desktop; anything else
     }
 });
 
-test('desktop: site/config.php cannot switch the profile', function () {
+test('desktop: the site\'s settings file cannot switch the profile', function () {
     $root = install();
-    $cfg = file_get_contents("$root/site/config.php");
-    Fs::write("$root/site/config.php", str_replace('return [', "return [\n    'profile' => 'desktop',", $cfg));
+    editConfig($root, ['profile' => 'desktop']);
     check(!(new App($root))->isDesktop(), 'a site file must not turn a server install into a desktop one');
 });
 
@@ -373,9 +372,7 @@ test('desktop admin: only PHP\'s built-in server on this computer may run it, an
 
 test('desktop admin: links to the site point to the local copy, not base_url', function () {
     $root = desktop_install();
-    $cfg = require "$root/site/config.php";
-    $cfg['base_url'] = 'https://www.example-shop.test';
-    file_put_contents("$root/site/config.php", '<?php return ' . var_export($cfg, true) . ';');
+    editConfig($root, ['base_url' => 'https://www.example-shop.test']);
     $app = new App($root);
     $local = new \Lou\Http\Request('GET', [], [], ['host' => '127.0.0.1:49152'], '127.0.0.1');
     check($app->siteUrl($local) === 'http://127.0.0.1:49152', 'the local server: ' . $app->siteUrl($local));
@@ -393,8 +390,7 @@ test('desktop admin: links to the site point to the local copy, not base_url', f
 test('desktop admin: the top bar links to the local copy and to the published site', function () {
     [, $session, $app] = desktop_admin();
     $bar = static function (string $base) use ($app, $session): string {
-        $cfg = require "$app->root/site/config.php";
-        file_put_contents("$app->root/site/config.php", '<?php return ' . var_export(['base_url' => $base] + $cfg, true) . ';');
+        editConfig($app->root, ['base_url' => $base]);
         $a = new App($app->root);
         return (new AdminApp($a, new Database($a->databaseFile()), $session))
             ->handle(new \Lou\Http\Request('GET', ['r' => 'dashboard'], [], ['host' => '127.0.0.1:49152', 'accept' => 'text/html'], '127.0.0.1'))->body;

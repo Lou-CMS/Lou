@@ -15,7 +15,7 @@ use Lou\Support\Fs;
 /**
  * Whether assistants can reach the site at all (mcp.php and oauth.php), and what they may do there.
  * Settings → MCP in the admin, `php lou mcp` on the command line. Stored as 'mcp' in var/settings.json, a server
- * setting: site/config.php and an assistant's draft can't change it.
+ * setting: site/config.json and an assistant's draft can't change it.
  *
  *   'mcp' => [
  *     'enabled' => false,          // off by default

@@ -243,6 +243,15 @@ try {
             lou_report_build((new Builder($app))->build($mode, is_string($opt['out'] ?? null) ? $opt['out'] : null));
             break;
 
+        case 'migrate':
+            // moves the site's files to the format this Lou writes (after an update; the admin's rebuild does the same)
+            $done = Lou\Setup\Migrations::run($app, 'cli');
+            echo $done === null
+                ? 'Nothing to do: the site is in format ' . $app->format . ", the newest this Lou knows.\n"
+                : "Moved the site from format {$done['from']} to format {$done['to']}: " . implode(', ', $done['files']) . "\n"
+                    . "Run php lou build to rebuild it. If the site is in a Git repository, commit the change there too.\n";
+            break;
+
         case 'jobs':
             // a publish or rebuild started in the admin runs in slices; this shows, finishes or cancels it
             $job = Job::active($app);
@@ -553,6 +562,11 @@ try {
                 @unlink($zip);
             }
             echo "Updated Lou {$r['from']} → {$r['to']}" . ($r['signed'] ? ' (signature checked)' : ' (not signed)') . "\n";
+            if (!isset($opt['no-build'])) {
+                // move the site's files with the new code, in a fresh process like the build; a site that can't be moved still builds as it is
+                $proc = proc_open([PHP_BINARY, "$root/lou", 'migrate', "--root=$root"], [], $pipes);
+                is_resource($proc) && proc_close($proc);
+            }
             $rebuild('The code was updated but the build failed (see above), the previous build is still live');
             break;
 
@@ -692,6 +706,7 @@ try {
             Usage: php lou <command> [options]
 
               build [--preview] [--out=DIR]   Build the site (live by default) and swap it in atomically
+              migrate                         Move the site's files to this version's format (an update does this itself)
               jobs [show|run|cancel]          Show, finish or cancel a publish or rebuild started in the admin
               serve [--port=8000]             Build a preview and serve it with PHP's built-in server
               export --out=FILE.zip|DIR [--htaccess]

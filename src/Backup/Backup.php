@@ -336,7 +336,8 @@ final class Backup
 
     /**
      * Turn the extracted $tmp/site into the complete site to restore: files of parts not being restored are
-     * dropped, and the live site's files of those parts are copied in. With $check, what comes from the backup
+     * dropped, and the live site's files of those parts are copied in. A site in an older format is moved to this
+     * version's (Migrations). With $check, what comes from the backup
      * (and the edit history and themes it brings) must pass the upload checks first.
      */
     private function assembleSite(string $tmp, array $parts, bool $check = false): void
@@ -360,6 +361,18 @@ final class Backup
         foreach (Fs::files($this->app->siteDir) as $rel) {
             if (!in_array(self::partOf($rel), $parts, true)) {
                 Fs::copyFile($this->app->siteDir . "/$rel", "$dir/$rel");
+            }
+        }
+        if (in_array('content', $parts, true) && !\Lou\Setup\Migrations::pending($this->app->siteDir)) {
+            // a backup from an older Lou: its files are brought to this version's format before they go into place.
+            // Not while the live site itself still waits for that: then both are alike, and move together later
+            try {
+                \Lou\Setup\Migrations::migrateDir($dir);
+            } catch (LouException $e) {
+                if (\Lou\SiteConfig::formatIn($dir) > \Lou\SiteConfig::FORMAT) {
+                    throw $e;   // made by a newer Lou: this one can't read it
+                }
+                // it can't be moved (see the message): restored as it is, which Lou still reads
             }
         }
     }

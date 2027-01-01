@@ -65,7 +65,7 @@ These are in `config.json`. Passwords don’t belong there: enter them in the ad
 | `forms` | The forms. See [Forms](../building/forms.md) | None |
 | `seo` | [Search engines](#search-engines) | |
 | `mail` | `transport` (`smtp` or `log`), `from` and `from_name`. The admin’s **Settings → Email** wins | |
-| `captcha` | Public keys of outside spam checks: `turnstile` and `recaptcha`, each with a `site_key` | |
+| `captcha` | Public keys of outside spam checks: `turnstile` and `recaptcha`, each with a `site_key`. `recaptcha` also takes `min_score`, the lowest score let through | `min_score`: `0.5` |
 | `rate_limit` | How many messages one visitor may send: `{"max": 5, "window": 600}` means 5 in 600 seconds | As shown |
 | `allowed_origins` | Other domains whose pages may send to this site’s forms | None |
 | `admin` | `image_max_width`: how wide uploaded pictures may be. `repeatable`: templates whose pages contributors may delete too | `1920`, none |
@@ -78,7 +78,7 @@ These are in `config.json`. Passwords don’t belong there: enter them in the ad
 | `bridge` | `allowed_origins`: web pages that may talk to the assistant connection | None |
 | `updates` | `repo`: another GitHub repository to take updates from | Lou’s own |
 
-Lou warns about a key it doesn’t know, and guesses what you meant.
+Lou warns about a key it doesn’t know, and guesses what you meant. For a note, or a value for tools of your own, start the key with `x-`, such as `"x-note": "Ask before changing the phone number"`. Lou leaves those alone. The same works at the top of a page’s file.
 
 Other settings belong to the server, not to the site: the admin’s address, security, two-step login and the like. They are in the admin under **Settings**, and have no effect in this file.
 

@@ -195,6 +195,13 @@ final class Installer
                     Fs::copyDir(Starters::all($this->root)[$starter]['dir'], $siteDir);
                 }
                 $seeded = true;
+                try {
+                    Migrations::migrateDir($siteDir);   // a site zip from an older Lou
+                } catch (LouException $e) {
+                    if (\Lou\SiteConfig::formatIn($siteDir) > \Lou\SiteConfig::FORMAT) {
+                        throw $e;
+                    }
+                }
             }
 
             $settings = is_file($settingsFile) ? Fs::readJson($settingsFile) : [];

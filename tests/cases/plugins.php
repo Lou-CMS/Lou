@@ -140,7 +140,10 @@ test('plugins: updating turns Forms on for a site with forms, from the copy that
     check(isset(Settings::read($app)['plugins']['forms']), 'remembered in var/settings.json');
 
     $root = install();
-    file_put_contents("$root/site/config.php", preg_replace("/'forms'\s*=>/", "'old_forms' =>", (string) file_get_contents("$root/site/config.php"), 1));
+    editConfig($root, function (array $c): array {
+        unset($c['forms']);
+        return $c;
+    });
     $bare = new App($root);
     check(!Plugins::of($bare)->isEnabled('forms') && Settings::read($bare)['plugins'] === [], 'a site without forms gets no plugins');
 });

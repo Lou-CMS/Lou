@@ -733,6 +733,7 @@
       <code><![CDATA[file_get_contents($f)]]></code>
       <code><![CDATA[file_get_contents($file)]]></code>
       <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($old)]]></code>
       <code><![CDATA[file_get_contents($this->baseDir() . "/$path")]]></code>
       <code><![CDATA[file_get_contents($this->baseDir() . "/$path")]]></code>
       <code><![CDATA[file_get_contents($this->siteDir() . "/$path")]]></code>
@@ -762,6 +763,7 @@
       <code><![CDATA[file_get_contents($f)]]></code>
       <code><![CDATA[file_get_contents($file)]]></code>
       <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[file_get_contents($old)]]></code>
       <code><![CDATA[file_get_contents($this->baseDir() . "/$path")]]></code>
       <code><![CDATA[file_get_contents($this->baseDir() . "/$path")]]></code>
       <code><![CDATA[file_get_contents($this->siteDir() . "/$path")]]></code>
@@ -887,6 +889,13 @@
       <code><![CDATA[$__vars]]></code>
     </TaintedExtract>
   </file>
+  <file src="src/Setup/Migrations.php">
+    <TaintedFile>
+      <code><![CDATA[unlink("$siteDir/" . SiteConfig::OLD_FILE)]]></code>
+      <code><![CDATA[unlink($app->siteDir . "/$path")]]></code>
+      <code><![CDATA[unlink($app->siteDir . "/$path")]]></code>
+    </TaintedFile>
+  </file>
   <file src="src/Setup/Release.php">
     <TaintedFile>
       <code><![CDATA[$zipFile]]></code>
@@ -901,6 +910,8 @@
   </file>
   <file src="src/SiteConfig.php">
     <TaintedFile>
+      <code><![CDATA[file_get_contents("$siteDir/" . self::FILE)]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/" . self::FILE)]]></code>
       <code><![CDATA[file_get_contents("$siteDir/$name")]]></code>
       <code><![CDATA[file_get_contents("$siteDir/$name")]]></code>
     </TaintedFile>
@@ -909,6 +920,8 @@
       <code><![CDATA[$__file]]></code>
     </TaintedInclude>
     <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$siteDir/" . self::FILE)]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/" . self::FILE)]]></code>
       <code><![CDATA[file_get_contents("$siteDir/$name")]]></code>
       <code><![CDATA[file_get_contents("$siteDir/$name")]]></code>
     </TaintedSSRF>

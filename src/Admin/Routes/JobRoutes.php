@@ -9,7 +9,9 @@ use Lou\Build\Job;
 use Lou\Content\Workspace;
 use Lou\Http\Response;
 use Lou\LouException;
+use Lou\Problems\ProblemLog;
 use Lou\Settings;
+use Lou\Setup\Migrations;
 
 /**
  * Publish and Rebuild now as jobs (Lou\Build\Job, SPEC 6): each request runs a second or two of the build, the
@@ -80,9 +82,27 @@ trait JobRoutes
         return $this->doneAt($next['query'], $next['message']);
     }
 
+    /**
+     * Before a rebuild: a site in an older format is moved to this version's (an update brought a new format). A site
+     * that can't be moved is rebuilt as it is, which Lou still reads, and Site health says why.
+     */
+    private function migrate(): void
+    {
+        try {
+            $done = Migrations::run(new App($this->app->root), (string) $this->user());
+        } catch (LouException $e) {
+            ProblemLog::for($this->app)->record('migrate-failed', 'admin', $e->getMessage());
+            return;
+        }
+        if ($done !== null) {
+            $this->db->audit('admin', 'migrate', "site format {$done['from']} → {$done['to']}", $this->user());
+        }
+    }
+
     /** Rebuild the live site and previews with the code on disk (after an update). */
     private function rPostRebuild(): Response
     {
+        $this->migrate();
         $job = Job::start(new App($this->app->root), Job::REBUILD, (string) $this->user());
         $job->run(Job::budget(Job::$first), $this->db);
         return $this->jobPage($job);

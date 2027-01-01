@@ -130,7 +130,7 @@ test('admin host: a broken value fails closed, and .env.php wins over the Securi
 
 test('admin host: site files cannot set it', function () {
     $root = install();
-    Fs::write("$root/site/config.php", str_replace('return [', "return [\n    'admin_host' => 'evil.example', 'cloudflare_access' => ['team' => 'x', 'aud' => 'y'],", (string) file_get_contents("$root/site/config.php")));
+    editConfig($root, ['admin_host' => 'evil.example', 'cloudflare_access' => ['team' => 'x', 'aud' => 'y']]);
     $app = new App($root);
     check(!isset($app->config['admin_host']) && (new AdminAccess($app))->host() === '' && (new AdminAccess($app))->cloudflare() === null, 'ignored');
 });
