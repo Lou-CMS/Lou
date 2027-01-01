@@ -225,7 +225,7 @@ final class ChangeList
             str_starts_with($path, 'content/entries/'), str_starts_with($path, 'content/terms/') => 'entries',
             str_starts_with($path, 'collections/'), str_starts_with($path, 'taxonomies/'), str_starts_with($path, 'fields/'), str_starts_with($path, 'page-types/') => 'menu',
             str_starts_with($path, 'content/')                                  => 'text',
-            in_array($path, ['menu.json', 'config.php', 'redirects.json', 'code.json'], true) => 'menu',
+            in_array($path, ['menu.json', 'config.json', 'config.php', 'redirects.json', 'code.json'], true) => 'menu',
             str_starts_with($path, 'templates/'), in_array($path, ['custom.css', 'theme-options.json', SiteOptions::FILE], true), (bool) preg_match('#^assets/(css|js|fonts?)/#', $path) => 'design',
             str_starts_with($path, 'assets/'), $path === 'media.json'           => 'images',
             default                                                             => 'other',
@@ -273,7 +273,7 @@ final class ChangeList
         }
         return match (true) {
             $path === 'menu.json'      => self::say($tr, 'Menu'),
-            $path === 'config.php'     => self::say($tr, 'Site settings'),
+            \Lou\SiteConfig::isName($path) => self::say($tr, 'Site settings'),
             $path === 'redirects.json' => self::say($tr, 'Redirects'),
             $path === 'code.json'      => self::say($tr, 'Custom code (analytics, tracking)'),
             $path === 'custom.css'     => self::say($tr, 'Custom CSS (every page)'),

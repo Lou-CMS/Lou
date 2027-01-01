@@ -10,6 +10,7 @@ use Lou\Build\CustomCss;
 use Lou\Content\ThemeOptions;
 use Lou\LouException;
 use Lou\Plugin\SiteOptions;
+use Lou\SiteConfig;
 use Lou\Support\Html;
 
 /** Which files under site/ the LLM bridge may read and write. */
@@ -49,8 +50,8 @@ final class PathPolicy
             throw new LouException("Text files must be one of: " . implode(', ', self::TEXT_EXT) . ' (use upload_site_image for images)');
         }
         $top = explode('/', $path)[0];
-        if (!in_array($top, ['templates', 'content', 'assets', 'collections', 'taxonomies', 'fields', 'page-types', 'config.php', 'menu.json', 'redirects.json', CustomCode::FILE, CustomCss::FILE, ThemeOptions::FILE, SiteOptions::FILE], true)) {
-            throw new LouException("Files must be under templates/, content/, assets/, collections/, taxonomies/, fields/ or page-types/, or be config.php, menu.json, redirects.json, code.json, custom.css, theme-options.json, plugin-options.json");
+        if (!in_array($top, ['templates', 'content', 'assets', 'collections', 'taxonomies', 'fields', 'page-types', 'config.json', 'config.php', 'menu.json', 'redirects.json', CustomCode::FILE, CustomCss::FILE, ThemeOptions::FILE, SiteOptions::FILE], true)) {
+            throw new LouException("Files must be under templates/, content/, assets/, collections/, taxonomies/, fields/ or page-types/, or be config.json, menu.json, redirects.json, code.json, custom.css, theme-options.json, plugin-options.json");
         }
     }
 
@@ -101,16 +102,30 @@ final class PathPolicy
 
     /** Images, fonts and anything uploaded (videos, PDFs, documents…): never shown as text or diffed. */
     /**
-     * Server settings in a config.php an assistant writes: where and how the build writes (output_dir, output_swap,
-     * keep_builds) and everything App ignores in site/config.php anyway (App::serverOnly()), refused with a clear
-     * message instead of being dropped without a word.
+     * Server settings in a settings file an assistant writes: where and how the build writes (output_dir,
+     * output_swap, keep_builds) and everything App ignores in the site's settings anyway (App::serverOnly()), refused
+     * with a clear message instead of being dropped without a word.
+     * @param list<string> $topLevel the file's top-level keys
      * @return list<string>
      */
-    private static function serverKeys(string $content): array
+    private static function serverKeys(string $file, array $topLevel): array
     {
         $keys = array_unique(array_merge(['output_dir', 'output_swap', 'keep_builds'], App::serverOnly()));
-        $found = array_values(array_intersect(self::topLevelKeys($content), $keys));
-        return $found === [] ? [] : ['config.php: ' . implode(', ', $found) . ' are server settings (Admin → Settings, var/settings.json) and can\'t be set here'];
+        $found = array_values(array_intersect($topLevel, $keys));
+        return $found === [] ? [] : ["$file: " . implode(', ', $found) . ' are server settings (Admin → Settings, var/settings.json) and can\'t be set here'];
+    }
+
+    /**
+     * A config.json an assistant or an upload brings: the settings as an object, in a format this Lou reads, and
+     * without server settings.
+     * @return list<string>
+     */
+    private static function checkConfigJson(string $content): array
+    {
+        if ($problems = SiteConfig::check($content)) {
+            return $problems;
+        }
+        return self::serverKeys(SiteConfig::FILE, array_map('strval', array_keys((array) json_decode($content, true))));
     }
 
     /**
@@ -179,13 +194,16 @@ final class PathPolicy
         if ($path === SiteOptions::FILE) {
             return SiteOptions::check($content);
         }
+        if ($path === SiteConfig::FILE) {
+            return self::checkConfigJson($content);
+        }
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         return match ($ext) {
             'php'  => array_merge(
                 TemplateGuard::check($content, $path),
                 $path === 'config.php' && !preg_match('/^\s*<\?php\s.*return\s*\[/s', $content) ? ['config.php must return an array'] : [],
                 // where the build writes, and how, belong to the server (installer, var/settings.json), not to a draft
-                $path === 'config.php' ? self::serverKeys($content) : [],
+                $path === 'config.php' ? self::serverKeys('config.php', self::topLevelKeys($content)) : [],
                 $path === 'config.php' ? self::configVariables($content) : [],
             ),
             'json' => $path === CustomCode::FILE ? CustomCode::check($content) : (json_decode($content) === null && trim($content) !== 'null' ? ["$path: invalid JSON (" . json_last_error_msg() . ')'] : []),

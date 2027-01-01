@@ -104,7 +104,7 @@ final class Installer
      */
     public function starters(): array
     {
-        if (is_file($this->root . '/site/config.php')) {
+        if (\Lou\SiteConfig::nameIn($this->root . '/site') !== null) {
             return ['existing' => 'The site already in site/'];
         }
         return array_map(static fn (array $s): string => $s['name'], Starters::all($this->root));

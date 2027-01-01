@@ -407,6 +407,10 @@ final class Backup
                 foreach (PathPolicy::checkContent($as, (string) file_get_contents("$dir/$rel")) as $p) {
                     $problems[] = "$part/$rel: $p";
                 }
+            } elseif (basename($rel) === \Lou\SiteConfig::FILE && !str_contains($rel, '/content/')) {
+                foreach (PathPolicy::checkContent(\Lou\SiteConfig::FILE, (string) file_get_contents("$dir/$rel")) as $p) {
+                    $problems[] = "$part/$rel: $p";
+                }
             }
         }
         return $problems;
@@ -421,7 +425,7 @@ final class Backup
                 $problems[] = "$rel: hidden files (starting with a dot) are not allowed";
             } elseif (PathPolicy::isExecutableName($rel) && !((str_starts_with($rel, 'templates/') || $rel === 'config.php') && str_ends_with($rel, '.php'))) {
                 $problems[] = "$rel: PHP files may only be in templates/ or be config.php";
-            } elseif (str_starts_with($rel, 'templates/') || $rel === 'config.php' || $rel === \Lou\Build\CustomCode::FILE) {
+            } elseif (str_starts_with($rel, 'templates/') || \Lou\SiteConfig::isName($rel) || $rel === \Lou\Build\CustomCode::FILE) {
                 array_push($problems, ...PathPolicy::checkContent($rel, (string) file_get_contents("$siteDir/$rel")));
             }
         }
@@ -491,7 +495,7 @@ final class Backup
      */
     private static function desktopManifest(\ZipArchive $zip): ?array
     {
-        if ($zip->locateName('.lou/site.json') === false || $zip->locateName('site/config.php') === false) {
+        if ($zip->locateName('.lou/site.json') === false || ($zip->locateName('site/config.json') === false && $zip->locateName('site/config.php') === false)) {
             return null;
         }
         $files = [];

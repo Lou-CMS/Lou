@@ -45,8 +45,12 @@ final class App
     public readonly string $stubsDir;
     /** @var array<string, mixed> */
     public readonly array $config;
-    /** @var list<string> what the build says about the keys of site/config.php (Site::warnings()) */
+    /** @var list<string> what the build says about the site's settings file and its keys (Site::warnings()) */
     public readonly array $configNotes;
+    /** The site's settings file: SiteConfig::FILE, SiteConfig::OLD_FILE, or null when it has none. */
+    public readonly ?string $configFile;
+    /** The format the site's files are in (SiteConfig::FORMAT is the newest this Lou knows). */
+    public readonly int $format;
 
     public function __construct(string $root, ?string $siteDir = null)
     {
@@ -55,19 +59,19 @@ final class App
         $this->varDir = $this->root . '/var';
         $this->stubsDir = dirname(__DIR__) . '/stubs';
 
-        $file = $this->siteDir . '/config.php';
-        $site = is_file($file) ? self::load($file) : [];
-        if (!is_array($site)) {
-            throw new LouException("site/config.php must return an array");
-        }
-        $notes = [];
+        $file = SiteConfig::read($this->siteDir);
+        $site = $file->data;
+        $name = $file->file ?? SiteConfig::FILE;
+        $notes = $file->notes;
         if ($unknown = Keys::unknown($site, [...array_keys(self::DEFAULTS), ...self::SETTINGS, ...self::SITE_KEYS])) {
-            $notes[] = 'config.php: unknown key ' . implode(', ', $unknown) . ' (Lou reads no setting by that name)';
+            $notes[] = "$name: unknown key " . implode(', ', $unknown) . ' (Lou reads no setting by that name)';
         }
         if ($elsewhere = array_intersect(self::serverOnly(), array_map('strval', array_keys($site)))) {
-            $notes[] = 'config.php: ' . implode(', ', $elsewhere) . ' is ignored here (it is a setting of this server, changed in the admin)';
+            $notes[] = "$name: " . implode(', ', $elsewhere) . ' is ignored here (it is a setting of this server, changed in the admin)';
         }
         $this->configNotes = $notes;
+        $this->configFile = $file->file;
+        $this->format = $file->format;
         // server settings only (App::SETTINGS minus SITE_ALLOWED): site content, or an assistant's draft, can't move the
         // admin, turn off 2FA, the CSP or login protection, open the assistant bridge or redirect problem reports
         foreach (self::serverOnly() as $key) {
@@ -88,10 +92,10 @@ final class App
         $this->config = $config;
     }
 
-    /** Runs site/config.php on its own: it sees none of the variables of the code that loads it, and no $this. */
-    private static function load(string $__file): mixed
+    /** The site's settings file as messages name it: site/config.json, or site/config.php on a site that still has that. */
+    public function settingsFile(): string
     {
-        return require $__file;
+        return 'site/' . ($this->configFile ?? SiteConfig::FILE);
     }
 
     /**

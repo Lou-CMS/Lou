@@ -1846,7 +1846,7 @@ return [
     'LOU_SIGNING_KEY is not a signing key made by php lou release-key' => 'A LOU_SIGNING_KEY nem a php lou release-key paranccsal készült aláírókulcs',
     'The uploaded file is not a zip' => 'A feltöltött fájl nem zip',
     'This backup holds only part of the site. A new site needs a backup with both the pages and the design.' => 'Ez a mentés csak a webhely egy részét tartalmazza. Új webhelyhez olyan mentés kell, amelyben az oldalak és a dizájn is benne van.',
-    'No Lou site found in the zip: it needs a folder with config.php and content/ (usually site/)' => 'A zipben nincs Lou-webhely: kell benne egy mappa config.php fájllal és content/ mappával (általában site/)',
+    'No Lou site found in the zip: it needs a folder with config.json and content/ (usually site/)' => 'A zipben nincs Lou-webhely: kell benne egy mappa config.json fájllal és content/ mappával (általában site/)',
     'The site in the zip is too large' => 'A zipben lévő webhely túl nagy',
     'The zip has no templates or assets' => 'A zipben nincsenek sablonok és fájlok (templates, assets)',
     'That theme is not in the library' => 'Ez a téma nincs a könyvtárban',

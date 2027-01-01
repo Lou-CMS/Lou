@@ -185,6 +185,7 @@ final class History
         }
         $draft->open();
         $done = [];
+        $settings = [];
         foreach ($e['files'] as $path => $kind) {
             if (($paths !== null && !in_array($path, $paths, true)) || in_array($path, $skip, true)) {
                 continue;
@@ -194,12 +195,23 @@ final class History
             if (is_file($src)) {
                 Fs::copyFile($src, $dst, true);
             } elseif (is_file($dst)) {
-                if (in_array($path, ['config.php', 'menu.json'], true)) {
+                if ($path === 'menu.json') {
+                    continue;
+                }
+                if (\Lou\SiteConfig::isName($path)) {
+                    $settings[] = $path;   // decided below, once the other settings file is back or gone
                     continue;
                 }
                 unlink($dst);
             }
             $done[] = $path;
+        }
+        // a settings file goes only when the site keeps another one (undoing the change from config.php to config.json)
+        foreach (\Lou\SiteConfig::NAMES as $name) {
+            if (in_array($name, $settings, true) && !\Lou\SiteConfig::isOnlyOne($draft->siteDir(), $name)) {
+                unlink($draft->siteDir() . '/' . $name);
+                $done[] = $name;
+            }
         }
         $draft->touch();
         if (!$draft->hasChanges()) {

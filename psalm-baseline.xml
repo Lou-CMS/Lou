@@ -440,12 +440,6 @@
       <code><![CDATA[<?= CopyField::prose('report-' . $g['id'], $report, $t('Copy the report'), $t('Copy')) ?>]]></code>
     </TaintedTextWithQuotes>
   </file>
-  <file src="src/App.php">
-    <TaintedInclude>
-      <code><![CDATA[$__file]]></code>
-      <code><![CDATA[$__file]]></code>
-    </TaintedInclude>
-  </file>
   <file src="src/Backup/Backup.php">
     <TaintedFile>
       <code><![CDATA[$file]]></code>
@@ -665,6 +659,7 @@
     <TaintedFile>
       <code><![CDATA[file_get_contents($file)]]></code>
       <code><![CDATA[file_get_contents($file)]]></code>
+      <code><![CDATA[unlink($draft->siteDir() . '/' . $name)]]></code>
       <code><![CDATA[unlink($dst)]]></code>
     </TaintedFile>
     <TaintedSSRF>
@@ -903,6 +898,20 @@
       <code><![CDATA["$site/$rel"]]></code>
       <code><![CDATA["$site/$rel"]]></code>
     </TaintedFile>
+  </file>
+  <file src="src/SiteConfig.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$siteDir/$name")]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/$name")]]></code>
+    </TaintedFile>
+    <TaintedInclude>
+      <code><![CDATA[$__file]]></code>
+      <code><![CDATA[$__file]]></code>
+    </TaintedInclude>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$siteDir/$name")]]></code>
+      <code><![CDATA[file_get_contents("$siteDir/$name")]]></code>
+    </TaintedSSRF>
   </file>
   <file src="src/Support/FileHashes.php">
     <TaintedFile>

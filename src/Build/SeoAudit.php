@@ -114,7 +114,7 @@ final class SeoAudit
                     $this->checkShareImage($label, $img['src']);
                 } elseif ($img['from'] === 'site' && !$this->siteImageChecked) {
                     $this->siteImageChecked = true;
-                    $this->checkShareImage('seo.share_image in site/config.php', $img['src']);
+                    $this->checkShareImage('seo.share_image in ' . $this->site->app->settingsFile(), $img['src']);
                 }
             }
         }
@@ -172,7 +172,7 @@ final class SeoAudit
                 . ', print a <title> without the title pattern: use <?= $v->head() ?> (or $v->metaTitle()) in the layout';
         }
         if ($this->withoutShareImage > 0) {
-            $this->issues[] = "{$this->withoutShareImage} page(s) have no share image for social networks: set seo.share_image in site/config.php "
+            $this->issues[] = "{$this->withoutShareImage} page(s) have no share image for social networks: set seo.share_image in {$this->site->app->settingsFile()} "
                 . '(a JPEG or PNG of about 1200×630) or give the pages an image';
         }
         return $this->issues;

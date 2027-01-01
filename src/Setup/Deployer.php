@@ -67,8 +67,8 @@ final class Deployer
             throw new LouException('The install folder must be an absolute path');
         }
         $site = $this->siteSource === null ? "$source/site" : rtrim((string) realpath($this->siteSource), '/');
-        if ($this->siteSource !== null && ($site === '' || !is_file("$site/config.php"))) {
-            throw new LouException("$this->siteSource is not a Lou site folder (no config.php)");
+        if ($this->siteSource !== null && ($site === '' || \Lou\SiteConfig::nameIn($site) === null)) {
+            throw new LouException("$this->siteSource is not a Lou site folder (no config.json)");
         }
         Fs::ensureDir($target);
         if (realpath($target) === $source) {
