@@ -12,6 +12,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   site's files are laid out. A site with `config.php` works as before. Nothing converts a site yet: that comes with the
   update that follows. Assistants may write `config.json`, with the same refusals as for `config.php` (no server
   settings), and Lou refuses a site whose format is newer than it knows instead of guessing.
+- Go back after an update: Lou keeps the version it replaced, and Dashboard → Updates puts it back with one button. Your
+  content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
+  --back --root=.` does the same. It works for updates made from this version on.
 
 ## 0.18.0
 
@@ -28,9 +31,6 @@ text of its GitHub release (`php lou release-notes --version=X`).
   sites are doing in one place (versions, problems, backups, disk space and the like). If you allow it, Lou Central can
   also make backups and install updates of Lou and the official plugins, always after a backup. It can't change anything
   else. You connect it with a link that works once, and can disconnect it at any time. Not in Lou's own zip.
-- Go back after an update: Lou keeps the version it replaced, and Dashboard → Updates puts it back with one button. Your
-  content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
-  --back --root=.` does the same. It works for updates made from this version on.
 - Plugins can put a page under Backups or Settings in the menu, and do work after an admin page was sent.
 - New documentation: short pages for newcomers, editors, assistants and hosting, with `docs/README.md` as the index.
   The `INSTALL.md` in the release zip is a shorter install guide.
