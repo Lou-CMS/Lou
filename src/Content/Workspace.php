@@ -174,10 +174,10 @@ final class Workspace implements ChangeSource
     public function delete(string $path): void
     {
         $path = PathPolicy::normalise($path);
-        if (in_array($path, ['config.php', 'menu.json'], true)) {
+        $this->open();
+        if ($path === 'menu.json' || \Lou\SiteConfig::isOnlyOne($this->siteDir(), $path)) {
             throw new LouException("$path can be changed but not deleted");
         }
-        $this->open();
         $file = $this->siteDir() . '/' . $path;
         if (!is_file($file)) {
             throw new LouException("No such file: $path");

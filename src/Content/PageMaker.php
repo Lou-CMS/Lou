@@ -506,11 +506,11 @@ final class PageMaker
         return "$base-$n";
     }
 
-    /** Whether a template or config.php names the page id in quotes (e.g. $v->url('contact'), 'success' => ['page' => 'thank-you']). */
+    /** Whether a template or the settings file names the page id in quotes (e.g. $v->url('contact'), 'success' => ['page' => 'thank-you']). */
     private function namedInCode(string $id): bool
     {
         $re = '/([\'"])' . preg_quote($id, '/') . '\1/';
-        $files = [$this->app->siteDir . '/config.php'];
+        $files = array_map(fn (string $name): string => $this->app->siteDir . '/' . $name, \Lou\SiteConfig::NAMES);
         $dir = $this->app->siteDir . '/templates';
         if (is_dir($dir)) {
             $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));

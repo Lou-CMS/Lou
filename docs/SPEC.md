@@ -56,7 +56,7 @@ lou/                      ← repository / install root (NOT web-accessible)
 │                           the admin's and editor's CSS/JS, its own .htaccess, and enabled plugins'
 │                           stubs and files (Forms: submit.php, forms.js; see 8.6)
 ├── site/                 ← THE SITE (what clients and LLMs change)
-│   ├── config.php        ← site settings, languages, forms (no secrets)
+│   ├── config.json       ← site settings, languages, forms (no secrets), and the site's format number
 │   ├── menu.json         ← menu structure (page ids only)
 │   ├── redirects.json    ← old URL → page id / URL, maintained automatically
 │   ├── code.json         ← admin code for <head> / before </body> (analytics), optional
@@ -96,6 +96,40 @@ the top-level entries Lou wrote last time (listed in `var/output.json`), so
 the host's own files stay. Foreign files a build must replace are moved to
 `var/replaced/<build>/`. Hosting-panel blocks (`# BEGIN … # END …`) in the
 document root's `.htaccess` are carried over to every build.
+
+### The settings file and the site format
+
+`site/config.json` holds the site's settings as data:
+
+```json
+{
+    "format": 2,
+    "name": "Example Ltd.",
+    "base_url": "https://example.com",
+    "languages": ["en", "hu"],
+    "default_language": "en"
+}
+```
+
+- **`format`** says how the files under `site/` are laid out
+  (`SiteConfig::FORMAT` is the newest this version reads and the one it
+  writes). It is not a setting: `App::$format` has it, `App::$config`
+  doesn't. Lou refuses a site whose format is newer than it knows, and says
+  to update Lou. A `config.json` without the key counts as format 2.
+- **Format 1** is a site from before `config.json`: its settings are in
+  `site/config.php`, a PHP file that returns the same keys as an array. Lou
+  still reads it when there is no `config.json`, so such a site builds and
+  runs as before. When both files are there, `config.json` counts and the
+  build warns that `config.php` is ignored. Where this document says
+  `site/config.php`, a format 2 site has the same keys in `site/config.json`.
+- The file must hold a JSON object. Everything that treats the settings
+  file specially does so for both names (`SiteConfig::NAMES`): it can be
+  changed in a draft but not deleted, Review calls it "Site settings", a
+  publish that changes it builds with the new settings, and a folder or zip
+  is recognised as a site by it.
+- An assistant's or an upload's `config.json` gets the same refusals as
+  `config.php` did: no server settings (9). Being data, it needs no PHP
+  checks.
 
 ## 4. Content model
 

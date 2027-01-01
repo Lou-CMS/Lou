@@ -3,6 +3,16 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### New
+
+- **`site/config.json`: the site's settings as data.** Lou now reads the settings from `site/config.json` when a site
+  has one: the same keys as `site/config.php`, as a JSON object, plus `"format": 2`, the number that says how the
+  site's files are laid out. A site with `config.php` works as before. Nothing converts a site yet: that comes with the
+  update that follows. Assistants may write `config.json`, with the same refusals as for `config.php` (no server
+  settings), and Lou refuses a site whose format is newer than it knows instead of guessing.
+
 ## 0.18.0
 
 ### New

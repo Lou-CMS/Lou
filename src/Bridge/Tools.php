@@ -835,7 +835,8 @@ final class Tools
                                        Editors can also change it on the admin's Menu page (order, submenus, which pages are in it).
         - templates/*.php, templates/partials/*.php : plain PHP templates
         - assets/                    : css, js, images, fonts (referenced via $v->asset('css/site.css')). Upload fonts with upload_site_font.
-        - config.php                 : site settings and form definitions (no secrets)
+        - config.json                : site settings and form definitions (no secrets), as a JSON object. A site that was
+                                       made before config.json has config.php instead, which returns the same as a PHP array.
         - redirects.json             : managed automatically when slugs change; add manual entries if needed
         - code.json                  : admin code for the live site, {"head": html, "body": html, "csp": {"connect-src": ["https://…"]}};
                                        head/body go before </head> and </body> (analytics, tag managers). Read-only for you:
