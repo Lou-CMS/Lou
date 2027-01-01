@@ -2191,6 +2191,8 @@ return [
     'You get this email because an administrator entered your address under Dashboard → Site health → Reporting. At most one email is sent per hour.' => 'Azért kapod ezt az e-mailt, mert egy adminisztrátor megadta a címedet a Vezérlőpult → Webhely állapota → Jelentés alatt. Óránként legfeljebb egy e-mailt küldünk.',
     'The email about a new Lou version could not be sent.' => 'A Lou új verziójáról szóló e-mailt nem sikerült elküldeni.',
     'Check Settings → Email and the address under Dashboard → Updates.' => 'Nézd meg a Beállítások → E-mail oldalt és a címet a Vezérlőpult → Frissítések oldalon.',
+    'The site’s files could not be moved to the format of this Lou version. The site keeps working as it is.' => 'A webhely fájljait nem sikerült átalakítani a Lou e verziójának formátumára. A webhely változatlanul működik tovább.',
+    'The technical details say what stands in the way. Send them to whoever looks after the site.' => 'A technikai részletekből kiderül, mi az akadály. Küldd el őket annak, aki a webhelyet gondozza.',
 
     // Dashboard → Updates → Update emails, and the email itself
     'Update emails' => 'Frissítési e-mailek',

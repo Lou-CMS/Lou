@@ -131,6 +131,41 @@ document root's `.htaccess` are carried over to every build.
   `config.php` did: no server settings (9). Being data, it needs no PHP
   checks.
 
+**Moving a site to the newest format** (`Lou\Setup\Migrations`, one step
+per format). Nothing moves by itself when a site is loaded. It happens:
+
+- in the **rebuild after an update** (the admin's "Rebuild now", and
+  `php lou update`, which runs `php lou migrate` in a fresh process before
+  it builds);
+- with **`php lou migrate`**;
+- when **older files arrive** on a site that is already in the newest
+  format: a restored backup, and a site zip in the installer (a starter
+  too). While the live site itself still waits, a restored backup is left
+  in the same older format, so the two stay alike.
+
+What a move does:
+
+- The live site's new files are made in a copy first, so a failure leaves
+  the site as it was. **History gets one entry** ("Lou moved the site's
+  files from format 1 to format 2"), which can be undone like a publish.
+- **Changes waiting for review and everyone's draft move too**
+  (`Workspace::migrate()`: the snapshot and the copy), so their changes stay
+  what they were and don't turn into conflicts. A draft whose `config.php`
+  doesn't pass the checks is left alone.
+- `Migrations::migrateDir($siteDir)` does one site folder in place, runs
+  nothing of Lou's state, is safe to call twice and writes the new files
+  before it removes the old ones. Lou Desktop calls it on a working copy.
+  `Migrations::pending()` and `SiteConfig::formatIn()` tell a folder's
+  state without running any of its files.
+- **1 → 2:** `config.php` is run once and what it returns is written as
+  `config.json`. Form actions get their name under `"type"`
+  (`{"type": "email", "to": […]}`), which the form code has always read,
+  instead of PHP's unnamed first item. Comments in `config.php` are lost.
+  Settings that a data file can't hold (an object, a number that isn't
+  finite) stop the move with the place named: the site stays on
+  `config.php`, which still works, the rebuild goes on, and Site health
+  lists it (`migrate-failed`).
+
 ## 4. Content model
 
 ### Pages and stable ids

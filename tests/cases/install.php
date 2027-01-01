@@ -517,7 +517,7 @@ test('installer: needs the setup key, builds the site, creates the admin last an
     $key = $i->key();
     $r = $i->install(install_form($i, ['key' => strtolower(str_replace('-', ' ', $key)), 'mail_from' => '']), null, "$root/public");
     check($r['site'] === 'https://www.pelda.hu', 'address normalised');
-    check(is_file("$root/site/config.php") && is_file("$root/public/index.html") && is_file("$root/public/_app/admin.php"), 'site seeded and built');
+    check(is_file("$root/site/config.json") && !is_file("$root/site/config.php") && is_file("$root/public/index.html") && is_file("$root/public/_app/admin.php"), 'site seeded and built');
     check(Fs::readJson("$root/var/settings.json")['endpoint_dir'] === '_app' && $r['endpoint'] === '/_app' && !is_dir("$root/public/_lou"),
         'new installs put the endpoints in a neutral folder');
     $slug = (string) (Fs::readJson("$root/var/settings.json")['admin_slug'] ?? '');
