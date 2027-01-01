@@ -305,12 +305,12 @@ test('jobs: admins can rebuild the live site by hand from Updates, not only afte
     check($kliens->handle(admin_req('GET', 'updates', [], $html))->status === 403, 'editors may not');
     contains($updates, 'id="rebuild"');
     contains($updates, 'php lou build');
-    check(!str_contains($updates, 'Rebuild the site once so it uses the new version.'), 'no update prompt while the build is current');
+    check(!str_contains($updates, 'Rebuild the site once so it uses this version.'), 'no update prompt while the build is current');
 
     $live = $app->varDir . '/live.json';
     Fs::writeJson($live, ['lou' => '0.0.1'] + Fs::readJson($live));   // as if Lou was just updated
     $updates = $bence->handle(admin_req('GET', 'updates', [], $html))->body;
-    contains($updates, 'Rebuild the site once so it uses the new version.');
+    contains($updates, 'Rebuild the site once so it uses this version.');
     check(substr_count($updates, $form) === 2, 'the prompt at the top and the Rebuild section');
 
     $before = (string) Fs::readJson($live)['build'];

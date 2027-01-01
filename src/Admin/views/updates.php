@@ -7,11 +7,13 @@ use Lou\Admin\FoldCard;
 
 <section class="widget settings-section">
   <h2>Lou <?= $e($version) ?><?php if ($sameAs !== ''): ?> <small class="muted"><?= $t('same as release {version}', ['version' => $sameAs]) ?></small><?php endif ?></h2>
-  <?php if ($updated): ?>
+  <?php if ($updated && !empty($updated['back'])): ?>
+    <div class="alert alert-ok"><?= $t('Went back from {from} to {to} on {!time}.', ['from' => $updated['from'], 'to' => $updated['to'], 'time' => $time((string) $updated['at'])]) ?></div>
+  <?php elseif ($updated): ?>
     <div class="alert alert-ok"><?= $t('Updated from {from} to {to} on {!time}.', ['from' => $updated['from'], 'to' => $updated['to'], 'time' => $time((string) $updated['at'])]) ?><?= empty($updated['signed']) ? ' ' . $t('The zip was not signed.') : '' ?></div>
   <?php endif ?>
   <?php if ($needsBuild): ?>
-    <div class="notice notice-warn"><strong><?= $t('Rebuild the site once so it uses the new version.') ?></strong>
+    <div class="notice notice-warn"><strong><?= $t('Rebuild the site once so it uses this version.') ?></strong>
       <form method="post" action="<?= $self ?>?r=rebuild" class="inline"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><button class="btn btn-primary" type="submit"<?= $jobWaiting ? ' disabled aria-describedby="update-job"' : '' ?>><?= $t('Rebuild now') ?></button></form></div>
   <?php endif ?>
   <?php if ($blocked): ?>
@@ -51,6 +53,21 @@ use Lou\Admin\FoldCard;
       <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
       <button class="btn" type="submit"><?= $t('Check for updates') ?></button>
     </form>
+
+    <?php if ($previous): ?>
+    <details class="fold" id="go-back"><summary><h3><?= $t('Go back to Lou {version}', ['version' => $previous['version']]) ?></h3> <small class="muted"><?= $t('if something stopped working since the update') ?></small></summary>
+    <p><?= $t('This puts back the version that ran before the last update ({!time}). Your content, settings and form messages stay as they are now.', ['time' => $time($previous['at'])]) ?></p>
+    <p class="muted"><?= $t('Newer versions also fix security problems, so update again once the problem is solved.') ?></p>
+    <form method="post" action="<?= $self ?>?r=update-back" data-confirm="<?= $t('Go back to Lou {version}? The site has to be rebuilt afterwards.', ['version' => $previous['version']]) ?>">
+      <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+      <p><button class="btn" type="submit"<?= $jobWaiting ? ' disabled aria-describedby="update-job"' : '' ?>><?= $t('Go back to {version}', ['version' => $previous['version']]) ?></button></p>
+    </form>
+    <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
+      <p class="muted"><?= $t('Lou keeps the code it replaced in <code>var/previous/</code>. Official plugins go back with it only if their newer version doesn’t run on the older Lou. If the admin stops opening after an update, run this in the install folder:') ?></p>
+      <?= Lou\Admin\CopyField::text('update-back-cli', 'php var/previous/lou update --back --root=.', $t('Copy {what}', ['what' => 'php var/previous/lou update --back --root=.']), $t('Copy')) ?>
+    </details>
+    </details>
+    <?php endif ?>
 
     <details class="fold"><summary><h3><?= $t('Upload a release') ?></h3> <small class="muted"><?= $t('for servers that can\'t reach GitHub') ?></small></summary>
     <p class="muted"><?= $t('For servers that can\'t reach GitHub: download <code>lou-&lt;version&gt;.zip</code> from the {!releases} and upload it here (up to {max}). Unpacking the zip over the install with FTP works too, then rebuild here.', ['max' => $maxUpload, 'releases' => '<a href="' . $e($releases) . '" target="_blank" rel="noopener">' . $t('releases page') . '</a>']) ?></p>

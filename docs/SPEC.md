@@ -734,6 +734,17 @@ Deploy options:
   `release.json` and its Ed25519 signature (public key in
   `src/Setup/release-key.pub`), swap in the code with the Deployer, and ask
   for one rebuild (`var/live.json` records the Lou version of each build).
+  **Going back.** Right before the swap the installed code and the official
+  plugins are copied to `var/previous/` (`Setup\PreviousVersion`), with the
+  SHA-256 of every file in `previous.json`. Updates → Go back (admins) or
+  `php lou update --back` puts that code back, and a plugin only when its
+  newer version's range leaves out the older Lou. Nothing in `site/`, the
+  settings or the database goes back, so new database columns and settings
+  have to be harmless to the version before. The copy is offered only while
+  the version that replaced it is installed (not after an update by FTP or
+  `php lou deploy`), and refused if a file was changed, added or is missing.
+  When the new version doesn't start, `php var/previous/lou update --back
+  --root=.` runs the kept code instead. Lou Central can't ask for it.
   Admins can also rebuild the live site by hand at any time (Dashboard →
   Updates → Rebuild the live site; in Lou Desktop on the Dashboard itself;
   CLI `php lou build`): a Rebuild job from what is published, staging not

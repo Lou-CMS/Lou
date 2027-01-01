@@ -136,7 +136,7 @@ $shell = !empty($user) && empty($flow);
     <?php if ($role === 'admin'): ?><a href="<?= $self ?>?r=settings"><?= $t('Set it in Settings') ?></a>.<?php else: ?><?= $t('Ask an admin to set it under Settings.') ?><?php endif ?></div>
 <?php endif ?>
 <?php if ($shell && !empty($needsRebuild) && !in_array($route, ['rebuild', 'updates'], true)): ?>
-  <div class="notice notice-warn"><strong><?= $t('Lou was updated to {version}.', ['version' => $louVersion]) ?></strong> <?= $t('Rebuild the site once so it uses the new version.') ?>
+  <div class="notice notice-warn"><strong><?= $t('Lou {version} is installed.', ['version' => $louVersion]) ?></strong> <?= $t('Rebuild the site once so it uses this version.') ?>
     <?php if ($role === 'admin'): ?><form method="post" action="<?= $self ?>?r=rebuild" class="inline"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><button class="btn" type="submit"><?= $t('Rebuild now') ?></button></form>
     <?php else: ?><?= $t('Ask an admin to rebuild it under Updates.') ?><?php endif ?></div>
 <?php endif ?>
