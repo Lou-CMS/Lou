@@ -47,6 +47,7 @@ final class Status
         $parts = [
             'site'        => fn (): array => ['name' => (string) $app->config['name'], 'url' => $this->link->siteUrl(), 'languages' => array_values((array) $app->config['languages'])],
             'versions'    => fn (): array => ['lou' => App::VERSION, 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION],
+            'allow'       => fn (): array => array_values((array) ($this->link->connection()['allow'] ?? [])),
             'update'      => $this->update(...),
             'plugins'     => $this->plugins(...),
             'problems'    => $this->problems(...),

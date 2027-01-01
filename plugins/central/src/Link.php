@@ -13,7 +13,7 @@ use Lou\Support\Fs;
  * doesn't bring back an old one). Nothing in it is a secret: Central keeps the private key, and a code is only
  * stored as a hash.
  *
- *   code        {hash, expires, by, url}: a code waiting to be used, and this site's address as the admin saw it
+ *   code        {hash, expires, by, url, allow}: a code waiting to be used, and this site's address as the admin saw it
  *   connection  {id, key, name, address, by, url, at, allow, last}: Central's public key and what it may ask for
  *   seen        one-time number => when it was used, so a recorded request can't be sent again
  *   cert        {at, expires}: the site's certificate, looked up now and then (see Status)
@@ -29,8 +29,9 @@ final class Link
     /** Put before what is signed, so a signature made for something else is never valid here. */
     public const PREFIX = "lou-central-1\n";
 
-    /** What a connection may ask for. */
+    /** What a connection may ask for: only the state, or also backups and updates (see Work). An admin decides. */
     public const ALLOW = ['status'];
+    public const ALLOW_WORK = ['status', 'backup', 'update'];
 
     private readonly string $file;
 
@@ -75,14 +76,15 @@ final class Link
     }
 
     /** A new code, shown once. An older one stops working. The current connection stays until the code is used. */
-    public function newCode(string $by, string $url): string
+    public function newCode(string $by, string $url, bool $work = false): string
     {
         $code = '';
         for ($i = 0; $i < 24; $i++) {
             $code .= 'abcdefghjkmnpqrstuvwxyz23456789'[random_int(0, 30)];   // about 119 bits, no look-alikes
         }
-        $this->change(function (array $d) use ($code, $by, $url): array {
-            $d['code'] = ['hash' => hash('sha256', $code), 'expires' => $this->time() + self::CODE_TTL, 'by' => $by, 'url' => $url];
+        $this->change(function (array $d) use ($code, $by, $url, $work): array {
+            $d['code'] = ['hash' => hash('sha256', $code), 'expires' => $this->time() + self::CODE_TTL, 'by' => $by, 'url' => $url,
+                'allow' => $work ? self::ALLOW_WORK : self::ALLOW];
             return $d;
         });
         return $code;
@@ -101,10 +103,27 @@ final class Link
                 return null;
             }
             $made = ['id' => bin2hex(random_bytes(16)), 'key' => base64_encode($key), 'name' => $name, 'address' => $address,
-                'by' => (string) $wait['by'], 'url' => (string) $wait['url'], 'at' => $this->time(), 'allow' => self::ALLOW, 'last' => null];
+                'by' => (string) $wait['by'], 'url' => (string) $wait['url'], 'at' => $this->time(), 'allow' => (array) ($wait['allow'] ?? self::ALLOW), 'last' => null];
             return ['connection' => $made] + array_diff_key($d, ['code' => 1, 'seen' => 1]);
         });
         return $made;
+    }
+
+    /** Whether the connected Central may make backups and install updates. */
+    public function allowsWork(): bool
+    {
+        return in_array('update', (array) ($this->connection()['allow'] ?? []), true);
+    }
+
+    public function allowWork(bool $work): void
+    {
+        $this->change(static function (array $d) use ($work): ?array {
+            if (!isset($d['connection'])) {
+                return null;
+            }
+            $d['connection']['allow'] = $work ? self::ALLOW_WORK : self::ALLOW;
+            return $d;
+        });
     }
 
     /** Notes a request of the connection $id. False when it was made before, or the connection has just ended. */

@@ -2531,7 +2531,8 @@ address, no database table.
 
 **Lou Central** (official plugin `central`, from the plugin list only) lets one
 Lou Central, a separate app that watches many Lou sites, ask this site how it is
-doing. It only reads: there is no action that changes the site.
+doing. If an admin allows it, it can also start a backup and an update. Nothing
+else changes the site.
 
 - **Connecting:** an admin types their password (and two-step code) under
   Settings → Lou Central and gets a link, `https://…/<endpoint
@@ -2540,16 +2541,21 @@ doing. It only reads: there is no action that changes the site.
   replaces it. Central makes an Ed25519 key pair for the site and sends the
   public key with the code. One connection at a time: a new one replaces the old
   when its link is used. Either side can end it.
+- **What it may do:** `allow` in the connection: `status`, and with the admin's
+  consent also `backup` and `update`. It is chosen when the link is made and can
+  be changed on the same page; allowing more takes the password again. A
+  connection made before version 1.1.0 stays at `status` until then.
 - **Requests:** `POST <endpoint folder>/central.php` with the JSON
   `{"message": "<JSON text>", "signature": "<base64>"}`; the signature is over
   `"lou-central-1\n"` and the message text as sent. Messages:
   `{"action": "connect", "code", "key", "name", "address"}`, and
   `{"action": "status"|"disconnect", "link": "<id from connect>", "at": <Unix
-  time>, "once": "<32 hex digits>"}`. `at` may differ from the server's clock by
+  time>, "once": "<32 hex digits>"}`, or the same with a step of the work below
+  as the action and `"run": "<32 hex digits>"`. `at` may differ from the server's clock by
   5 minutes, and a `once` is accepted once. Refusals are
   `{"ok": false, "error": "<code>"}`: `bad-request`, `not-connected`,
   `signature`, `code`, `clock` (with the server's `now`), `used`,
-  `not-allowed`, `sodium`. With no connection and no waiting code the address
+  `not-allowed`, `sodium`, `failed` (with a `text`, from a step). With no connection and no waiting code the address
   answers with the site's 404 page.
 - **Status:** versions of Lou, PHP and plugins, updates found by the site's own
   check, the newest 20 problems of Site health (already without personal data,
@@ -2558,9 +2564,29 @@ doing. It only reads: there is no action that changes the site.
   day), last publish, changes waiting, unread form messages (the number),
   administrators without two-step login (the number), MCP and maintenance mode.
   A part that can't be read is `null`. No names, addresses, page contents or
-  submissions.
-- **State:** `var/plugins/central/link.json`, not part of backups. It holds the
-  public key, no secret.
+  submissions. `allow` says what Central may do.
+- **Backups and updates:** Central asks for one short step at a time, all with
+  the same `run`, and the answer has `done` (false: ask again) and `busy` when
+  the step is still running from an earlier request.
+  1. `prepare` changes nothing. It looks for updates and answers `lou` (now),
+     `to` (the newer version or null), `plugins` (`id`, `from`, `to`), `rebuild`
+     (an earlier update still needs one) and `problem`: `by-hand` (a Git copy),
+     `unsigned` (no release key), `publish` (one isn't finished), `files` (not
+     writable), `disk`, `plugin` (this plugin doesn't fit the new Lou).
+  2. `backup` makes `var/backups/central-….zip` with the usual parts and keeps
+     the newest 3 of those.
+  3. `lou` installs the release found by `prepare`. Central sends its `version`
+     only so that both mean the same one. The updater checks it as always:
+     signature, PHP version, never an older one.
+  4. `plugins` installs newer official plugins, this one last.
+  5. `rebuild` rebuilds the live site as a job (8.2), a part per request, with
+     `percent`.
+
+  `lou` and `plugins` are refused before a `backup` in the same run. A finished
+  step repeats its answer instead of its work, so Central can ask again when an
+  answer got lost. If the rebuild fails, the previous build stays live.
+- **State:** `var/plugins/central/link.json` and `work.json` (the last run), not
+  part of backups. They hold the public key, no secret.
 
 ## 9. LLM bridge
 
