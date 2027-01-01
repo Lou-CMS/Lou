@@ -93,14 +93,13 @@ test('permissions policy: off by default; admins allow features on Security, the
     check(pp_header($out()) === 'camera=(), microphone=(), geolocation=()', pp_header($out()));
 });
 
-test('permissions policy: only admins change it; site/config.php can\'t set it', function () {
+test('permissions policy: only admins change it; the site\'s settings file can\'t set it', function () {
     [$editor, , $app] = admin_setup('editor');
     $r = $editor->handle(admin_req('POST', 'security-permissions', ['mode' => ['camera' => 'self']], pp_html()));
     check($r->status === 403, (string) $r->status);
     check(!isset($app->settings()['permissions']), 'nothing stored');
 
-    $config = (string) file_get_contents($app->siteDir . '/config.php');
-    Fs::write($app->siteDir . '/config.php', preg_replace('/return \[/', "return [\n    'permissions' => ['camera' => 'self'],", $config, 1));
+    editConfig($app->root, ['permissions' => ['camera' => 'self']]);
     $fresh = new App($app->root);
     check(!isset($fresh->config['permissions']), 'site files can\'t open the camera');
     (new Builder($fresh))->build();

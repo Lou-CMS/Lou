@@ -53,9 +53,9 @@ test('newsletter: without the plugin a subscribe action fails and says so; with 
 
     // a site with a subscribe action gets Newsletter on the first run, also after Forms was turned on by an earlier Lou
     $root = install();
-    $cfg = require "$root/site/config.php";
+    $cfg = siteConfig($root);
     $cfg['forms']['newsletter'] = $nl;
-    file_put_contents("$root/site/config.php", '<?php return ' . var_export($cfg, true) . ';');
+    editConfig($root, fn () => $cfg);
     Plugins::installSeed(new App($root), 'forms');   // as an earlier Lou 0.11 left it
     Lou\Support\Fs::writeJson("$root/var/settings.json", ['plugins' => ['forms' => ['enabled' => true]]]);
     $app = new App($root);

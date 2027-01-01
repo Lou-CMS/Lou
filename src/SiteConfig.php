@@ -59,6 +59,20 @@ final class SiteConfig
         return null;
     }
 
+    /**
+     * The format a site folder is in, without running any file of it: FIRST_FORMAT with config.php (or no settings
+     * file), else what config.json says, also when that is newer than this Lou reads.
+     */
+    public static function formatIn(string $siteDir): int
+    {
+        if (self::nameIn($siteDir) !== self::FILE) {
+            return self::FIRST_FORMAT;
+        }
+        $data = json_decode((string) file_get_contents("$siteDir/" . self::FILE), true);
+        $format = is_array($data) ? ($data['format'] ?? self::FORMAT) : self::FORMAT;
+        return is_int($format) && $format > self::FIRST_FORMAT ? $format : self::FORMAT;
+    }
+
     /** @throws LouException when the file can't be read as settings, or is in a format newer than this Lou knows */
     public static function read(string $siteDir): self
     {

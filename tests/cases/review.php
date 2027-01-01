@@ -292,13 +292,13 @@ test('theme library: any theme, including the one in use, downloads as a design-
     check((bool) preg_match('/^attachment; filename="theme-[a-z0-9-]+-\d{8}\.zip"$/', $r->headers['Content-Disposition']), $r->headers['Content-Disposition']);
     [$file, $names] = $entries($r->body);
     $design = array_map(fn ($rel) => "site/$rel", array_keys(Lou\Setup\Deployer::designHashes($site)));
-    check(array_values(array_diff($names, ['site/config.php', 'site/content/'])) === $design, json_encode($names));
+    check(array_values(array_diff($names, ['site/config.json', 'site/content/'])) === $design, json_encode($names));
     check(in_array('site/templates/partials/server-edit.php', $names, true), 'server edits are part of the current theme');
     check(!preg_grep('#^site/(assets/uploads|content/.|menu\.json|redirects\.json)#', $names), 'no editor uploads, pages, menu or redirects');
     $zip = new ZipArchive();
     $zip->open($file);
-    $config = (string) $zip->getFromName('site/config.php');
-    check(!str_contains($config, (string) $app->config['name']) && !str_contains($config, 'base_url') && str_contains($config, 'return [];'), 'placeholder config only');
+    $config = (string) $zip->getFromName('site/config.json');
+    check(json_decode($config, true) === ['format' => Lou\SiteConfig::FORMAT], 'placeholder settings only: ' . $config);
     $zip->close();
 
     // it uploads straight back, and is the same design

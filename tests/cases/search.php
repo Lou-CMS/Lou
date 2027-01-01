@@ -26,10 +26,9 @@ function search_urls(array $manifest): array
     return array_column($manifest['pages'], 0);
 }
 
-function search_config(string $root, string $php): void
+function search_config(string $root, array $search): void
 {
-    $file = "$root/site/config.php";
-    file_put_contents($file, str_replace("    'rate_limit'", "    'search' => $php,\n    'rate_limit'", (string) file_get_contents($file)));
+    editConfig($root, ['search' => $search]);
 }
 
 test('search: words are lowercase and without accents, with or without intl', function () {
@@ -141,7 +140,7 @@ test('search: pages without a search box load no search script', function () {
 
 test('search: big indexes are split into shards by the first two letters', function () {
     $root = install();
-    search_config($root, "['shard_over_kb' => 0]");
+    search_config($root, ['shard_over_kb' => 0]);
     (new Builder(new App($root)))->build();
     [$m] = search_manifest($root, 'en/index.html');
     check($m['mode'] === 'shards', 'shard_over_kb 0 always shards');

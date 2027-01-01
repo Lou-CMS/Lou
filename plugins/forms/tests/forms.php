@@ -53,14 +53,13 @@ final class ArrayMailer implements Mailer
 function forms_setup(array $forms = [], array $env = [], array $config = [], ?int $now = null): array
 {
     $root = install();
-    $cfgFile = "$root/site/config.php";
-    $cfg = array_replace(require $cfgFile, $config);
+    $cfg = array_replace(siteConfig($root), $config);
     $cfg['forms'] = array_replace($cfg['forms'], $forms);
     foreach ($cfg['forms'] as $id => $def) {
         // these tests cover the rest of the pipeline; the built-in check (every form's default) is tested in protection.php
         $cfg['forms'][$id]['captcha'] ??= 'none';
     }
-    file_put_contents($cfgFile, '<?php return ' . var_export($cfg, true) . ';');
+    editConfig($root, fn () => $cfg);
     file_put_contents("$root/.env.php", '<?php return ' . var_export($env + ['app_key' => str_repeat('k', 40)], true) . ';');
     $app = new App($root);
     $http = new FakeHttp();
@@ -149,7 +148,7 @@ test('forms: min-time token rejects fast or forged submissions', function () {
 });
 
 test('forms: require_token rejects posts without a token', function () {
-    [$p, $db] = forms_setup(['contact' => ['require_token' => true] + (require dirname(__DIR__, 3) . '/site/config.php')['forms']['contact']]);
+    [$p, $db] = forms_setup(['contact' => ['require_token' => true] + siteConfig(dirname(__DIR__, 3))['forms']['contact']]);
     $p->handle(post(contact_data()));
     check(count_rows($db, 'submissions') === 0, 'stored without token');
 });
@@ -175,7 +174,7 @@ test('forms: rate limit per visitor and form', function () {
 });
 
 test('forms: turnstile is verified server-side', function () {
-    $contact = (require dirname(__DIR__, 3) . '/site/config.php')['forms']['contact'];
+    $contact = siteConfig(dirname(__DIR__, 3))['forms']['contact'];
     [$p, $db, $http] = forms_setup(['contact' => ['captcha' => 'turnstile'] + $contact], ['turnstile_secret' => 'ts-secret']);
     $http->responses = [['status' => 200, 'body' => '{"success":false}']];
     $res = $p->handle(post(contact_data(['cf-turnstile-response' => 'tok'])));
@@ -191,7 +190,7 @@ test('forms: turnstile is verified server-side', function () {
 });
 
 test('forms: to_by routes the email by a field value, falling back to to', function () {
-    $contact = (require dirname(__DIR__, 3) . '/site/config.php')['forms']['contact'];
+    $contact = siteConfig(dirname(__DIR__, 3))['forms']['contact'];
     $contact['fields']['topic'] = 'in:quote,job,other';
     $contact['actions'] = [['email', 'to' => ['info@example.com'], 'subject' => 'x',
         'to_by' => ['field' => 'topic', 'map' => ['job' => 'hr@example.com', 'quote' => ['sales@example.com', 'boss@example.com']]]]];
@@ -204,7 +203,7 @@ test('forms: to_by routes the email by a field value, falling back to to', funct
 });
 
 test('forms: reCAPTCHA v3 enforces the minimum score', function () {
-    $contact = (require dirname(__DIR__, 3) . '/site/config.php')['forms']['contact'];
+    $contact = siteConfig(dirname(__DIR__, 3))['forms']['contact'];
     [$p, , $http] = forms_setup(['contact' => ['captcha' => 'recaptcha'] + $contact], ['recaptcha_secret' => 's']);
     $http->responses = [['status' => 200, 'body' => '{"success":true,"score":0.2,"action":"submit"}']];
     check($p->handle(post(contact_data(['g-recaptcha-response' => 't'])))->status === 422, 'low score rejected');
@@ -213,7 +212,7 @@ test('forms: reCAPTCHA v3 enforces the minimum score', function () {
 });
 
 test('forms: webhooks are signed when a secret is set', function () {
-    $contact = (require dirname(__DIR__, 3) . '/site/config.php')['forms']['contact'];
+    $contact = siteConfig(dirname(__DIR__, 3))['forms']['contact'];
     $contact['actions'] = [['store'], ['webhook', 'webhook' => 'zap']];
     [$p, , $http] = forms_setup(['contact' => $contact], ['webhooks' => ['zap' => 'https://hooks.example/zap'], 'webhook_secret' => 'whs']);
     $p->handle(post(contact_data()));
@@ -225,7 +224,7 @@ test('forms: webhooks are signed when a secret is set', function () {
 });
 
 test('forms: failed actions keep the submission and retry only what failed', function () {
-    $contact = (require dirname(__DIR__, 3) . '/site/config.php')['forms']['contact'];
+    $contact = siteConfig(dirname(__DIR__, 3))['forms']['contact'];
     $contact['actions'] = [['store'], ['webhook', 'webhook' => 'zap'], ['email', 'to' => ['info@example.com']]];
     [$p, $db, $http, $mailer] = forms_setup(['contact' => $contact], ['webhooks' => ['zap' => 'https://hooks.example/zap']]);
     $mailer->fail = true;
@@ -324,8 +323,8 @@ test('fingerprints: the endpoint folder is a setting, and public pages and forms
         check(!str_contains((string) file_get_contents($f), '.php'), basename(dirname($f)) . '/' . basename($f) . ' shows .php');
     }
 
-    // site/config.php (or an assistant's draft of it) can't move the endpoints
-    file_put_contents("$root/site/config.php", str_replace('return [', "return [\n    'endpoint_dir' => 'elsewhere',", (string) file_get_contents("$root/site/config.php")));
+    // the site's settings file (or an assistant's draft of it) can't move the endpoints
+    editConfig($root, ['endpoint_dir' => 'elsewhere']);
     check((new App($root))->endpoint() === '/x-api', 'only var/settings.json sets endpoint_dir');
 
     foreach (['', '.x', '-x', 'A_B', 'assets', 'a/b', str_repeat('a', 41)] as $bad) {
@@ -354,9 +353,9 @@ test('fingerprints: the endpoint folder is a setting, and public pages and forms
 
 test('forms: captcha widget needs a site key', function () {
     $root = install();
-    $cfg = require "$root/site/config.php";
+    $cfg = siteConfig($root);
     $cfg['forms']['contact']['captcha'] = 'turnstile';
-    file_put_contents("$root/site/config.php", '<?php return ' . var_export($cfg, true) . ';');
+    editConfig($root, fn () => $cfg);
     try {
         (new Builder(new App($root)))->build();
         check(false, 'missing site key should fail the build');
@@ -364,7 +363,7 @@ test('forms: captcha widget needs a site key', function () {
         contains($e->getMessage(), 'site_key');
     }
     $cfg['captcha']['turnstile']['site_key'] = '0x4AAA';
-    file_put_contents("$root/site/config.php", '<?php return ' . var_export($cfg, true) . ';');
+    editConfig($root, fn () => $cfg);
     (new Builder(new App($root)))->build();
     $html = file_get_contents("$root/public/kapcsolat/index.html");
     contains($html, 'class="cf-turnstile" data-sitekey="0x4AAA" data-language="hu"');

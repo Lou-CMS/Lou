@@ -67,13 +67,39 @@ function installExample(): string
 function install(): string
 {
     $root = installExample();
-    $config = (string) file_get_contents("$root/site/config.php");
-    foreach (["'Example Ltd.'" => "'Példa Kft.'", "['en', 'hu']" => "['hu', 'en']", "'default_language' => 'en'" => "'default_language' => 'hu'"] as $from => $to) {
-        check(substr_count($config, $from) === 1, "site/config.php should have $from once");
+    $config = siteConfig($root);
+    check([$config['name'], $config['languages'], $config['default_language']] === ['Example Ltd.', ['en', 'hu'], 'en'], 'the example site is English first');
+    editConfig($root, ['name' => 'Példa Kft.', 'languages' => ['hu', 'en'], 'default_language' => 'hu']);
+    return $root;
+}
+
+/**
+ * install() as a site was before config.json (format 1): the same settings in site/config.php, comments and all.
+ * $php: more settings, as PHP text, for what only PHP can say.
+ */
+function installOld(string $php = ''): string
+{
+    $root = install();
+    $config = (string) file_get_contents(__DIR__ . '/fixtures/format-1/config.php');
+    foreach (["'Example Ltd.'" => "'Példa Kft.'", "['en', 'hu']" => "['hu', 'en']", "'default_language' => 'en'" => "'default_language' => 'hu'", 'return [' => "return [\n    $php"] as $from => $to) {
+        check(substr_count($config, $from) === 1, "the format 1 config.php should have $from once");
         $config = str_replace($from, $to, $config);
     }
+    unlink("$root/site/config.json");
     Fs::write("$root/site/config.php", $config);
     return $root;
+}
+
+/** The site's settings as its file has them (site/config.json). */
+function siteConfig(string $root): array
+{
+    return Fs::readJson("$root/site/config.json");
+}
+
+/** Change the site's settings: the top-level keys to set, or a function that gets them all and returns what to save. */
+function editConfig(string $root, array|callable $change): void
+{
+    editJson("$root/site/config.json", is_array($change) ? fn (array $c) => array_replace($c, $change) : $change);
 }
 
 function editJson(string $file, callable $fn): void
@@ -304,7 +330,7 @@ test('encrypted backups need the password and include secrets', function () {
     $zip = new ZipArchive();
     $zip->open($file);
     check($zip->locateName('.env.php') !== false, '.env.php should be included');
-    check($zip->statName('site/config.php')['encryption_method'] === ZipArchive::EM_AES_256, 'not encrypted');
+    check($zip->statName('site/config.json')['encryption_method'] === ZipArchive::EM_AES_256, 'not encrypted');
     $zip->close();
     try {
         (new Backup($app))->restore($file);
@@ -331,7 +357,7 @@ test('tampered backups are rejected', function () {
     $file = (new Backup($app))->create();
     $zip = new ZipArchive();
     $zip->open($file);
-    $zip->addFromString('site/config.php', '<?php return [];');
+    $zip->addFromString('site/config.json', '{}');
     $zip->close();
     try {
         (new Backup($app))->restore($file);
@@ -372,7 +398,7 @@ test('backups hold the chosen parts, and restoring a partial backup keeps everyt
     check(Backup::manifest("$root/full.zip")['parts'] === ['content', 'media', 'design', 'database'], 'stored themes are listed only when there are some: ' . json_encode(Backup::manifest("$root/full.zip")['parts']));
 
     $only = $names($b->create("$root/content.zip", null, null, ['content']));
-    check($has($only, 'site/content/') && in_array('site/config.php', $only, true), 'content is in');
+    check($has($only, 'site/content/') && in_array('site/config.json', $only, true), 'content is in');
     check(!$has($only, 'site/templates/') && !$has($only, 'site/assets/') && !in_array('lou.sqlite', $only, true), 'nothing else: ' . json_encode($only));
     check(in_array('history/20261130-120000-000000/meta.json', $names($b->create("$root/history.zip", null, null, ['history'])), true), 'history on request');
 
@@ -404,7 +430,7 @@ test('backups hold the chosen parts, and restoring a partial backup keeps everyt
     $dbOnly = $b->create("$root/db.zip", null, null, ['database']);
     (new PDO("sqlite:$root/var/lou.sqlite"))->exec("UPDATE t SET v = 'harmadik'");
     $b->restore($dbOnly);
-    check($db() === 'rossz' && is_file("$root/site/config.php"), 'database restored, site untouched');
+    check($db() === 'rossz' && is_file("$root/site/config.json"), 'database restored, site untouched');
     try {
         $b->restore($dbOnly, null, ['content']);
         check(false, 'nothing to restore');

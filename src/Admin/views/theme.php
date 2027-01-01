@@ -66,7 +66,7 @@
     <details class="fold fold-small">
       <summary><?= $t('Technical details') ?></summary>
       <p class="muted"><?= $t('Themes are kept in <code>var/themes/</code>, outside the web root: only <code>templates/</code> and <code>assets/</code> (without <code>assets/uploads/</code>). A preview builds the live content with that theme at a secret link, and is rebuilt after every publish. Switching makes the design exactly the theme\'s, so changes made on the server since the last upload are replaced; the result page lists them, and History can bring them back.') ?></p>
-      <p class="muted"><?= $t('A downloaded theme zip has <code>site/templates/</code> and <code>site/assets/</code>, plus a placeholder <code>site/config.php</code> and an empty <code>site/content/</code> so the upload recognises it. <strong>Download the current theme</strong> takes the design in use right now, including changes made on the server since the last upload.') ?></p>
+      <p class="muted"><?= $t('A downloaded theme zip has <code>site/templates/</code> and <code>site/assets/</code>, plus a placeholder <code>site/config.json</code> and an empty <code>site/content/</code> so the upload recognises it. <strong>Download the current theme</strong> takes the design in use right now, including changes made on the server since the last upload.') ?></p>
       <ul><?php foreach ($themes as $th): ?><li><code><?= $e($th['id']) ?></code>: <?= $e($th['name']) ?>, <?= $e($t->plain('{n} file|{n} files', ['n' => (int) $th['files']])) ?>, <?= $e(number_format(((int) $th['bytes']) / 1024, 0)) ?> KB</li><?php endforeach ?></ul>
     </details>
   <?php endif ?>
@@ -85,7 +85,7 @@
     <summary><?= $t('How it works') ?></summary>
     <p><?= $t('Use a zip of the client site\'s repository (GitHub: Code → Download ZIP) or any zip with a <code>site/</code> folder, up to {max}.', ['max' => $maxUpload]) ?>
       <?= $t('Files under <code>templates/</code> and <code>assets/</code> follow the zip, except files changed on the server since the last deploy: those keep the server\'s version and are listed after the upload.') ?>
-      <?= $t('Content, <code>menu.json</code>, <code>config.php</code> and editor uploads are never touched. Templates go through the same safety checks as assistants\' templates.') ?></p>
+      <?= $t('Content, <code>menu.json</code>, <code>config.json</code> and editor uploads are never touched. Templates go through the same safety checks as assistants\' templates.') ?></p>
     <p><?= $t('The changes land in your draft. With “Send it to Review” ticked and nothing else in your draft, they are submitted for review at once and the preview is built; otherwise submit them under Review yourself.') ?></p>
   </details>
   <details class="fold fold-small">

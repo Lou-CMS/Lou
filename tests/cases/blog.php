@@ -22,7 +22,8 @@ function install_blog(): string
 {
     $root = temp_dir();
     Fs::copyDir(dirname(__DIR__, 2) . '/starters/blog', "$root/site");
-    editFile("$root/site/config.php", 'https://example.com', 'https://blog.acme.test');
+    check(siteConfig($root)['base_url'] === 'https://example.com', 'the starter has a placeholder address');
+    editConfig($root, ['base_url' => 'https://blog.acme.test']);
     return $root;
 }
 

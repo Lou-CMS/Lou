@@ -160,9 +160,9 @@ test('mcp: settings switch tool groups, sign-in, tokens, ?key= and the REST fall
     check(str_contains((string) $db->run("SELECT GROUP_CONCAT(detail, ' | ') FROM audit_log WHERE action = 'mcp'")->fetchColumn(), 'edit off, history off'), 'changes are logged');
 });
 
-test('mcp: site/config.php can\'t turn it on, and .env.php can keep it off for good', function () {
+test('mcp: the site\'s settings file can\'t turn it on, and .env.php can keep it off for good', function () {
     [$app, $db] = mcp_setup();
-    file_put_contents($app->siteDir . '/config.php', str_replace('return [', "return [\n    'mcp' => ['enabled' => true],", (string) file_get_contents($app->siteDir . '/config.php')));
+    editConfig($app->root, ['mcp' => ['enabled' => true]]);
     $app = new App($app->root);
     check(!isset($app->config['mcp']['enabled']) || $app->config['mcp']['enabled'] === false, 'site config is ignored');
     check(!(new McpSwitch($app, $db))->on(), 'still off');

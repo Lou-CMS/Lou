@@ -67,7 +67,7 @@ foreach ($forms as $id => $f) {
           <option value="strong"<?= $sel($strength, 'strong') ?>><?= $t('Strong (a few seconds on slow phones)') ?></option>
         </select>
       </label>
-      <p class="muted"><?= $t('Also used by the login\'s built-in check. Stored as <code>protection</code> in <code>var/settings.json</code>; each form\'s choice here wins over <code>captcha</code> and <code>rate_limit</code> in <code>site/config.php</code>.') ?></p>
+      <p class="muted"><?= $t('Also used by the login\'s built-in check. Stored as <code>protection</code> in <code>var/settings.json</code>; each form\'s choice here wins over <code>captcha</code> and <code>rate_limit</code> in <code>site/config.json</code>.') ?></p>
     </details>
     <p class="muted"><?= $t('Saving rebuilds the live site straight away.') ?></p>
     <p><button class="btn btn-primary" type="submit"><?= $t('Save spam protection') ?></button></p>

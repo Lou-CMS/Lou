@@ -323,10 +323,9 @@ test('jobs: admins can rebuild the live site by hand from Updates, not only afte
     check($kliens->handle(admin_req('POST', 'rebuild'))->status >= 400, 'an editor cannot start one');
 });
 
-test('jobs: a publish that changes site/config.php builds with the new config in the same request', function () {
+test('jobs: a publish that changes the site\'s settings builds with the new config in the same request', function () {
     [$app, $db, , , $rev] = job_with_change();
-    $file = Workspace::staging($app)->siteDir() . '/config.php';
-    file_put_contents($file, str_replace("'{page} | {site}'", "'{page} ~ {site}'", (string) file_get_contents($file)));
+    editConfig(dirname(Workspace::staging($app)->siteDir()), fn (array $c) => array_replace_recursive($c, ['seo' => ['title_pattern' => '{page} ~ {site}']]));
     $job = Job::start($app, Job::PUBLISH, 'kliens', ['rev' => $rev]);
     $job->run(60, $db);   // a small site: applied, built and swapped in one go
     $job = Job::load($app, $job->id);

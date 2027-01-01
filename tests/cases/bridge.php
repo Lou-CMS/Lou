@@ -243,7 +243,7 @@ test('bridge: a draft config.php can\'t set where or how the build writes', func
         $problems = \Lou\Bridge\PathPolicy::checkContent('config.php', "<?php return ['name' => 'X' . $var, 'languages' => ['en']];\n");
         check((bool) array_filter($problems, fn ($p) => str_contains($p, 'variables')), "$var in config.php: " . implode('; ', $problems));
     }
-    $root = install();
+    $root = installOld();
     file_put_contents("$root/site/config.php", str_replace('return [', "return [\n    'x-seen' => (isset(\$this) ? 'this ' : '') . (isset(\$root) ? 'root ' : '') . (isset(\$file) ? 'file ' : '') . (isset(\$siteDir) ? 'siteDir' : ''),", (string) file_get_contents("$root/site/config.php")));
     check((new App($root))->config['x-seen'] === '', 'and where it runs, there is none to see: ' . (new App($root))->config['x-seen']);
 });
@@ -447,7 +447,7 @@ test('bridge: invalid drafts cannot be previewed or submitted', function () {
     check($p['ok'] === false && str_contains(implode(' ', $p['problems']), 'nope'), 'preview reports problems');
     check(call_tool($mcp, $token, 'submit_for_review', ['summary' => 'x'])['isError'] === true, 'cannot submit');
     check(!Workspace::staging($app)->exists(), 'nothing staged');
-    check(call_tool($mcp, $token, 'delete_site_file', ['path' => 'config.php'])['isError'] === true, 'config.php cannot be deleted');
+    check(call_tool($mcp, $token, 'delete_site_file', ['path' => 'config.json'])['isError'] === true, 'the settings file cannot be deleted');
     call_tool($mcp, $token, 'discard_changes');
     check(!Workspace::draft($app, 'llm:Claude test')->exists(), 'discarded');
 });

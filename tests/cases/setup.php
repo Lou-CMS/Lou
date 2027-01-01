@@ -83,7 +83,7 @@ test('deploy: copies code, seeds site/ once, keeps site/, var/ and .env.php on l
     $target = temp_dir() . '/lou';
     $r = (new Deployer($repo))->deploy($target);
     check($r['seeded'], 'first deploy seeds site/');
-    foreach (['lou', 'src/App.php', 'stubs/_lou/admin.php', 'vendor-bundled', '.env.example.php', 'site/config.php'] as $p) {
+    foreach (['lou', 'src/App.php', 'stubs/_lou/admin.php', 'vendor-bundled', '.env.example.php', 'site/config.json'] as $p) {
         check(file_exists("$target/$p"), "missing $p");
     }
     check(is_executable("$target/lou"), 'lou is executable');
@@ -155,7 +155,7 @@ test('deploy --site: seeds from a client site once, then updates templates/asset
 
     try {
         (new Deployer($repo, temp_dir()))->deploy(temp_dir() . '/x');
-        check(false, 'a folder without config.php should fail');
+        check(false, 'a folder without a settings file should fail');
     } catch (LouException $e) {
         contains($e->getMessage(), 'not a Lou site folder');
     }

@@ -413,7 +413,7 @@ test('admin: settings saves base_url, rebuilds the sitemap with it, and is admin
     check($r->status === 303, $r->body);
     check(array_diff_key(Fs::readJson($app->varDir . '/settings.json'), ['plugins' => 1, 'plugins_seen' => 1]) === ['base_url' => 'https://lou.cloudfort.xyz'], 'saved without trailing slash');
     $fresh = new App($app->root);
-    check($fresh->baseUrlConfigured() && $fresh->config['base_url'] === 'https://lou.cloudfort.xyz', 'overrides site/config.php');
+    check($fresh->baseUrlConfigured() && $fresh->config['base_url'] === 'https://lou.cloudfort.xyz', 'overrides the site\'s settings file');
     contains(file_get_contents($fresh->outputDir() . '/sitemap.xml'), 'https://lou.cloudfort.xyz/');
     $page = (new AdminApp($fresh, $db, $session))->handle(admin_req('GET', 'pages', [], ['headers' => ['accept' => 'text/html']]));
     check(!str_contains($page->body, 'The site address is not set'), 'banner gone on the next request');
@@ -507,7 +507,7 @@ test('admin: SMTP settings are stored owner-only, the password is never shown an
 
     $fresh = new App($app->root);
     check($fresh->config['mail']['from'] === 'web@pelda.hu' && $fresh->config['mail']['from_name'] === 'Példa Bcc: x@evil.test', json_encode($fresh->config['mail']));
-    check(($fresh->config['mail']['transport'] ?? '') === 'smtp', 'transport overrides site/config.php');
+    check(($fresh->config['mail']['transport'] ?? '') === 'smtp', 'transport overrides the site\'s settings file');
     check(\Lou\Env::load($fresh)->get('smtp.host') === 'mail.pelda.hu', 'the admin values win over .env.php');
     $page = (new AdminApp($fresh, new Database($fresh->databaseFile()), new ArraySession(['user' => 'bence', 'sv' => (new \Lou\Admin\Users($fresh->varDir . '/users.json'))->sessionVersion('bence'), 'role' => 'admin', 'started' => time(), 'seen' => time(), 'csrf' => 'tok'])))
         ->handle(admin_req('GET', 'email', [], ['headers' => ['accept' => 'text/html']]))->body;
@@ -535,7 +535,7 @@ test('admin: the sender address is optional while emails only go to the log file
     $r = $admin->handle(admin_req('POST', 'mail-settings', $post));
     check($r->status === 303, 'log mode saves without a sender address');
     $saved = Fs::readJson($app->varDir . '/settings.json')['mail'];
-    check($saved === ['transport' => 'log', 'from_name' => 'Example Ltd.'], 'an empty sender is left out, so site/config.php still applies: ' . json_encode($saved));
+    check($saved === ['transport' => 'log', 'from_name' => 'Example Ltd.'], 'an empty sender is left out, so the site\'s settings file still applies: ' . json_encode($saved));
     check(preg_match('/<input type="email" name="from" id="mail-from"(?![^>]*required)[^>]*>/', $html()) === 1, 'no required attribute in log mode');
     contains((string) file_get_contents(dirname(__DIR__, 2) . '/stubs/_lou/admin.js'), "from.required = transport.value !== 'log'");
 
@@ -552,8 +552,10 @@ test('admin: the sender address is optional while emails only go to the log file
     $settings['mail'] = ['transport' => 'log'];
     $settings['base_url'] = 'https://www.example.com';
     Fs::writeJson($app->varDir . '/settings.json', $settings);
-    $config = "{$app->siteDir}/config.php";
-    file_put_contents($config, str_replace("'from'      => 'web@example.com',", '', (string) file_get_contents($config)));
+    editConfig($app->root, function (array $c): array {
+        unset($c['mail']['from']);
+        return $c;
+    });
     $site = new App($app->root);
     check(!isset($site->config['mail']['from']), 'no sender anywhere');
     $mailFile = $app->varDir . '/mail.log';
@@ -588,7 +590,7 @@ test('admin: the test email goes through the configured mailer and failures are 
 test('admin: contributors may delete pages of admin.repeatable templates; copies and deletions go through the draft', function () {
     [$admin, , $app] = admin_setup('editor');
     $site = $app->siteDir;
-    file_put_contents("$site/config.php", str_replace('return [', "return [\n    'admin' => ['repeatable' => ['job']],", (string) file_get_contents("$site/config.php")));
+    editConfig($app->root, ['admin' => ['repeatable' => ['job']]]);
     copy("$site/templates/page.php", "$site/templates/job.php");
     foreach (['hu' => 'allas', 'en' => 'job'] as $lang => $slug) {
         Fs::writeJson("$site/content/pages/job-a/$lang.json", ['slug' => $slug, 'parent' => 'about', 'title' => "Állás $lang", 'menu_label' => 'Gépkezelő',

@@ -26,7 +26,7 @@ use Lou\LouException;
  *     a Cloudflare server, so login limits per IP would otherwise count everyone together). That header is only
  *     believed after the token checks out, because anyone can send it.
  *
- * Both are server settings in var/settings.json (Admin → Security), never in site/config.php. .env.php wins when it
+ * Both are server settings in var/settings.json (Admin → Security), never in site/config.json. .env.php wins when it
  * has the key, which is also the way back in after a lock-out: 'admin_host' => '' or 'cloudflare_access' => false.
  */
 final class AdminAccess

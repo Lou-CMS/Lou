@@ -513,7 +513,7 @@ final class AdminApp
         return $this->prefs;
     }
 
-    /** The site-wide admin language: 'admin_language' in site/config.php or Settings, else none. */
+    /** The site-wide admin language: 'admin_language' in site/config.json or Settings, else none. */
     private function siteAdminLanguage(): string
     {
         $lang = (string) ($this->app->config['admin_language'] ?? '');
