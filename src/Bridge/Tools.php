@@ -97,7 +97,17 @@ final class Tools
                 'languages'  => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Optional: only these languages (default: every language)'],
             ], ['ids', 'visibility']),
             self::def('list_page_types', 'Read-only. The kinds of page create_page can start from (site/page-types/<type>.json: label, template, default parent), and every page id with its title, parent and visibility.', []),
-            self::def('create_page', 'Add a page (every language) to your draft. It starts hidden, so fill in its fields (write_site_file on content/pages/<id>/<lang>.json), then set_visibility live and submit_for_review. Start from a page type (list_page_types) or a copy of a page. Returns the new id and its files.', [
+            self::def('get_page', 'Read-only. One page in every language (the language files as stored), its URLs, its template, the languages it is missing, and whether its template has a field schema (fields/<template>.json).', [
+                'id' => ['type' => 'string', 'description' => 'Page id from list_page_types or describe_site, e.g. about'],
+            ], ['id']),
+            self::def('save_page', 'Update a page in your draft, in one or more languages at once. Only what you send changes: a value set to null is removed, a group of fields (an object) is merged key by key, lists are replaced whole. '
+                . 'template, parent and order are the same in every language: send them under all, and every language file gets them. A language the page does not have yet is added. '
+                . 'A call that would break the site is not saved and lists the problems. New pages come from create_page.', [
+                'id'        => ['type' => 'string', 'description' => 'Page id, e.g. about'],
+                'languages' => ['type' => 'object', 'description' => 'Language code => {"title"?: "…", "slug"?: "…", "menu_label"?: "…", "description"?: "…", "fields"?: {…}, "seo_title"?, "noindex"?, "share_image"?, "list"?, "visibility"?}, e.g. {"en": {"fields": {"hero": {"title": "About us"}}}}'],
+                'all'       => ['type' => 'object', 'description' => 'Optional, for every language: {"template"?: "service", "parent"?: "services" (null for the top level), "order"?: 3}'],
+            ], ['id']),
+            self::def('create_page', 'Add a page (every language) to your draft. It starts hidden, so fill in its fields (save_page), then set_visibility live and submit_for_review. Start from a page type (list_page_types) or a copy of a page. Returns the new id and its files.', [
                 'titles' => ['type' => 'object', 'description' => 'Language => title, e.g. {"en": "Summer offer", "hu": "Nyári ajánlat"}. The default language is required; the others start with its title.'],
                 'type'   => ['type' => 'string', 'description' => 'A page type from list_page_types'],
                 'copy'   => ['type' => 'string', 'description' => 'Or: the id of a page whose content each language starts from'],
@@ -322,6 +332,8 @@ final class Tools
             'reorder_entries'   => (new EntryTools($staging))->reorder($args),
             'save_terms'        => (new EntryTools($staging))->saveTerms($args),
             'save_schema'       => (new EntryTools($staging))->saveSchema($args),
+            'get_page'          => (new PageTools($staging))->get($args),
+            'save_page'         => (new PageTools($staging))->save($args),
             'set_visibility'    => $this->setVisibility($staging, $args),
             'list_page_types'   => $this->pageTypes($staging),
             'get_menu'          => $this->getMenu($staging),
@@ -349,6 +361,7 @@ final class Tools
         $page = match ($name) {
             'write_site_file', 'delete_site_file' => Presence::pageOf(PathPolicy::normalise((string) ($args['path'] ?? ''))),
             'get_entry', 'save_entry' => is_string($args['collection'] ?? null) && is_string($args['id'] ?? null) ? $args['collection'] . '/' . $args['id'] : null,
+            'get_page', 'save_page' => is_string($args['id'] ?? null) ? $args['id'] : null,
             default => null,
         };
         if ($page !== null && ($others = $this->othersOn($page)) !== []) {
@@ -392,7 +405,7 @@ final class Tools
     }
 
     private const READ_ONLY = ['describe_site', 'list_site_files', 'read_site_file', 'get_changes', 'list_site_updates', 'get_site_update',
-        'list_entries', 'get_entry', 'list_page_types', 'get_menu'];
+        'list_entries', 'get_entry', 'get_page', 'list_page_types', 'get_menu'];
 
     /** A value for a conflict message: JSON, cut to 200 characters. */
     private static function short(mixed $v): string
@@ -815,7 +828,9 @@ final class Tools
           <title>, otherwise config seo.title_pattern applies), noindex (true hides the page from search engines and the
           sitemap), search (false leaves it out of the site search), share_image (/assets/ path of the social share image, otherwise the first image field is used).
           The page id (folder name) is stable; slugs are per language. "home" is the root, "not-found" the 404 page.
-          Every page should exist in every language. visibility: "unlisted" (reachable by its address, but not in the menu,
+          Every page should exist in every language, and template, parent and order are the same in all of them (the build
+          warns when they differ). Read a page with get_page and change it with save_page: one call for every language,
+          and it merges what you send. visibility: "unlisted" (reachable by its address, but not in the menu,
           lists, search or sitemap) or "hidden" (not on the live site; its address redirects to the parent until it is shown
           again). Change it with set_visibility rather than by hand; child pages follow their parent.
           Add pages with create_page (from a page type or a copy; they start hidden), copy one with duplicate_page and

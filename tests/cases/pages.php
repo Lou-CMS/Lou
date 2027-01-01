@@ -280,3 +280,85 @@ test('pages: a key Lou does not know in a page file is a build warning that name
     });
     check(!str_contains(implode("\n", Site::load($app)->warnings()), 'unknown key'), 'the known keys pass');
 });
+
+test('pages: assistants read and change a page in every language with get_page and save_page', function () {
+    [$mcp, $token, $app] = bridge_setup();
+    $tool = function (string $name, array $args) use ($mcp, $token): array {
+        $r = call_tool($mcp, $token, $name, $args);
+        check($r['isError'] === false, "$name: " . $r['content'][0]['text']);
+        return json_decode($r['content'][0]['text'], true);
+    };
+    $fails = function (array $args, string $with) use ($mcp, $token): void {
+        $r = call_tool($mcp, $token, 'save_page', $args);
+        check($r['isError'] === true, 'should be refused: ' . json_encode($args));
+        contains($r['content'][0]['text'], $with);
+    };
+    $draft = fn (string $lang, string $id = 'about'): array => Fs::readJson(Lou\Content\Workspace::draft($app, 'llm:Claude test')->siteDir() . "/content/pages/$id/$lang.json");
+
+    $page = $tool('get_page', ['id' => 'about']);
+    check($page['languages']['en']['title'] === 'About us' && $page['languages']['hu']['slug'] === 'rolunk', 'the language files as stored');
+    check($page['urls'] === ['hu' => '/rolunk/', 'en' => '/en/about-us/'] && $page['missing_languages'] === [], json_encode($page['urls']));
+    check($page['template'] === 'page' && $page['fields_schema'] === null && $page['same_in_every_language'] === Site::SAME_KEYS, 'what it is built from');
+    check(call_tool($mcp, $token, 'get_page', ['id' => 'nope'])['isError'] === true, 'an unknown page is an error');
+
+    // only what is sent changes: a group of fields is merged, null removes, the other language is untouched
+    $r = $tool('save_page', ['id' => 'about', 'languages' => ['en' => ['description' => null, 'fields' => ['hero' => ['title' => 'Who we are'], 'note' => ['a', 'b']]]]]);
+    check($r['files'] === ['content/pages/about/en.json'] && $r['urls']['en'] === '/en/about-us/', json_encode($r));
+    $en = $draft('en');
+    check($en['fields']['hero'] === ['title' => 'Who we are', 'text' => 'Twenty years in the business.'] && $en['fields']['note'] === ['a', 'b'], 'merged: ' . json_encode($en['fields']['hero']));
+    check(!isset($en['description']) && str_contains($en['fields']['body'], 'Example Ltd.') && $en['title'] === 'About us', 'the rest stays');
+    check(Lou\Content\Workspace::draft($app, 'llm:Claude test')->changedFiles() === ['content/pages/about/en.json'], 'Hungarian is untouched');
+
+    // what is the same in every language goes to all of them, wherever it was sent
+    $r = $tool('save_page', ['id' => 'about', 'all' => ['parent' => 'services', 'order' => 3], 'languages' => ['hu' => ['template' => 'contact', 'menu_label' => 'Cégünk']]]);
+    sort($r['files']);
+    check($r['files'] === ['content/pages/about/en.json', 'content/pages/about/hu.json'], json_encode($r['files']));
+    foreach (['en', 'hu'] as $l) {
+        check(array_intersect_key($draft($l), array_flip(Site::SAME_KEYS)) == ['template' => 'contact', 'parent' => 'services', 'order' => 3], "$l: " . json_encode($draft($l)));
+    }
+    check($draft('hu')['menu_label'] === 'Cégünk' && $r['notes'] === [], json_encode($r['notes']));
+    $tool('save_page', ['id' => 'about', 'all' => ['parent' => null, 'order' => null, 'template' => 'page']]);
+    check(!isset($draft('en')['parent'], $draft('hu')['order']) && $draft('hu')['template'] === 'page', 'null puts a page back at the top level');
+
+    // refused with the reason, and nothing is written
+    $before = $draft('en');
+    $fails(['id' => 'about', 'languages' => ['en' => ['tempalte' => 'page']]], 'unknown key "tempalte" (did you mean "template"?)');
+    $fails(['id' => 'about', 'languages' => ['de' => ['title' => 'Über uns']]], 'Unknown language de');
+    $fails(['id' => 'about', 'all' => ['template' => 'nope']], "There is no template 'nope'. The site has: ");
+    $fails(['id' => 'about', 'all' => ['parent' => 'about']], 'parent must be the id of another page');
+    $fails(['id' => 'about', 'all' => ['title' => 'x']], 'all holds template, parent, order');
+    $fails(['id' => 'about', 'all' => ['order' => 1], 'languages' => ['en' => ['order' => 2]]], 'gives it two values');
+    $fails(['id' => 'about', 'languages' => ['en' => ['title' => ' ']]], 'languages.en needs a title');
+    $fails(['id' => 'about', 'languages' => ['en' => ['slug' => 'Not A Slug']]], 'Not saved, because the site would not build');
+    $fails(['id' => 'about'], 'Nothing to save');
+    $fails(['id' => 'brand-new', 'languages' => ['en' => ['title' => 'New']]], "There is no page 'brand-new'");
+    check($draft('en') === $before, 'a refused call leaves the draft as it was');
+
+    // a language the page doesn't have yet is added, with what the others agree on
+    unlink($app->siteDir . '/content/pages/services/en.json');
+    call_tool($mcp, $token, 'discard_changes');
+    $page = $tool('get_page', ['id' => 'services']);
+    check($page['missing_languages'] === ['en'], json_encode($page['missing_languages']));
+    $r = $tool('save_page', ['id' => 'services', 'languages' => ['en' => ['title' => 'Our services', 'x-note' => 'translated by the assistant']]]);
+    $en = $draft('en', 'services');
+    check($en['slug'] === 'our-services' && $en['template'] === $draft('hu', 'services')['template'] && $en['x-note'] !== '', json_encode($en));
+    check($r['urls']['en'] === '/en/our-services/', json_encode($r['urls']));
+
+    // the tools are listed, one of them as read-only, and the guide names them
+    [, $list] = rpc($mcp, $token, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list']);
+    $tools = array_column($list['result']['tools'], null, 'name');
+    check(($tools['get_page']['annotations']['readOnlyHint'] ?? false) === true && isset($tools['save_page']) && !isset($tools['save_page']['annotations']), 'listed');
+    contains(json_decode(call_tool($mcp, $token, 'describe_site')['content'][0]['text'], true)['guide'], 'save_page');
+});
+
+test('pages: a page whose languages disagree on template, parent or order is a build warning', function () {
+    $root = install();
+    check(!str_contains(implode("\n", Site::load(new App($root))->warnings()), 'differs between'), 'the example site has none');
+    editJson("$root/site/content/pages/about/en.json", fn ($d) => ['template' => 'contact', 'order' => 2] + $d);
+    editJson("$root/site/content/pages/contact/hu.json", fn ($d) => ['parent' => 'services'] + $d);
+    $warnings = implode("\n", Site::load(new App($root))->warnings());
+    contains($warnings, 'Page \'about\': "template" differs between its languages (hu: "page", en: "contact"). It should be the same in every language.');
+    contains($warnings, 'Page \'about\': "order" differs between its languages (hu: null, en: 2)');
+    contains($warnings, 'Page \'contact\': "parent" differs between its languages (hu: "services", en: null)');
+    check(substr_count($warnings, 'differs between') === 3, $warnings);
+});

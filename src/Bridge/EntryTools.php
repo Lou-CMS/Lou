@@ -24,8 +24,11 @@ final class EntryTools
 {
     private const MAX_LIST = 200;
 
+    private readonly DraftCheck $draft;
+
     public function __construct(private readonly Workspace $s)
     {
+        $this->draft = new DraftCheck($s);
     }
 
     private function collections(): Collections
@@ -51,10 +54,10 @@ final class EntryTools
     /** @param array<string, mixed> $args collection, lang?, term?, search?, limit?, offset? */
     public function list(array $args): array
     {
-        $col = $this->collection(self::str($args, 'collection'));
+        $col = $this->collection(ToolArgs::str($args, 'collection'));
         $c = $this->collections();
         $langs = $this->languages();
-        $lang = self::opt($args, 'lang') ?? $this->s->app()->config['default_language'];
+        $lang = ToolArgs::opt($args, 'lang') ?? $this->s->app()->config['default_language'];
         if (!in_array($lang, $langs, true)) {
             throw new LouException("Unknown language '$lang' (the site has " . implode(', ', $langs) . ')');
         }
@@ -65,9 +68,9 @@ final class EntryTools
                 $ids[$e->id] ??= true;
             }
         }
-        $term = self::opt($args, 'term');
-        $search = mb_strtolower((string) self::opt($args, 'search'));
-        $site = $this->site();
+        $term = ToolArgs::opt($args, 'term');
+        $search = mb_strtolower((string) ToolArgs::opt($args, 'search'));
+        $site = $this->draft->site();
         $rows = [];
         foreach (array_keys($ids) as $id) {
             $id = (string) $id; // PHP turns digit-only keys ("10") into ints
@@ -105,16 +108,16 @@ final class EntryTools
             }
             $rows[] = $row;
         }
-        $limit = max(1, min(self::MAX_LIST, (int) (self::opt($args, 'limit') ?? 50)));
-        $offset = max(0, (int) (self::opt($args, 'offset') ?? 0));
+        $limit = max(1, min(self::MAX_LIST, (int) (ToolArgs::opt($args, 'limit') ?? 50)));
+        $offset = max(0, (int) (ToolArgs::opt($args, 'offset') ?? 0));
         return ['collection' => $col->id, 'total' => count($rows), 'offset' => $offset, 'entries' => array_slice($rows, $offset, $limit),
             'fields' => $col->fields->defs, 'taxonomies' => $col->taxonomies, 'sort' => $col->sort];
     }
 
     public function get(array $args): array
     {
-        $col = $this->collection(self::str($args, 'collection'));
-        $id = self::str($args, 'id');
+        $col = $this->collection(ToolArgs::str($args, 'collection'));
+        $id = ToolArgs::str($args, 'id');
         $dir = $this->dir($col->id, $id);
         if (!is_dir($this->s->app()->siteDir . "/$dir")) {
             throw new LouException("There is no entry '$id' in '{$col->id}' (list_entries shows the ids)");
@@ -128,7 +131,7 @@ final class EntryTools
         if (is_file($f = $this->s->app()->siteDir . "/$dir/shared.json")) {
             $out['shared'] = Fs::readJson($f);
         }
-        $site = $this->site();
+        $site = $this->draft->site();
         foreach ($this->languages() as $l) {
             if ($site?->page("{$col->id}/$id", $l) !== null) {
                 $out['urls'][$l] = $site->path("{$col->id}/$id", $l);
@@ -150,11 +153,11 @@ final class EntryTools
      */
     public function save(array $args): array
     {
-        $col = $this->collection(self::str($args, 'collection'));
-        $languages = self::obj($args, 'languages');
-        $sharedIn = self::obj($args, 'shared');
+        $col = $this->collection(ToolArgs::str($args, 'collection'));
+        $languages = ToolArgs::obj($args, 'languages');
+        $sharedIn = ToolArgs::obj($args, 'shared');
         if (isset($args['terms'])) {
-            $sharedIn['terms'] = self::objValue($args['terms'], 'terms');
+            $sharedIn['terms'] = ToolArgs::objValue($args['terms'], 'terms');
         }
         if (array_key_exists('visibility', $args)) {
             $sharedIn['visibility'] = $args['visibility'];
@@ -166,7 +169,7 @@ final class EntryTools
         if ($unknown = array_diff(array_keys($sharedIn), Collections::SHARED_KEYS)) {
             throw new LouException('shared holds ' . implode(', ', Collections::SHARED_KEYS) . '; unknown: ' . implode(', ', $unknown));
         }
-        $id = self::opt($args, 'id');
+        $id = ToolArgs::opt($args, 'id');
         $root = $this->s->app()->siteDir;
         $new = $id === null || !is_dir("$root/" . $this->dir($col->id, $id));
         if ($id === null) {
@@ -183,7 +186,7 @@ final class EntryTools
         }
         $dir = $this->dir($col->id, $id);
 
-        $before = $this->problems();
+        $before = $this->draft->problems();
         $files = [];
         $shared = is_file("$root/$dir/shared.json") ? Fs::readJson("$root/$dir/shared.json") : [];
         foreach ($languages as $lang => $data) {
@@ -192,7 +195,7 @@ final class EntryTools
             }
             $file = "$root/$dir/$lang.json";
             $current = is_file($file) ? Fs::readJson($file) : [];
-            $fields = self::objValue($data['fields'] ?? [], "languages.$lang.fields");
+            $fields = ToolArgs::objValue($data['fields'] ?? [], "languages.$lang.fields");
             foreach ($fields as $name => $v) {
                 if ($col->fields->shared((string) $name)) {
                     $sharedIn['fields'][$name] = $v; // the same in every language: kept once
@@ -200,7 +203,7 @@ final class EntryTools
                 }
             }
             if (isset($data['terms'])) {
-                $sharedIn['terms'] = self::objValue($data['terms'], "languages.$lang.terms");
+                $sharedIn['terms'] = ToolArgs::objValue($data['terms'], "languages.$lang.terms");
                 unset($data['terms']);
             }
             unset($data['fields']);
@@ -223,10 +226,10 @@ final class EntryTools
         if ($sharedIn !== []) {
             if (isset($sharedIn['fields'])) {
                 $shared['fields'] = self::mergeFields(is_array($shared['fields'] ?? null) ? $shared['fields'] : [],
-                    $col->fields->clean(self::objValue($sharedIn['fields'], 'shared.fields')));
+                    $col->fields->clean(ToolArgs::objValue($sharedIn['fields'], 'shared.fields')));
             }
             if (array_key_exists('terms', $sharedIn)) {
-                $terms = array_filter(self::objValue($sharedIn['terms'] ?? [], 'terms'), fn ($v) => $v !== null && $v !== []);
+                $terms = array_filter(ToolArgs::objValue($sharedIn['terms'] ?? [], 'terms'), fn ($v) => $v !== null && $v !== []);
                 unset($shared['terms']);
                 if ($terms !== []) {
                     $shared['terms'] = array_map(fn ($v) => array_values((array) $v), $terms);
@@ -262,17 +265,17 @@ final class EntryTools
         if ($new && !array_filter(array_keys($files), fn ($f) => !str_ends_with($f, '/shared.json'))) {
             throw new LouException('A new entry needs at least one language with a title');
         }
-        $this->writeChecked($files, $before, $dir);
+        $this->draft->writeChecked($files, $before);
         $out = $this->get(['collection' => $col->id, 'id' => $id]);
-        $notes = array_values(array_filter($this->site()?->warnings() ?? [], fn ($w) => str_contains($w, "$dir ")));
+        $notes = array_values(array_filter($this->draft->site()?->warnings() ?? [], fn ($w) => str_contains($w, "$dir ")));
         return ['ok' => true, 'created' => $new, 'id' => $id, 'urls' => $out['urls'], 'files' => array_keys($files), 'notes' => $notes,
             'next' => 'Call build_preview to see it, then submit_for_review.'];
     }
 
     public function delete(array $args): string
     {
-        $col = $this->collection(self::str($args, 'collection'));
-        $id = self::str($args, 'id');
+        $col = $this->collection(ToolArgs::str($args, 'collection'));
+        $id = ToolArgs::str($args, 'id');
         $dir = $this->dir($col->id, $id);
         $files = glob($this->s->app()->siteDir . "/$dir/*.json") ?: [];
         if ($files === []) {
@@ -291,10 +294,10 @@ final class EntryTools
      */
     public function saveTerms(array $args): array
     {
-        $taxId = self::str($args, 'taxonomy');
+        $taxId = ToolArgs::str($args, 'taxonomy');
         $tax = $this->collections()->taxonomy($taxId)
             ?? throw new LouException("There is no taxonomy '$taxId' (create it with save_schema)");
-        $terms = self::obj($args, 'terms');
+        $terms = ToolArgs::obj($args, 'terms');
         $delete = $args['delete'] ?? [];
         $delete = is_string($delete) ? [$delete] : $delete;
         if (!is_array($delete) || ($terms === [] && $delete === [])) {
@@ -302,7 +305,7 @@ final class EntryTools
         }
         $root = $this->s->app()->siteDir;
         $langs = $this->languages();
-        $before = $this->problems();
+        $before = $this->draft->problems();
         $files = [];
         foreach ($langs as $l) {
             $path = "content/terms/{$tax->id}/$l.json";
@@ -338,7 +341,7 @@ final class EntryTools
                     $cur['parent'] = $t['parent'];
                 }
                 if (isset($t['fields'])) {
-                    $cur['fields'] = self::mergeFields(is_array($cur['fields'] ?? null) ? $cur['fields'] : [], $tax->fields->clean(self::objValue($t['fields'], "terms.$id.fields")));
+                    $cur['fields'] = self::mergeFields(is_array($cur['fields'] ?? null) ? $cur['fields'] : [], $tax->fields->clean(ToolArgs::objValue($t['fields'], "terms.$id.fields")));
                 }
                 if (!isset($cur['name']) || trim((string) $cur['name']) === '') {
                     throw new LouException("terms.$id needs a name in $l");
@@ -376,7 +379,7 @@ final class EntryTools
                 }
             }
         }
-        $this->writeChecked($files, $before, "content/terms/{$tax->id}/");
+        $this->draft->writeChecked($files, $before);
         return ['ok' => true, 'files' => array_keys($files), 'terms' => array_map(fn ($l) => array_map(fn ($t) => $t->name, $this->collections()->terms($tax->id, $l)),
             array_combine($langs, $langs))];
     }
@@ -388,8 +391,8 @@ final class EntryTools
      */
     public function reorder(array $args): array
     {
-        $col = $this->collections()->collection(self::str($args, 'collection'))
-            ?? throw new LouException("There is no collection '" . self::str($args, 'collection') . "'");
+        $col = $this->collections()->collection(ToolArgs::str($args, 'collection'))
+            ?? throw new LouException("There is no collection '" . ToolArgs::str($args, 'collection') . "'");
         $ids = $args['ids'] ?? null;
         if (!is_array($ids) || $ids === [] || !array_is_list($ids)) {
             throw new LouException('ids must be a list of entry ids, first to last');
@@ -407,7 +410,7 @@ final class EntryTools
             }
         }
         if ($files !== []) {
-            $this->writeChecked($files, $this->problems(), $col->id);
+            $this->draft->writeChecked($files, $this->draft->problems());
         }
         return ['ok' => true, 'changed' => count($files), 'next' => ltrim($col->sort, '-') === 'order' ? 'Run build_preview to see the new order.'
             : "Lists show this order where they sort by \"order\" (the collection sorts by \"{$col->sort}\"; a list page can set \"list\": {\"sort\": \"order\"})."];
@@ -415,9 +418,9 @@ final class EntryTools
 
     public function saveSchema(array $args): array
     {
-        $kind = self::str($args, 'kind');
-        $id = self::str($args, 'id');
-        $def = self::obj($args, 'definition');
+        $kind = ToolArgs::str($args, 'kind');
+        $id = ToolArgs::str($args, 'id');
+        $def = ToolArgs::obj($args, 'definition');
         if (!preg_match($kind === 'page_fields' ? Collections::TEMPLATE_RE : Collections::ID_RE, $id)) {
             throw new LouException("Invalid id '$id' (lowercase letters, digits and dashes" . ($kind === 'page_fields' ? ', and _' : '') . ')');
         }
@@ -433,8 +436,8 @@ final class EntryTools
             'page_fields' => Collections::pageSchema($def, $path),
         };
         $existed = is_file($this->s->app()->siteDir . "/$path");
-        $this->s->write($path, self::json($def));
-        $problems = $this->problems();
+        $this->s->write($path, DraftCheck::json($def));
+        $problems = $this->draft->problems();
         return ['ok' => true, 'created' => !$existed, 'file' => $path, 'problems' => $problems,
             'next' => match (true) {
                 $problems !== [] && $kind === 'page_fields'
@@ -449,49 +452,6 @@ final class EntryTools
     }
 
     // ---------------------------------------------------------------- helpers
-
-    /**
-     * Writes the files, then checks that the site still loads. New problems that concern what was written undo
-     * the write, so a bad call leaves the draft as it was.
-     * @param array<string, array|\stdClass> $files path => data
-     * @param list<string> $before problems before the write
-     */
-    private function writeChecked(array $files, array $before, string $concerns): void
-    {
-        $root = $this->s->app()->siteDir;
-        $old = [];
-        foreach ($files as $path => $data) {
-            $old[$path] = is_file("$root/$path") ? (string) file_get_contents("$root/$path") : null;
-            $this->s->write($path, self::json($data));
-        }
-        $new = array_values(array_diff($this->problems(), $before));
-        if ($new !== []) {
-            foreach ($old as $path => $contents) {
-                $contents === null ? $this->s->delete($path) : $this->s->write($path, $contents);
-            }
-            throw new LouException('Not saved, because the site would not build:', $new);
-        }
-    }
-
-    /** The site's problems as single lines (empty when it loads). @return list<string> */
-    private function problems(): array
-    {
-        try {
-            Site::load($this->s->app());
-            return [];
-        } catch (LouException $e) {
-            return $e->errors !== [] ? $e->errors : [$e->getMessage()];
-        }
-    }
-
-    private function site(): ?Site
-    {
-        try {
-            return Site::load($this->s->app());
-        } catch (LouException) {
-            return null;
-        }
-    }
 
     private function dir(string $collection, string $id): string
     {
@@ -512,42 +472,5 @@ final class EntryTools
             }
         }
         return $current;
-    }
-
-    private static function json(array|\stdClass $data): string
-    {
-        return json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
-    }
-
-    private static function str(array $args, string $k): string
-    {
-        $v = $args[$k] ?? null;
-        if (!is_string($v) || trim($v) === '') {
-            throw new LouException("Missing argument '$k'");
-        }
-        return trim($v);
-    }
-
-    private static function opt(array $args, string $k): ?string
-    {
-        $v = $args[$k] ?? null;
-        return is_scalar($v) && trim((string) $v) !== '' ? trim((string) $v) : null;
-    }
-
-    private static function obj(array $args, string $k): array
-    {
-        return self::objValue($args[$k] ?? [], $k);
-    }
-
-    /** An object argument; a JSON string holding one is accepted too (some clients send that). */
-    private static function objValue(mixed $v, string $what): array
-    {
-        if (is_string($v) && str_starts_with(ltrim($v), '{')) {
-            $v = json_decode($v, true);
-        }
-        if (!is_array($v) || ($v !== [] && array_is_list($v))) {
-            throw new LouException("$what must be an object");
-        }
-        return $v;
     }
 }
