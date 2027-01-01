@@ -1,2 +1,2 @@
-Newsletter (the Newsletter plugin is enabled): a form sends sign-ups to the newsletter service with a subscribe action in site/config.php:
-'actions' => [['store'], ['subscribe', 'provider' => 'mailchimp', 'list' => '<list id>', 'double_opt_in' => true]] (or 'provider' => 'mailerlite', 'group' => '<group id>', or 'provider' => 'webhook', 'webhook' => '<name in .env.php>'). API keys live in .env.php, never in site files.
+Newsletter (the Newsletter plugin is enabled): a form sends sign-ups to the newsletter service with a subscribe action in the site's settings file (site/config.json):
+"actions": [{"type": "store"}, {"type": "subscribe", "provider": "mailchimp", "list": "<list id>", "double_opt_in": true}] (or "provider": "mailerlite", "group": "<group id>", or "provider": "webhook", "webhook": "<name in .env.php>"). API keys live in .env.php, never in site files.

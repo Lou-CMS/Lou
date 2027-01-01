@@ -13,7 +13,7 @@ use Lou\Support\Fs;
  * Where uploaded form files live and how long: var/plugins/form-uploads/<submission id>/<32 random hex characters>, no
  * extension, outside the web root (and a deny-all .htaccess in case the document root is set one level too high).
  * The table submission_files knows each file's name, type, size and checksum. Settings (admins only, not
- * site/config.php): the storage quota, the bytes one visitor may send a day, and how many days files are kept.
+ * site/config.json): the storage quota, the bytes one visitor may send a day, and how many days files are kept.
  */
 final class Files
 {

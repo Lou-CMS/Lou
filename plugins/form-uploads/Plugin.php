@@ -51,7 +51,7 @@ final class Plugin implements \Lou\Plugin\Plugin
     }
 
     /**
-     * Forms in site/config.php with a file field: Form uploads can't be disabled while there are any.
+     * Forms in site/config.json with a file field: Form uploads can't be disabled while there are any.
      * @param array<string, mixed> $forms
      * @return list<string>
      */
@@ -61,7 +61,7 @@ final class Plugin implements \Lou\Plugin\Plugin
         foreach ($forms as $id => $def) {
             foreach ((array) ($def['fields'] ?? []) as $field => $rules) {
                 if (explode('|', (string) $rules)[0] === 'file') {
-                    $out[] = "site/config.php (form $id, field $field)";
+                    $out[] = "the site's settings (form $id, field $field)";
                 }
             }
         }

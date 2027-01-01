@@ -38,6 +38,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   language. `save_page` writes them to all of its language files at once, and the build warns when a page's files
   disagree on one of them.
 
+- Forms 1.4.8, Newsletter 1.0.3 and Form uploads 1.0.3: their guides for assistants and their messages name the
+  settings file and show settings as JSON. Nothing else changes in them.
+
 ### Upgrading
 
 - `site/config.php` keeps working for now, but a later version will read `site/config.json` only. After this update

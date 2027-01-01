@@ -53,7 +53,7 @@ final class Destination
     }
 
     /**
-     * The form's destination (the admin's choice on Forms → Settings, else site/config.php), or null when it
+     * The form's destination (the admin's choice on Forms → Settings, else site/config.json), or null when it
      * posts to Lou.
      * @param string $successUrl the success page's address (Netlify shows it, Web3Forms redirects to it when absolute)
      */

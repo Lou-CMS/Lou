@@ -311,7 +311,7 @@ test('form uploads: clean up deletes expired files, keeps the row, and removes f
 
 test('form uploads: the plugin is in use while a form has a file field', function () {
     check(UploadsPlugin::usedBy(['apply' => ['fields' => ['cv' => 'file|types:pdf', 'email' => 'email']], 'contact' => ['fields' => ['name' => 'required']]])
-        === ['site/config.php (form apply, field cv)'], 'usage');
+        === ['the site\'s settings (form apply, field cv)'], 'usage');
     check(FileField::iniBytes('8M') === 8388608 && FileField::iniBytes('512K') === 524288 && FileField::iniBytes('1G') === 1073741824 && FileField::iniBytes('') === 0, 'ini sizes');
 });
 

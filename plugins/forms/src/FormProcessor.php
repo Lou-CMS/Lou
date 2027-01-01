@@ -19,7 +19,7 @@ use Lou\Support\Html;
 
 /**
  * Handles every visitor-facing submission (submit.php in the endpoint folder): contact forms, newsletter sign-ups, anything
- * defined under 'forms' in site/config.php.
+ * defined under 'forms' in site/config.json.
  *
  * Pipeline: method/size → form lookup → origin → honeypot → token/min time → rate limit → captcha (Captcha\Protection)
  *           → validation → actions (store first, then email / subscribe / webhook) → response.

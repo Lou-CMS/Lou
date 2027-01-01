@@ -70,7 +70,7 @@ final class FormHelpers
     public function fields(string $formId): string
     {
         if (!isset($this->ctx->app->config['forms'][$formId])) {
-            throw new LouException("Template uses unknown form '$formId' (define it under 'forms' in site/config.php)");
+            throw new LouException("Template uses unknown form '$formId' (define it under \"forms\" in the site's settings file)");
         }
         $dest = $this->destination($formId);
         if ($dest !== null) {
@@ -108,7 +108,7 @@ final class FormHelpers
         }
         $key = $this->protection()->siteKey($type);
         if ($key === '') {
-            throw new LouException("Form '$formId' uses captcha '$type' but its site key is not set (Settings → Spam protection, or captcha.$type.site_key in site/config.php)");
+            throw new LouException("Form '$formId' uses captcha '$type' but its site key is not set (Settings → Spam protection, or captcha.$type.site_key in the site's settings file)");
         }
         $this->v->needScript($this->ctx->app->endpoint('forms.js'));
         return match ($type) {
@@ -130,7 +130,7 @@ final class FormHelpers
     public function name(string $formId, string $field): string
     {
         if (!isset($this->ctx->app->config['forms'][$formId])) {
-            throw new LouException("Template uses unknown form '$formId' (define it under 'forms' in site/config.php)");
+            throw new LouException("Template uses unknown form '$formId' (define it under \"forms\" in the site's settings file)");
         }
         return Html::escape(self::serviceName($this->destination($formId)?->service, $field));
     }
