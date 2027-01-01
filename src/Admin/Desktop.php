@@ -37,7 +37,7 @@ final class Desktop
         // the live site is static files on someone else's host: nothing to take down, no PHP for the admin bar
         'maintenance', 'admin-bar', 'endpoint-dir',
         // Lou itself is updated with the app
-        'updates', 'update-check', 'update-auto', 'update', 'update-upload', 'update-unsigned', 'update-email',
+        'updates', 'update-check', 'update-auto', 'update', 'update-back', 'update-upload', 'update-unsigned', 'update-email',
         // secret preview links need a server to open them
         'share', 'share-links', 'revoke',
         // email and the built-in spam check run in PHP on a server

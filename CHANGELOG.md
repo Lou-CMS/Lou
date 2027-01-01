@@ -18,6 +18,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
   sites are doing in one place (versions, problems, backups, disk space and the like). If you allow it, Lou Central can
   also make backups and install updates of Lou and the official plugins, always after a backup. It can't change anything
   else. You connect it with a link that works once, and can disconnect it at any time. Not in Lou's own zip.
+- Go back after an update: Lou keeps the version it replaced, and Dashboard → Updates puts it back with one button. Your
+  content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
+  --back --root=.` does the same. It works for updates made from this version on.
 - Plugins can put a page under Backups or Settings in the menu, and do work after an admin page was sent.
 
 ### Changed

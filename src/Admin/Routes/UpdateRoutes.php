@@ -32,6 +32,7 @@ trait UpdateRoutes
             'signed'     => $u->signaturesChecked(),
             'check'      => $u->lastCheck(),
             'updated'    => $updated,
+            'previous'   => $u->previous(),
             'needsBuild' => Updater::needsRebuild($this->app),
             'maxUpload'  => (string) ini_get('upload_max_filesize'),
             'releases'   => $u->releasesPage(),
@@ -118,6 +119,14 @@ trait UpdateRoutes
             @unlink($zip);
         }
         $this->db->audit('admin', 'update', "{$r['from']} → {$r['to']}" . ($r['signed'] ? '' : ' (unsigned)'), $this->user());
+        return Response::redirect($this->self() . '?r=updates');
+    }
+
+    /** Back to the version before the last update, from the copy on the server. The rebuild runs on the next request. */
+    private function rPostUpdateBack(): Response
+    {
+        $r = $this->updater()->goBack();
+        $this->db->audit('admin', 'update', "{$r['from']} → {$r['to']} (went back)" . ($r['plugins'] ? ', plugins: ' . implode(', ', $r['plugins']) : ''), $this->user());
         return Response::redirect($this->self() . '?r=updates');
     }
 

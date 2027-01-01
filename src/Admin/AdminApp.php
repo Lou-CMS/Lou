@@ -233,6 +233,7 @@ final class AdminApp
         'POST update-check'   => 'admin',
         'POST update-auto'    => 'admin',
         'POST update'         => 'admin',
+        'POST update-back'    => 'admin',
         'POST update-upload'  => 'admin',
         'POST update-unsigned' => 'admin',
         'GET site-health'     => 'admin',

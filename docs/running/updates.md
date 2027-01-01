@@ -39,7 +39,31 @@ You can also unpack it over the old files with FTP. The zip never contains your 
 
 ## Going back to an older version
 
-Use **Upload a release** with the older zip, and tick **Allow an older version**.
+If something stops working after an update, open **Go back to Lou X.Y.Z** on the Updates page and press the button. Then rebuild, as after an update. Your content, settings and form messages stay as they are now.
+
+Lou keeps one version: the one that ran before the last update. For any other, use **Upload a release** with the older zip, and tick **Allow an older version**.
+
+Newer versions also fix security problems, so update again once the problem is solved.
+
+<details><summary>If the admin doesn’t open any more</summary>
+
+Run this in the install folder. It uses the kept copy, so it works even when the new version doesn’t start:
+
+```sh
+php var/previous/lou update --back --root=.
+```
+
+Without a command line, use FTP or the host’s file manager: copy `src`, `stubs`, `vendor-bundled`, `starters` and `lou` from `var/previous/` over the ones in the install folder.
+
+</details>
+
+<details><summary>What goes back</summary>
+
+Only Lou’s code, from `var/previous/` (under 10 MB). Lou checks every file of the copy first. An official plugin goes back too if its newer version doesn’t run on the older Lou. If your design already uses something only the newer Lou has, the rebuild says so and the site stays as it was.
+
+An update by FTP or Git keeps no copy.
+
+</details>
 
 ## Plugins
 
@@ -51,6 +75,7 @@ Plugins have their own versions. **Settings → Plugins** shows which can be upd
 php lou update --check          # is there a new version?
 php lou update                  # install the latest release and rebuild
 php lou update --zip=lou-X.Y.Z.zip
+php lou update --back           # go back to the version before the last update
 ```
 
 An install that comes from Git updates through Git instead. The Updates page says so. See [Deploy with Git](../deploy-cpanel.md).

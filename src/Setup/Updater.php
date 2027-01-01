@@ -19,7 +19,7 @@ use Lou\Support\Fs;
  * pre-release build of the main branch (the MAIN_TAG release, rebuilt and signed by CI on every push to main). It is verified (Release::extract), then only the code is swapped in by the Deployer, the same way
  * `lou deploy` does it: site/, var/, .env.php and the live build are never touched. The new code then needs one
  * rebuild (stubs and the admin's script and styles), which runs in a fresh request or process, never in the one
- * that still has the old classes loaded.
+ * that still has the old classes loaded. The replaced code is kept (PreviousVersion), so goBack() can undo an update.
  */
 final class Updater
 {
@@ -333,6 +333,7 @@ final class Updater
             if (!$force && !$mainBuild && version_compare($release['version'], App::VERSION, '<')) {
                 throw new LouException("This zip is Lou {$release['version']}, older than the installed " . App::VERSION);
             }
+            (new PreviousVersion($this->app))->keep((string) $release['version']);
             (new Deployer("$dir/" . Release::DIR))->deploy($this->app->root);
         } finally {
             Fs::removeDir($dir);
@@ -341,6 +342,32 @@ final class Updater
         $result = ['from' => App::VERSION, 'to' => (string) $release['version'], 'signed' => (bool) $release['signed']];
         Fs::writeJson($this->app->varDir . '/updated.json', $result + ['at' => gmdate('c')]);
         return $result;
+    }
+
+    /**
+     * The version this install can go back to without a download, and when it was replaced.
+     * @return array{version: string, at: string}|null
+     */
+    public function previous(): ?array
+    {
+        $info = $this->blocked() === null ? (new PreviousVersion($this->app))->info() : null;
+        return $info === null ? null : ['version' => $info['version'], 'at' => $info['at']];
+    }
+
+    /**
+     * Puts the code back that the last update replaced (PreviousVersion). Like an update it needs one rebuild, which
+     * runs in a fresh request or process.
+     * @return array{from: string, to: string, plugins: list<string>} plugins: the ones that went back too
+     */
+    public function goBack(): array
+    {
+        if (($why = $this->blocked()) !== null) {
+            throw new LouException($why);
+        }
+        $this->noUnfinishedJob();
+        $r = (new PreviousVersion($this->app))->restore();
+        Fs::writeJson($this->app->varDir . '/updated.json', ['from' => $r['from'], 'to' => $r['to'], 'signed' => true, 'back' => true, 'at' => gmdate('c')]);
+        return $r;
     }
 
     /** True when the live build was made by another Lou version than the code on disk (after an update). */
