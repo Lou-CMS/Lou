@@ -156,8 +156,64 @@ test('settings: a key Lou does not know in the site\'s settings is a build warni
     $site = siteConfig($root);
     editConfig($root, fn (array $c) => ['langauges' => ['en'], 'SEO' => [], 'colour' => 'red'] + $c);
     $app = new App($root);
-    check($app->configNotes === ['config.json: unknown key "langauges" (did you mean "languages"?), "SEO" (did you mean "seo"?), "colour" (Lou reads no setting by that name)'],
+    check($app->configNotes === ['config.json: unknown key "langauges" (did you mean "languages"?), "SEO" (did you mean "seo"?), "colour" (Lou reads no setting by that name; a key of your own starts with "x-")'],
         'got: ' . implode(' | ', $app->configNotes));
     check(in_array($app->configNotes[0], Lou\Content\Site::load($app)->warnings(), true), 'the build lists it as a warning');
     check($app->config['languages'] === $site['languages'], 'and the site still loads with its own languages');
+});
+
+test('settings: keys inside the settings are checked too, and a key that starts with x- is the site\'s own', function () {
+    $root = install();
+    editConfig($root, function (array $c): array {
+        $c['seo']['title_patern'] = '{page}';
+        $c['mail']['form'] = 'web@example.com';
+        $c['captcha']['turnstile']['sitekey'] = 'x';
+        $c['forms']['contact']['feilds'] = [];
+        $c['forms']['contact']['success']['pgae'] = 'thank-you';
+        $c['forms']['contact']['fields']['anything'] = 'max:10';                 // a form's fields are the site's to name
+        $c['forms']['contact']['actions'][] = ['type' => 'webhook', 'wbhook' => 'x'];   // actions belong to the plugins
+        $c['history'] = false;                                                     // not a list of keys: nothing to look into
+        $c['x-note'] = 'moved to the new office in May';
+        $c['seo']['x-checked'] = '2027-01-01';
+        $c['forms']['x-draft'] = ['whatever' => 1];
+        return $c;
+    });
+    $app = new App($root);
+    check($app->configNotes === ['config.json: unknown key "seo.title_patern" (did you mean "title_pattern"?), "mail.form", '
+        . '"captcha.turnstile.sitekey" (did you mean "site_key"?), "forms.contact.feilds" (did you mean "fields"?), "forms.contact.success.pgae" '
+        . '(Lou reads no setting by that name; a key of your own starts with "x-")'], 'got: ' . implode(' | ', $app->configNotes));
+    check($app->config['x-note'] === 'moved to the new office in May', 'the site\'s own key is kept as it is');
+
+    // the map of known keys agrees with the code that reads them
+    $inside = App::SITE_KEYS_INSIDE;
+    check($inside['seo'] === array_keys(Lou\Content\Seo::DEFAULTS), 'seo: the defaults\' keys');
+    check(array_diff(array_keys($inside), [...App::SITE_KEYS, ...array_keys((new ReflectionClassConstant(App::class, 'DEFAULTS'))->getValue()), ...App::SITE_ALLOWED]) === [], 'only settings a site may hold');
+    $src = dirname(__DIR__, 2);
+    $names = fn (array $below): array => array_map(fn ($k, $v) => is_int($k) ? (string) $v : $k, array_keys($below), $below);
+    $files = [...(glob("$src/src/{,*/,*/*/}*.php", GLOB_BRACE) ?: []), ...(glob("$src/plugins/*/{,src/}*.php", GLOB_BRACE) ?: []), ...(glob("$src/stubs/_lou/*.php") ?: [])];
+    $found = 0;
+    foreach ($files as $file) {
+        $code = (string) file_get_contents($file);
+        preg_match_all('/->config\[\'([a-z_0-9]+)\'\]\[\'([a-z_0-9]+)\'\]/', $code, $m, PREG_SET_ORDER);
+        foreach ($m as [, $key, $sub]) {
+            if (isset($inside[$key]) && !isset($inside[$key]['*'])) {
+                $found++;
+                check(in_array($sub, $names($inside[$key]), true), "$key.$sub is read in " . basename($file) . ' but is not on the list');
+            }
+        }
+        // a form's own keys: $def['…'] in the plugins that handle forms, and the spam check's reads
+        if (preg_match('#/plugins/(forms|form-uploads|newsletter)/#', $file) || str_contains($file, '/src/Captcha/')) {
+            preg_match_all('/(?:\$def|\[\'forms\'\]\[\$formId\])\[\'([a-z_0-9]+)\'\]/', $code, $m);
+            foreach (array_diff($m[1], ['type', 'label', 'options', 'choices', 'accept', 'max', 'min', 'multiple', 'ratio', 'required', 'default', 'providers', 'collection']) as $sub) {
+                $found++;
+                check(in_array($sub, $names($inside['forms']['*']), true), "a form's $sub is read in " . basename($file) . ' but is not on the list');
+            }
+        }
+    }
+    check($found > 20, "found the reads ($found)");
+
+    // page files: the same prefix
+    editJson("$root/site/content/pages/about/en.json", fn ($d) => $d + ['x-note' => 'check the photo', 'tempalte' => 'page']);
+    $warnings = implode("\n", Lou\Content\Site::load(new App($root))->warnings());
+    check(str_contains($warnings, '"tempalte"') && !str_contains($warnings, 'x-note'), 'a page\'s own x- key is not reported: ' . $warnings);
 });

@@ -1352,6 +1352,18 @@ names the key it most likely meant (`"langauges"`, did you mean
 `"languages"`?), and so is a server setting that is ignored there. A test
 compares the list with the keys the code reads.
 
+The same goes for the keys inside those settings where Lou knows them all
+(`App::SITE_KEYS_INSIDE`): `seo`, `mail`, `captcha`, `rate_limit`, `admin`,
+`history`, `git`, `search`, `bridge`, `updates`, and each form's own keys
+(`"forms.contact.feilds"`, did you mean `"fields"`?). A form's fields are
+the site's to name, and what is inside its actions and destination belongs
+to the plugins that read them, so those aren't looked into.
+
+**A site's own keys start with `x-`.** Lou never reads or reports a key
+with that prefix, at any level of the settings file and at the top of a
+page's language file, so a site can keep a note there or a value for its
+own tools (`"x-note": "ask before changing the phone number"`).
+
 ## 8. Admin and inline editor
 
 - At the admin's secret address (7; `/_lou/admin.php` without one): log
