@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Lou\Plugin\FormUploads;
 
 /**
- * A file field's rules, from site/config.php: 'cv' => 'file|required|types:pdf,docx|max_kb:5000|count:1'.
- * The limits Lou's code sets (ceilings) can't be raised from site/config.php, which assistants can edit.
+ * A file field's rules, from site/config.json: "cv": "file|required|types:pdf,docx|max_kb:5000|count:1".
+ * The limits Lou's code sets (ceilings) can't be raised from site/config.json, which assistants can edit.
  */
 final class Rules
 {

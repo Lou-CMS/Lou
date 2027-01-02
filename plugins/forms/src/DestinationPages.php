@@ -66,7 +66,7 @@ final class DestinationPages
         return $this->a->doneAt('r=form-destination&form=' . rawurlencode($id), $this->a->tr('Destination saved. The live site was rebuilt.'));
     }
 
-    /** Back to what site/config.php says (the webhook address stays in var/secrets.json until it's replaced). */
+    /** Back to what site/config.json says (the webhook address stays in var/secrets.json until it's replaced). */
     public function rPostFormDestinationReset(): Response
     {
         $app = $this->a->app();
@@ -137,7 +137,7 @@ final class DestinationPages
     }
 
     /**
-     * The form's destination in the page's terms, from what works now (the admin's choice or site/config.php).
+     * The form's destination in the page's terms, from what works now (the admin's choice or site/config.json).
      * @return array<string, mixed>
      */
     private function current(string $id): array

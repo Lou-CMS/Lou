@@ -3,13 +3,17 @@
 Forms can take files with a field whose rules start with `file`. The template needs `enctype="multipart/form-data"`
 on the form and a normal file input with the same name (add `multiple` and `name="photos[]"` for more than one file).
 
-```php
-'fields' => [
-  'cv'     => 'file|required|types:pdf,docx|max_kb:5000',   // one file, at most 5 MB
-  'photos' => 'file|types:images|count:3|max_kb:8000',      // up to three images
-],
-'keep_files_days' => 90,   // optional; the admin's setting otherwise (0 = until deleted)
+In the form's definition in the site's settings file (one file of at most 5 MB, and up to three images):
+
+```json
+"fields": {
+  "cv": "file|required|types:pdf,docx|max_kb:5000",
+  "photos": "file|types:images|count:3|max_kb:8000"
+},
+"keep_files_days": 90
 ```
+
+`keep_files_days` is optional: without it the admin's setting counts (0 = until deleted).
 
 - `types:` takes extensions (jpg, png, webp, gif, pdf, docx, xlsx, pptx, odt, ods, odp, txt) or the groups
   `images`, `documents`, `text`. Without it: images and PDF. SVG, HTML, archives, old Office formats (doc, xls,

@@ -14,10 +14,12 @@ use Lou\Support\Keys;
  */
 final class Site
 {
-    private const ID_RE = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+    public const ID_RE = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
     /** Keys a page's language file may have (site/content/pages/<id>/<lang>.json). Any other is a build warning. */
     public const PAGE_KEYS = ['slug', 'title', 'menu_label', 'description', 'template', 'parent', 'fields', 'order', 'list',
         'visibility', 'seo_title', 'noindex', 'share_image', 'search', 'sitemap'];
+    /** Page keys that are the same in every language of a page: the build warns when its language files disagree. */
+    public const SAME_KEYS = ['template', 'parent', 'order'];
     /** Keys of a page's "list" (the entries it lists). */
     public const LIST_KEYS = ['collection', 'term', 'per_page', 'sort', 'where'];
 
@@ -510,6 +512,13 @@ final class Site
                 $file = "$pageDir/$lang.json";
                 if (is_file($file)) {
                     $this->pages[$id][$lang] = $this->makePage($id, $lang, Fs::readJson($file), $file);
+                }
+            }
+            foreach (self::SAME_KEYS as $key) {
+                $values = array_map(fn (Page $p) => json_encode($p->data[$key] ?? null), $this->pages[$id] ?? []);
+                if (count(array_unique($values)) > 1) {
+                    $this->warnings[] = "Page '$id': \"$key\" differs between its languages ("
+                        . implode(', ', array_map(fn ($l, $v) => "$l: $v", array_keys($values), $values)) . '). It should be the same in every language.';
                 }
             }
             $missing = array_diff($this->languages(), array_keys($this->pages[$id] ?? []));

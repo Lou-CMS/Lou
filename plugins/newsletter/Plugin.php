@@ -44,7 +44,7 @@ final class Plugin implements \Lou\Plugin\Plugin
     }
 
     /**
-     * Forms in site/config.php with a subscribe action: Newsletter can't be disabled while there are any.
+     * Forms in site/config.json with a subscribe action: Newsletter can't be disabled while there are any.
      * @param array<string, mixed> $forms
      * @return list<string>
      */
@@ -54,7 +54,7 @@ final class Plugin implements \Lou\Plugin\Plugin
         foreach ($forms as $id => $def) {
             foreach ((array) ($def['actions'] ?? []) as $action) {
                 if (is_array($action) && ($action[0] ?? $action['type'] ?? '') === 'subscribe') {
-                    $out[] = "site/config.php (form $id)";
+                    $out[] = "the site's settings (form $id)";
                     break;
                 }
             }

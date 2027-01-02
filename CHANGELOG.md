@@ -33,6 +33,16 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - **A key of your own starts with `x-`.** Lou never reports a key with that prefix, in the settings file or at the top
   of a page's file, so a site can keep a note or a value for its own tools there.
 
+- **Assistants change a page in one call.** Two new tools: `get_page` returns a page in every language, and
+  `save_page` changes it, in one language or several. Only what is sent changes, and a call that would break the site
+  is not saved. Until now an assistant read and rewrote each language's file.
+- **A page's languages are kept in step.** A page's template, its parent and its order are the same in every
+  language. `save_page` writes them to all of its language files at once, and the build warns when a page's files
+  disagree on one of them.
+
+- Forms 1.4.8, Newsletter 1.0.3 and Form uploads 1.0.3: their guides for assistants and their messages name the
+  settings file and show settings as JSON. Nothing else changes in them.
+
 ### Upgrading
 
 - `site/config.php` keeps working for now, but a later version will read `site/config.json` only. After this update

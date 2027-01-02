@@ -10,7 +10,7 @@ use Lou\Settings;
 /**
  * Where each form's submissions go, as chosen by an admin on Forms → Settings. Stored in var/settings.json under
  * plugins.forms.settings.destinations.<form id>, a server setting that site files and assistants can't change. Once a
- * form has one, it wins over that form's 'actions' and 'destination' in site/config.php (which stay its defaults):
+ * form has one, it wins over that form's 'actions' and 'destination' in site/config.json (which stay its defaults):
  *
  *   ['mode' => 'lou', 'email' => ['to' => ['info@example.com'], 'subject' => '…', 'to_by' => […]] | null,
  *    'newsletter' => ['provider' => 'mailchimp', 'list' => '…', 'double_opt_in' => true] | null,
@@ -23,7 +23,7 @@ use Lou\Settings;
  */
 final class Routing
 {
-    /** Actions the Destination page decides; any other action in site/config.php (from other plugins) is kept. */
+    /** Actions the Destination page decides; any other action in site/config.json (from other plugins) is kept. */
     public const OWN_ACTIONS = ['store', 'email', 'subscribe', 'webhook'];
 
     /** @return array<string, array<string, mixed>> the admin's choices, by form id */
@@ -33,14 +33,14 @@ final class Routing
         return is_array($all) ? array_filter($all, 'is_array') : [];
     }
 
-    /** @return array<string, mixed>|null the admin's choice for one form, null when site/config.php decides */
+    /** @return array<string, mixed>|null the admin's choice for one form, null when site/config.json decides */
     public static function of(App $app, string $formId): ?array
     {
         return self::saved($app)[$formId] ?? null;
     }
 
     /**
-     * The site's forms as they work now: site/config.php's definitions with the admin's choices applied.
+     * The site's forms as they work now: site/config.json's definitions with the admin's choices applied.
      * @return array<string, array<string, mixed>>
      */
     public static function forms(App $app): array

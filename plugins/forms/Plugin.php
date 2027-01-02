@@ -13,7 +13,7 @@ use Lou\Plugin\Registry;
  * ($v->forms->attrs/fields/captcha/name), forms.js, the Forms admin page and `php lou retry|submissions`. Other plugins add
  * actions and field types (extension points forms.action and forms.field), and parts of the submission page
  * (forms.submission-view, forms.submission-deleted).
- * Forms are defined under 'forms' in site/config.php; admins choose where each one's submissions go on Forms →
+ * Forms are defined under 'forms' in site/config.json; admins choose where each one's submissions go on Forms →
  * Destinations (Routing). Lou keeps the mailer, the spam checks and the database.
  */
 final class Plugin implements \Lou\Plugin\Plugin
@@ -38,7 +38,7 @@ final class Plugin implements \Lou\Plugin\Plugin
             $r->adminRoute($m, $route, AdminPages::class, 'editor');
         }
         $r->adminRoute('POST', 'delete-submission', AdminPages::class, 'admin');
-        // Forms → Settings: where each form's submissions go (admins; wins over site/config.php, see Routing)
+        // Forms → Settings: where each form's submissions go (admins; wins over site/config.json, see Routing)
         foreach ([['GET', 'form-destinations'], ['GET', 'form-destination'], ['POST', 'form-destination'], ['POST', 'form-destination-reset']] as [$m, $route]) {
             $r->adminRoute($m, $route, DestinationPages::class, 'admin');
         }

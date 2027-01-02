@@ -466,6 +466,18 @@
       <code><![CDATA[hash_file('sha256', $path)]]></code>
     </TaintedSSRF>
   </file>
+  <file src="src/Bridge/DraftCheck.php">
+    <TaintedFile>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+      <code><![CDATA[file_get_contents("$root/$path")]]></code>
+    </TaintedSSRF>
+  </file>
   <file src="src/Bridge/EntryTools.php">
     <TaintedFile>
       <code><![CDATA["$root/content/entries/*/*/*.json"]]></code>
@@ -476,15 +488,15 @@
       <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
       <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
       <code><![CDATA[$this->s->app()->siteDir . "/$dir/*.json"]]></code>
-      <code><![CDATA[file_get_contents("$root/$path")]]></code>
-      <code><![CDATA[file_get_contents("$root/$path")]]></code>
-      <code><![CDATA[file_get_contents("$root/$path")]]></code>
     </TaintedFile>
-    <TaintedSSRF>
-      <code><![CDATA[file_get_contents("$root/$path")]]></code>
-      <code><![CDATA[file_get_contents("$root/$path")]]></code>
-      <code><![CDATA[file_get_contents("$root/$path")]]></code>
-    </TaintedSSRF>
+  </file>
+  <file src="src/Bridge/PageTools.php">
+    <TaintedFile>
+      <code><![CDATA["$root/templates/*.php"]]></code>
+      <code><![CDATA["$root/templates/*.php"]]></code>
+      <code><![CDATA[$this->s->app()->siteDir . "/content/pages/$id/*.json"]]></code>
+      <code><![CDATA[$this->s->app()->siteDir . "/content/pages/$id/*.json"]]></code>
+    </TaintedFile>
   </file>
   <file src="src/Build/Builder.php">
     <TaintedFile>

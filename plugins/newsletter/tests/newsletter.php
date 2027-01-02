@@ -66,7 +66,7 @@ test('newsletter: without the plugin a subscribe action fails and says so; with 
         $manager->disable('newsletter');
         check(false, 'in use');
     } catch (LouException $e) {
-        contains($e->getMessage(), 'site/config.php (form newsletter)');
+        contains($e->getMessage(), 'the site\'s settings (form newsletter)');
     }
     try {
         $manager->disable('forms');

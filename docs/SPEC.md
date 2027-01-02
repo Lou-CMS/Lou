@@ -207,6 +207,11 @@ site/content/pages/about/hu.json
   it as a warning that names the key it most likely meant (`"tempalte"`,
   did you mean `"template"`?). The same goes for a key Lou doesn't know
   inside `"list"`, and for an entry's language file.
+- **`template`, `parent` and `order` are the same in every language of a
+  page** (`Site::SAME_KEYS`). Each language file still holds them, so a page
+  is whole in one file; the build warns when a page's files disagree
+  (`Page 'about': "template" differs between its languages`), and
+  `save_page` (9) writes them to every language at once.
 - `home` is a reserved id that builds to the language root.
 - Nested pages: `"parent": "services"` in the JSON. The URL becomes
   `/services-slug/child-slug/`, built from each language's slugs.
@@ -2017,7 +2022,7 @@ your draft ──submit──▶ staging (shared) ──publish──▶ site/ �
   and a ping doesn't count as activity for the idle sign-out. "Unsubmitted changes" are the files other
   drafts changed under the page's folder; shared files (strings, site details, menu, templates) belong to
   no single page. Assistants are shown by name ("Claude (assistant)"); they get the same heads-up in
-  `write_site_file`, `delete_site_file`, `get_entry` and `save_entry` results, and `describe_site` lists
+  `write_site_file`, `delete_site_file`, `get_entry`, `save_entry`, `get_page` and `save_page` results, and `describe_site` lists
   `others_working_on`. File reads stay exactly the file.
 - **Staging** is the shared, reviewable next version of the site, with a
   stable preview link, diffs, the submitters' summaries, validation
@@ -2793,6 +2798,15 @@ without approval.
   language, visibility and extra keys, plus the pages not in it) and
   `save_menu` (`menu`: page ids or `{page, children, extra}`, optional
   `labels`: `{lang: {page: label}}`; same checks as the menu editor),
+  `get_page` (read-only: a page's language files as stored, its URLs,
+  template and missing languages) and `save_page` (`languages`: what
+  changes per language, `all`: `template`, `parent`, `order` for every
+  language; values not sent stay, `null` removes one, a group of fields is
+  merged key by key and a list is replaced whole; an unknown page key is
+  refused by name; a language the page lacks is added; with a field schema
+  for the template the values are cleaned like an entry's; a call that
+  would add a problem to the site is undone and returns the problems; new
+  pages come from `create_page`),
   `list_page_types` (read-only: page types and every page with its parent
   and visibility), `create_page` (`titles`, `type` or `copy`, optional
   `parent`, `slugs`, `menu`, `id`; hidden), `duplicate_page` (`id`; hidden
