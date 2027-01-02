@@ -13,6 +13,12 @@ text of its GitHub release (`php lou release-notes --version=X`).
   official plugins carry it (Forms 1.4.9, Newsletter 1.0.4, Form uploads 1.0.4, Admin bar 1.0.1, Lightbox 1.2.2,
   Scheduled backups 1.0.1, Lou Central 1.1.1).
 
+### Changed
+
+- **Settings → Lou Central is easier to read.** What Lou Central may do is now one short list that says what is allowed,
+  with the button to allow it or stop it beside it and the details a click away. Disconnect stands on its own by the
+  connection. Lists of facts inside a card no longer have a second frame (Lou Central 1.1.2).
+
 ### Upgrading
 
 - Update your plugins (Settings → Plugins) when you update Lou. The plugin versions before this release switch
