@@ -26,7 +26,9 @@ final class Stub
         }
         try {
             self::handle(new App($root), $plugin, $endpoint, Request::fromGlobals())->send();
-            \Lou\Setup\UpdateNotice::afterResponse($root, true);
+            if (!\Lou\Setup\CodeSwap::happened($root)) {   // Lou Central can install updates through its endpoint
+                \Lou\Setup\UpdateNotice::afterResponse($root, true);
+            }
         } catch (\Throwable $e) {
             (new ProblemLog($root))->exception("plugin:$plugin", $e);
             Response::json(500, ['ok' => false, 'message' => 'Server error'])->send();
