@@ -33,7 +33,7 @@ An assistant can also be misled by text it reads, such as a page it opens on the
 
 ## Switching parts off
 
-**Settings → MCP** has these switches. They apply to every assistant.
+**Users → AI assistants → What assistants may use** has these switches. They apply to every assistant.
 
 - **Make changes:** when off, assistants can only read the site.
 - **Read the publish history:** who published what and when.
