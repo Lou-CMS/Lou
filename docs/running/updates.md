@@ -65,6 +65,12 @@ An update by FTP or Git keeps no copy.
 
 </details>
 
+## A new major version
+
+The first number of a version changes when a site may need changes too, such as from 1.9 to 2.0. Lou never makes that step by itself: the Updates page names the new version and links to its notes, and goes on offering updates for the one you have.
+
+To move to it, read the notes, make a backup, and choose its zip under **Upload a release** with **Allow a new major version** ticked. The step from 0.x to 1.0 is an update like any other.
+
 ## Plugins
 
 Plugins have their own versions. **Settings → Plugins** shows which can be updated.
@@ -75,10 +81,23 @@ Plugins have their own versions. **Settings → Plugins** shows which can be upd
 php lou update --check          # is there a new version?
 php lou update                  # install the latest release and rebuild
 php lou update --zip=lou-X.Y.Z.zip
+php lou update --zip=lou-2.0.0.zip --major   # also move to a new major version
 php lou update --back           # go back to the version before the last update
 ```
 
 An install that comes from Git updates through Git instead. The Updates page says so. See [Deploy with Git](../deploy-cpanel.md).
+
+</details>
+
+<details><summary>Trying a version before it is released</summary>
+
+Before a big release there are candidates, such as `1.0.0-rc.1`. To get them on a test site, add this line to `.env.php`:
+
+```php
+'update_channel' => 'candidates',
+```
+
+The site is then offered candidates as well as releases, and moves on to the final version when it is out. The line can stay.
 
 </details>
 

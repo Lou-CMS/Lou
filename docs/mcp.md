@@ -70,7 +70,7 @@ Apps that take only a URL can use `https://example.com/_app/mcp.php?key=lou_…`
 | History (read-only) | `list_site_updates`, `get_site_update` |
 | Feedback | `report_problem`: tells the site owner what the assistant couldn't do. It shows under **Dashboard → Site health**. |
 
-`tools/list` gives each tool's arguments as a JSON Schema. The old file tool names (`list_files`, `read_file`, `write_file`, `delete_file`, `upload_image`) still work but are no longer listed, because Copilot Studio routes `read_file` to its own file reader.
+`tools/list` gives each tool's arguments as a JSON Schema.
 
 Clients disagree on how to send arguments, so Lou reads them leniently. It accepts a JSON string instead of an object, arguments wrapped one level deep (`{"body": {…}}`) or sent under `input`/`parameters`, other spellings of a name (`filePath`, `file_path`), and `{"value": "…"}` objects. Declared names always win and unknown keys are dropped.
 
