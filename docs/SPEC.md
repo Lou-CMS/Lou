@@ -3079,3 +3079,64 @@ Planned or under consideration:
   Could an assistant draft missing translations into staging?
 - Git commit identity and push target for installs that commit `site/` on
   publish.
+
+## 14. What 1.0 promises
+
+Up to 1.0 any release may change anything, and the release candidates
+(`1.0.0-rc.N`) are the last place where that is so. From 1.0.0 on, a site
+made for one 1.x version keeps building and working on every later 1.x
+version, without anyone touching it. Inside a major version things are
+added, not taken away or given another meaning. A change that breaks one of
+the promises below needs a new major version, and the updater never moves a
+site to one unasked (6).
+
+**Promised inside a major version:**
+
+- **The site's files** (`site/`, 3 and 4): where things are, the keys of the
+  settings file (`App::SITE_KEYS`, `App::SITE_KEYS_INSIDE`), of pages,
+  entries, collections and field schemas, the menu and the strings. When
+  the layout of these files has to change, the `"format"` number goes up and
+  the update moves the site itself. Keys that start with `x-` are the
+  site's own for good.
+- **Templates** (5): everything public on `$v`, `$v->site`, `$v->page` and
+  on list items, and both ways of reading an item (`$post->title()` and
+  `$post['title']`). The promise is for templates that stay inside what the template check allows
+  (`Bridge\TemplateGuard`, the rules an assistant's template has to pass).
+  A template written by hand can use other PHP, but nothing outside `$v`
+  is promised: Lou's own classes are not for templates.
+- **Addresses**: the address of every page, entry, list and feed, and the
+  redirects Lou has written, do not change through an update.
+- **The assistants' tools** (9): the name of every listed tool and its
+  arguments. A tool may get new optional arguments and new tools may
+  appear.
+- **The command line**: the commands and options `php lou help` lists.
+- **Server settings**: the keys of `.env.php`.
+- **Backups** (8.2): a backup made by any 1.x version can be restored on
+  every later 1.x version.
+- **Updates**: the layout of a release zip, its signature, the update
+  channels and the key file (6).
+- **`plugin.json`**: its keys, and the meaning of `"lou"` and `"api"` (8.6).
+
+**Not promised** (may change in any release; the changelog says when):
+
+- **Lou's PHP classes**, and with them the interface plugins are written
+  against (`Lou\Plugin\Registry`, `Context`, `AdminContext`, the extension
+  points). It is guarded instead: a change that breaks plugins raises the
+  interface number, so a plugin written for the old one is switched off
+  with a reason and never runs half-working, and the official plugins are
+  updated in the same release.
+- **Lou Desktop's profile** (what Lou does differently inside the desktop
+  app).
+- **Everything under `var/`** except backups: settings, drafts, history and
+  the database. Lou moves these itself on an update; other tools should not
+  read or write them.
+- **The admin**: its screens, addresses, HTML, styles and texts.
+- **The exact HTML a helper prints.** It can gain attributes and elements.
+  Class names that the documentation names stay.
+- **The wording** of warnings, errors and the assistants' guide.
+
+**How something goes away.** What a later major version will remove is
+first announced in a 1.x release: a build warning or a Site health note that
+names the files, and a line under "Upgrading" in the changelog. A security
+fix may break a promise when nothing else closes the hole, and the
+changelog says so.

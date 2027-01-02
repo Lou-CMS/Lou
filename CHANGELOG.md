@@ -27,10 +27,14 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ### Changed
 
+- **What 1.0 promises is written down** (`docs/SPEC.md`, section 14): which parts of Lou stay as they are inside a
+  major version (the site's files, templates, addresses, the assistants' tools, the command line, backups, updates),
+  and which may still change (Lou's PHP classes and the plugin interface, Lou Desktop's profile, `var/`, the admin).
 - Removed what was only kept for very old versions: the earlier names of the assistants' file tools (`read_file`,
   `write_file`, `list_files`, `delete_file`, `upload_image`; the tools are `read_site_file` and so on, as listed),
-  the clean-up of the admin bar cookie from Lou 0.9.0 (those cookies expired after 12 hours), and an empty stand-in
-  file for updates from Lou 0.10.
+  the clean-up of the admin bar cookie from Lou 0.9.0 (those cookies expired after 12 hours), an empty stand-in
+  file for updates from Lou 0.10, and the address the repository had before it moved: installs ask and trust only
+  the repository their updates come from.
 
 ### Upgrading
 
