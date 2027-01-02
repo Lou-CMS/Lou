@@ -2699,9 +2699,10 @@ else changes the site.
   paths and keys), number, size and date of the backups, disk space, the
   certificate's expiry date (the site looks at its own address, at most twice a
   day), last publish, changes waiting, unread form messages (the number),
-  administrators without two-step login (the number), MCP and maintenance mode.
-  A part that can't be read is `null`. No names, addresses, page contents or
-  submissions. `allow` says what Central may do.
+  administrators without two-step login (the number), MCP and maintenance mode,
+  and `admin.url`, the admin's address (secret or separate ones too), so Central
+  can link to it. A part that can't be read is `null`. No names or addresses of
+  people, page contents or submissions. `allow` says what Central may do.
 - **Backups and updates:** Central asks for one short step at a time, all with
   the same `run`, and the answer has `done` (false: ask again) and `busy` when
   the step is still running from an earlier request.

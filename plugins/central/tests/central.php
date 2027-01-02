@@ -152,6 +152,24 @@ test('lou central: the status has versions, problems, backups and the like, and 
     check(json_decode(central_ask($app, central_message($id), $pair)->body, true)['status']['certificate'] === ['expires' => 1900000000], 'the certificate is not looked up every time');
 });
 
+test('lou central: the status says where the admin is, also at a secret or a separate address', function () {
+    $root = install();
+    $app = new App($root);
+    central_enable($app);
+    [$id, $pair] = central_connected($app);
+    $url = static fn (App $app): mixed => json_decode(central_ask($app, central_message($id), $pair)->body, true)['status']['admin'];
+    check($url($app) === ['url' => 'https://example.com' . $app->endpoint('admin.php')], json_encode($url($app)));
+    $with = static function (array $more) use ($app, $root): App {
+        Settings::update($app, static fn (array $s): array => $more + $s);
+        return new App($root);
+    };
+    $secret = $with(['admin_slug' => 'quiet-harbour-77']);
+    check($url($secret) === ['url' => 'https://example.com' . $app->endpoint('quiet-harbour-77')], json_encode($url($secret)));
+    $own = $with(['admin_host' => 'admin.example.com']);
+    check($url($own) === ['url' => 'https://admin.example.com' . $app->endpoint('quiet-harbour-77')], json_encode($url($own)));
+    check($url($with(['admin_host' => 'not a host'])) === ['url' => null], 'a typo in the setting gives no link');
+});
+
 test('lou central: a request can\'t choose which server the certificate is read from', function () {
     $app = new App(install());
     central_enable($app);

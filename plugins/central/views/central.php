@@ -82,6 +82,7 @@ $until = $codeUntil !== null ? $time(gmdate('c', $codeUntil)) : '';
       <li><?= $t('When the site was last published, and whether changes are waiting for review') ?></li>
       <li><?= $t('How many messages are unread, and how many administrators have no two-step login') ?></li>
       <li><?= $t('Whether assistants (MCP) and maintenance mode are on') ?></li>
+      <li><?= $t('The address of this admin, to link to it. Signing in still takes a password.') ?></li>
     </ul></details></div></li>
   <li><div><strong><?= $t('Make backups and install updates') ?></strong>
     <?php if ($connection === null): ?><span class="badge badge-muted"><?= $t('If you allow it') ?></span>
