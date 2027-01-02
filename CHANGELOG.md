@@ -3,7 +3,7 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.20.0
 
 ### New
 
@@ -12,7 +12,6 @@ text of its GitHub release (`php lou release-notes --version=X`).
   until Lou changes the interface itself, and then Plugins says which side to update. New versions of all seven
   official plugins carry it (Forms 1.4.9, Newsletter 1.0.4, Form uploads 1.0.4, Admin bar 1.0.1, Lightbox 1.2.2,
   Scheduled backups 1.0.1, Lou Central 1.1.1).
-
 - **Release candidates can be tried on chosen sites.** With `'update_channel' => 'candidates'` in `.env.php`, an
   install is also offered release candidates (`1.0.0-rc.1`), then the release itself and the ones after it. Other
   installs never see a candidate.
@@ -20,7 +19,6 @@ text of its GitHub release (`php lou release-notes --version=X`).
   Updates page names it and links what changes, and keeps offering the newest release of the site's own major
   version. Moving to the new one takes its zip and a tick at "Allow a new major version" (or
   `php lou update --zip=FILE --major`). The 0.x versions update to 1.x in the normal way.
-
 - **The release signing key can be replaced.** `src/Setup/release-key.pub` may hold several keys, one per line, and
   an install accepts a release or a plugin signed with any of them. `php lou release-key --add` adds a second key, so
   a later release can be signed with the new one without locking out the installs that have it.
