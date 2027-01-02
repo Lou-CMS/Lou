@@ -2915,6 +2915,7 @@ return [
     'When the site was last published, and whether changes are waiting for review' => 'Mikor volt az utolsó közzététel, és várnak-e módosítások jóváhagyásra',
     'How many messages are unread, and how many administrators have no two-step login' => 'Hány olvasatlan üzenet van, és hány adminisztrátornak nincs kétlépcsős bejelentkezése',
     'Whether assistants (MCP) and maintenance mode are on' => 'Be vannak-e kapcsolva az asszisztensek (MCP) és a karbantartási mód',
+    'The address of this admin, to link to it. Signing in still takes a password.' => 'Ennek az adminnak a címét, hogy hivatkozhasson rá. A bejelentkezéshez továbbra is jelszó kell.',
     'What it may do' => 'Mit tehet',
     'See how the site is doing' => 'Látja az oldal állapotát',
     'Always' => 'Mindig',

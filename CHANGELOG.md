@@ -3,6 +3,14 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### New
+
+- **Lou Central links to each site's admin.** A connected site now also tells your Lou Central where its admin is, secret
+  and separate addresses included. Signing in still takes the password and the two-step code. Settings → Lou Central
+  lists it under what it can see (Lou Central 1.1.3).
+
 ## 0.20.0
 
 ### New
