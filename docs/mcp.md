@@ -66,7 +66,7 @@ Apps that take only a URL can use `https://example.com/_app/mcp.php?key=lou_…`
 | Files | `list_site_files`, `read_site_file`, `write_site_file`, `delete_site_file`, `upload_site_image` (re-encoded to WebP and resized), `upload_site_file` (videos and downloads, kept as they are), `upload_site_font` (woff2, woff, ttf, otf) |
 | Draft | `build_preview`, `get_changes` (diffs, problems, conflicts), `submit_for_review`, `discard_changes` |
 | Collections | `list_entries`, `get_entry`, `save_entry`, `delete_entry`, `reorder_entries`, `save_terms`, `save_schema` |
-| Pages and menu | `list_page_types`, `create_page`, `duplicate_page`, `delete_page`, `set_visibility`, `get_menu`, `save_menu` |
+| Pages and menu | `list_page_types`, `get_page`, `save_page`, `create_page`, `duplicate_page`, `delete_page`, `set_visibility`, `get_menu`, `save_menu` |
 | History (read-only) | `list_site_updates`, `get_site_update` |
 | Feedback | `report_problem`: tells the site owner what the assistant couldn't do. It shows under **Dashboard → Site health**. |
 
