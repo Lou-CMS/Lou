@@ -14,6 +14,7 @@ use Lou\Plugin\Manager;
 use Lou\Plugin\Manifest;
 use Lou\Plugin\Package;
 use Lou\Plugin\Plugins;
+use Lou\Plugin\Registry;
 use Lou\Plugin\Store;
 use Lou\Plugin\Stub;
 use Lou\Settings;
@@ -409,4 +410,49 @@ test('plugins: the installer offers the plugins that came with Lou, and Updates 
 
 test('plugins: an update clears PHP\'s opcode cache, so no request runs a mix of old and new code', function () {
     contains((string) file_get_contents(dirname(__DIR__, 2) . '/src/Setup/Deployer.php'), 'self::clearOpcache();');
+});
+
+test('plugins: a page of settings sits inside the section it belongs to, and the menu stays short', function () {
+    [, $session, $app, $db] = admin_setup();
+    Plugins::of($app);   // the first run turns Forms on (the example site has forms)
+    foreach (['lightbox', 'form-uploads'] as $id) {
+        Plugins::installSeed($app, $id);
+        Plugins::forget($app);
+        (new Manager($app))->enable($id);
+    }
+    Plugins::forget($app);
+    $html = ['headers' => ['accept' => 'text/html']];
+    $menu = static function (string $body): string {
+        check(preg_match('#<nav.*?</nav>#s', $body, $m) === 1, 'the page has the side menu');
+        return (string) preg_replace('/\s+/', ' ', (string) preg_replace('#<svg.*?</svg>#s', '', $m[0]));
+    };
+    $nav = $menu((new AdminApp($app, $db, $session))->handle(admin_req('GET', 'form-uploads', [], $html))->body);
+    check(preg_match('#<ul class="sub" aria-label="Theme">.*?r=custom-css.*?r=lightbox"><span>Lightbox</span>.*?</ul>#', $nav) === 1, 'Lightbox is the last page of Theme');
+    check(preg_match('#<li class="has-sub open">\s*<a href="[^"]*r=submissions"><span>Forms</span></a>\s*<ul class="sub" aria-label="Forms">.*?r=form-destinations.*?r=form-uploads" aria-current="page"><span>Uploads</span>.*?</ul>#', $nav) === 1,
+        'Form uploads is a page of Forms, which is open while it shows');
+    check(substr_count($nav, 'r=lightbox"') === 1 && substr_count($nav, 'r=form-uploads"') === 1, 'and neither is an item of its own as well');
+    $plugins = (new AdminApp($app, $db, $session))->handle(admin_req('GET', 'plugins', [], $html))->body;
+    contains($plugins, 'Theme → Lightbox');
+    contains($plugins, 'Forms → Uploads');
+
+    // an editor sees Forms without the page that is for admins
+    $edSession = new \Lou\Admin\ArraySession(['user' => 'kliens', 'role' => 'editor',
+        'sv' => (new \Lou\Admin\Users($app->varDir . '/users.json'))->sessionVersion('kliens'), 'started' => time(), 'seen' => time(), 'csrf' => 'tok']);
+    $edNav = $menu((new AdminApp($app, $db, $edSession))->handle(admin_req('GET', 'submissions', [], $html))->body);
+    check(str_contains($edNav, 'r=submissions') && !str_contains($edNav, 'r=form-uploads') && !str_contains($edNav, 'r=lightbox'), 'an editor gets no link to pages for admins');
+
+    // what a plugin may ask for
+    $r = new Registry();
+    $r->forPlugin(Manifest::fromDir(plugin_fixture(), false));
+    foreach (['pages', 'users', 'Not A Route', ''] as $section) {
+        try {
+            $r->submenuItem($section, 'hello-page', 'Hello');
+            check(false, "a page under '$section' must be refused");
+        } catch (LouException $e) {
+            contains($e->getMessage(), "can't add a page to the menu section");
+        }
+    }
+    $r->submenuItem('theme', 'hello-look', 'Hello look', 'admin');
+    $r->submenuItem('not-installed', 'hello-page', 'Hello');   // another plugin's item: decided when the menu is drawn
+    check(array_column($r->menu(), 'section') === ['theme', 'not-installed'], 'both are kept with their section');
 });

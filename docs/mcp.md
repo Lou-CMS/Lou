@@ -8,9 +8,9 @@ The bridge address is `https://example.com/_app/mcp.php`. `_app` is the endpoint
 
 ## Turning it on
 
-The bridge is off on a new site. While it is off, `mcp.php` and the sign-in addresses aren't on the live site at all, so a request gets the site's own 404 page and the public site doesn't reveal that there is a bridge. An admin turns it on under **Admin → Settings → MCP** for 1 hour, 4 hours, 1 day, 7 days or until turned off, or with `php lou mcp on [--for=2h]`. The admin's top bar shows whether it is on, and turns it off in one click. When the time is up it switches itself off. No cron is needed. `'mcp' => false` in `.env.php` keeps it off for good.
+The bridge is off on a new site. While it is off, `mcp.php` and the sign-in addresses aren't on the live site at all, so a request gets the site's own 404 page and the public site doesn't reveal that there is a bridge. An admin turns it on under **Admin → Users → AI assistants** for 1 hour, 4 hours, 1 day, 7 days or until turned off, or with `php lou mcp on [--for=2h]`. The admin's top bar shows whether it is on, and turns it off in one click. When the time is up it switches itself off. No cron is needed. `'mcp' => false` in `.env.php` keeps it off for good.
 
-The same page has these options, all on by default:
+**What assistants may use** on the same page has these options, all on by default:
 
 | Option | When off |
 | --- | --- |
@@ -115,4 +115,4 @@ For tools that can't speak MCP, such as an OpenAPI connector or a quick script, 
 - `POST /_app/mcp.php?tool=<name>` with the arguments as a JSON object body returns `{"ok": true, "result": …}`. A refused call returns `422` with `{"ok": false, "error": "…"}`.
 - `GET /_app/mcp.php?openapi` returns an OpenAPI 3.1 description generated from the tool list. This request needs no token.
 
-Switch it off under **Settings → MCP → Plain HTTP endpoints** if nothing uses it.
+Switch it off under **Users → AI assistants → What assistants may use** if nothing uses it.

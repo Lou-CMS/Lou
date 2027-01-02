@@ -71,6 +71,12 @@ The first number of a version changes when a site may need changes too, such as 
 
 To move to it, read the notes, make a backup, and choose its zip under **Upload a release** with **Allow a new major version** ticked. The step from 0.x to 1.0 is an update like any other.
 
+<details><summary>What stays the same from 1.0 on</summary>
+
+A site made for one 1.x version works on every later 1.x version: its files, its templates, its addresses, its backups and the assistants’ tools. Lou’s own code and the look of the admin can change at any time, and so can the way plugins are written. The full list is in section 14 of the [specification](../SPEC.md).
+
+</details>
+
 ## Plugins
 
 Plugins have their own versions. **Settings → Plugins** shows which can be updated.

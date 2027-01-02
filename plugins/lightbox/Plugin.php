@@ -22,7 +22,11 @@ final class Plugin implements \Lou\Plugin\Plugin
         $r->viewHelpers(LightboxHelpers::class);
         $r->adminRoute('GET', 'lightbox', AdminPages::class, 'admin');
         $r->adminRoute('POST', 'lightbox', AdminPages::class, 'admin');
-        $r->menuItem('lightbox', 'Lightbox', 'image', 'admin');
+        if (defined(Registry::class . '::OPEN_SECTIONS') && in_array('theme', Registry::OPEN_SECTIONS, true)) {
+            $r->submenuItem('theme', 'lightbox', 'Lightbox', 'admin');   // a page of settings for how the site looks: under Theme
+        } else {   // Lou up to 0.19
+            $r->menuItem('lightbox', 'Lightbox', 'image', 'admin');
+        }
         if (method_exists($r, 'siteOptions')) {   // Lou after 0.15.1; before, they are server settings only admins change
             $r->siteOptions(Options::DEFINITIONS);
         }

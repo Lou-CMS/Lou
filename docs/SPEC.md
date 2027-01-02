@@ -2486,8 +2486,11 @@ behind answers 404 once the plugin is off), assets, a template helper object
 replace; login, role and CSRF are checked first) with side menu items and
 badges, dashboard lines, a part of the assistants' guide and `describe_site`
 keys, CLI commands, a usage check, and extension points for other plugins.
-`submenuItem()` puts a page under one of Lou's own menu sections (Backups or
-Settings), and `afterResponse()` registers work that runs after an admin
+`submenuItem()` puts a page under one of Lou's own menu sections (Theme,
+Backups or Settings) or under another plugin's menu item (Form uploads sits
+under Forms). A page of settings belongs in a section; a menu item of its own
+is for what people work in every day, so the menu stays short with every
+plugin on. `afterResponse()` registers work that runs after an admin
 page was sent, only where PHP can let the browser go first (FPM, LiteSpeed).
 A plugin with `"seed": false` in `plugin.json` is not copied into Lou's
 release zip and not offered by the installer: for plugins with a large library,
@@ -2744,7 +2747,7 @@ without approval.
    change, optionally commits to Git, and builds live. **Reject** discards
    staging.
 
-### On and off (Settings → MCP)
+### On and off (Users → AI assistants)
 
 - **Off by default.** While it is off, `mcp.php` and `oauth.php` are not in
   the endpoint folder at all (`oauth.php` also not while signing in is off):
@@ -2759,8 +2762,10 @@ without approval.
   bridge. Nothing else is deleted: tokens, grants and app credentials work
   again once it is back on.
 - An admin turns it on for 1 hour, 4 hours, 1 day, 7 days or until turned
-  off (Settings → MCP, the AI assistants page, or "turn on MCP" next to
-  Create token / Create app credentials), and off in one click from the
+  off (Users → AI assistants, the one page for everything about assistants:
+  the switch, what assistants may use, who is connected and how to connect;
+  or "turn on MCP" next to Create token / Create app credentials; the old
+  address `?r=mcp` leads there), and off in one click from the
   top bar, which always shows the switch to admins, on or off, phones
   included (and to editors while it is on). The time limit is checked on every request (`Lou\Bridge\McpSwitch`),
   so no cron is needed. Every change is audit-logged.

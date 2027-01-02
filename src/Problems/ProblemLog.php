@@ -88,7 +88,7 @@ final class ProblemLog
         'update-email-failed' => 'Check Settings → Email and the address under Dashboard → Updates.',
         'migrate-failed'     => 'The technical details say what stands in the way. Send them to whoever looks after the site.',
         'mcp-unknown-tool'   => 'Lou may be missing something the assistant needed. Worth reporting.',
-        'mcp-tool-off'       => 'If the assistant should be able to do this, turn the tool’s group on in Settings → MCP.',
+        'mcp-tool-off'       => 'If the assistant should be able to do this, turn the tool’s group on in Users → AI assistants.',
         'mcp-refused'        => 'Often the assistant fixes its request and tries again. If it keeps happening, Lou may be missing a way to do it.',
         'mcp-bad-arguments'  => 'The assistant’s app sends requests in an unusual shape. Worth reporting with the technical details.',
         'mcp-rate-limit'     => 'Nothing to do: the assistant can go on after a few minutes.',

@@ -1,7 +1,7 @@
 {
     "id": "form-uploads",
     "name": "Form uploads",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "lou": ">=0.10.1",
     "api": 1,
     "requires": ["forms"],

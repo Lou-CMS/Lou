@@ -45,7 +45,7 @@ trait PluginRoutes
                 'usage'      => $plugins->isEnabled($id) ? $manager->usage($id) : [],
                 'data'       => Store::dataOf($m),
                 // its side menu items, for "Adds to the admin"
-                'menu'       => array_values(array_map(fn (array $i): string => $this->tr($i['label']), array_filter($plugins->registry()->menu(), fn (array $i): bool => $i['plugin'] === $id))),
+                'menu'       => array_values(array_map(fn (array $i): string => $this->menuPlace($i, $plugins->registry()->menu()), array_filter($plugins->registry()->menu(), fn (array $i): bool => $i['plugin'] === $id))),
             ];
         }
         $offers = $manager->offers();
@@ -182,5 +182,24 @@ trait PluginRoutes
         $this->db->audit('admin', 'plugin-remove', $id . ($deleteData ? ' (with its data)' : ''), $this->user());
         $message = $deleteData ? $this->tr('{name} and its data were removed.', ['name' => $m->name]) : $this->tr('{name} was removed. Its data was kept.', ['name' => $m->name]);
         return $this->done('plugins', $message . ($backup !== '' ? ' ' . $this->tr('Backup created: {file}.', ['file' => $backup]) : ''));
+    }
+
+    /**
+     * Where a plugin's page is in the side menu, in words: "Theme → Lightbox" for a page inside a section.
+     * @param array<string, mixed> $item @param list<array<string, mixed>> $all every plugin's items
+     */
+    private function menuPlace(array $item, array $all): string
+    {
+        $label = $this->tr((string) $item['label']);
+        if (!isset($item['section'])) {
+            return $label;
+        }
+        $section = ['theme' => 'Theme', 'backups' => 'Backups', 'settings' => 'Settings'][$item['section']] ?? null;
+        foreach ($all as $other) {
+            if ($section === null && !isset($other['section']) && $other['route'] === $item['section']) {
+                $section = (string) $other['label'];
+            }
+        }
+        return $section === null ? $label : $this->tr($section) . ' → ' . $label;
     }
 }

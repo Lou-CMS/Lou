@@ -251,7 +251,7 @@ final class Builder
                 Fs::copyDir($this->app->stubsDir . '/_lou', $endpoints);
                 SiteIcon::write($this->app, (string) ($state['homeHtml'] ?? ''), $tmp);   // the site's own icon for the admin's tabs
                 $desktop = $this->app->isDesktop();
-                // assistants' endpoints only while Settings → MCP lets them in (McpSwitch writes and deletes them when it changes)
+                // assistants' endpoints only while Users → AI assistants lets them in (McpSwitch writes and deletes them when it changes)
                 $mcpStubs = $desktop ? [] : (new McpSwitch($this->app))->stubs();
                 foreach (['mcp', 'oauth'] as $name) {
                     if (!in_array($name, $mcpStubs, true)) {

@@ -24,7 +24,7 @@ use Lou\Problems\ProblemLog;
  * in, see OAuth) or a bridge token (lou_…, also as ?key=lou_… for clients that cannot send headers). Bridge
  * tokens are created in the admin (Users → AI assistants) or with `php lou token add`.
  *
- * Settings → MCP (McpSwitch) decides whether any of this answers: while it is off, every request gets the site's
+ * Users → AI assistants (McpSwitch) decides whether any of this answers: while it is off, every request gets the site's
  * 404 page. It also switches sign-in, tokens, ?key=, the REST fallback and groups of tools on and off.
  */
 final class McpServer
@@ -49,7 +49,7 @@ final class McpServer
         $switch = new McpSwitch($this->app, $this->db, $this->now);
         $this->mcp = $switch->state();
         if (!$this->mcp['enabled']) {
-            // switched off (Settings → MCP): look exactly like an address that doesn't exist
+            // switched off (Users → AI assistants): look exactly like an address that doesn't exist
             return McpSwitch::notFound($this->app);
         }
         $this->siteUrl = $this->app->siteUrl($req);
@@ -153,7 +153,7 @@ final class McpServer
         };
     }
 
-    /** The tool definitions this site has switched on (Settings → MCP). */
+    /** The tool definitions this site has switched on (Users → AI assistants). */
     private function tools(): array
     {
         return array_values(array_filter(Tools::definitions(), fn (array $t): bool => $this->allowed($t['name'])));
@@ -164,7 +164,7 @@ final class McpServer
         return McpSwitch::toolAllowed($tool, $this->mcp);
     }
 
-    private const TOOL_OFF = 'The site owner has switched this tool off for assistants (Settings → MCP in the admin).';
+    private const TOOL_OFF = 'The site owner has switched this tool off for assistants (Users → AI assistants in the admin).';
 
     private function toolsCall(string $caller, mixed $id, array $params): array
     {
@@ -292,7 +292,7 @@ final class McpServer
         if (preg_match('/^Bearer\s+(\S+)$/i', $req->header('authorization'), $m)) {
             return $m[1];
         }
-        // ?key= can be switched off (Settings → MCP): addresses end up in logs and browser histories
+        // ?key= can be switched off (Users → AI assistants): addresses end up in logs and browser histories
         return $this->mcp['key_param'] && is_string($req->query['key'] ?? null) ? $req->query['key'] : '';
     }
 

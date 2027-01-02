@@ -50,7 +50,7 @@ test('security page: folding sections with a status each, and one Admin address 
 test('settings pages: MCP, spam protection and general settings fold their sections too', function () {
     [$admin] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
-    $mcp = $admin->handle(admin_req('GET', 'mcp', [], $html))->body;
+    $mcp = $admin->handle(admin_req('GET', 'assistants', [], $html))->body;
     contains($mcp, 'id="status" open data-open>', 'MCP status starts open');
     contains($mcp, '<span class="badge badge-muted">Off</span>');
     contains($mcp, 'id="options">');

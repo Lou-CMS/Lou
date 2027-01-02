@@ -23,7 +23,7 @@ $pending = $staged + $drafted;
   <?php endif ?>
   <?php if ($mcpOn): ?>
     <?php if ($role === 'admin'): ?>
-      <a class="louab-item louab-on louab-wide" href="<?= $e($admin) ?>?r=mcp" title="<?= $t('Assistants can connect to this site. Click for MCP settings.') ?>"><?= $t('MCP on') ?></a>
+      <a class="louab-item louab-on louab-wide" href="<?= $e($admin) ?>?r=assistants#mcp" title="<?= $t('Assistants can connect to this site. Click for MCP settings.') ?>"><?= $t('MCP on') ?></a>
     <?php else: ?>
       <span class="louab-item louab-on louab-wide" title="<?= $t('Assistants can connect to this site.') ?>"><?= $t('MCP on') ?></span>
     <?php endif ?>

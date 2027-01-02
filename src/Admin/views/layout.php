@@ -77,12 +77,12 @@ $shell = !empty($user) && empty($flow);
     <?php endif ?>
   <?php endif ?>
   <?php if (!empty($mcpState) && ($mcpState['enabled'] || $role === 'admin')): $mcpOn = $mcpState['enabled']; ?>
-    <?php // MCP status (Settings → MCP), the same switch as maintenance: admins always see it (it often needs turning on) and click it for Settings → MCP; editors only see it while it is on ?>
+    <?php // MCP status (Users → AI assistants), the same switch as maintenance: admins always see it (it often needs turning on) and click it for Users → AI assistants; editors only see it while it is on ?>
     <span class="topbar-mcp<?= $mcpOn ? ' is-on' : '' ?>">
       <?php $label = '<span class="switch" aria-hidden="true"></span><span class="label-long">' . $t('MCP access') . '</span><span class="label-short">MCP</span><span class="sr">: ' . ($mcpOn ? $t('On') : $t('Off')) . '</span>'
           . ($mcpOn && $mcpState['until'] ? '<span class="hide-sm">&nbsp;' . $t('until {!time}', ['time' => $time($mcpState['until'])]) . '</span>' : ''); ?>
       <?php if ($role === 'admin'): ?>
-        <a href="<?= $self ?>?r=mcp" title="<?= $mcpOn ? $t('Assistants can connect to this site. Click for MCP settings.') : $t('Assistants can\'t connect to this site. Click for MCP settings.') ?>"><?= $label ?></a>
+        <a href="<?= $self ?>?r=assistants#mcp" title="<?= $mcpOn ? $t('Assistants can connect to this site. Click for MCP settings.') : $t('Assistants can\'t connect to this site. Click for MCP settings.') ?>"><?= $label ?></a>
       <?php else: ?>
         <span class="topbar-mcp-label" title="<?= $t('Assistants can connect to this site.') ?>"><?= $label ?></span>
       <?php endif ?>
@@ -131,8 +131,8 @@ $shell = !empty($user) && empty($flow);
 <div class="menu-shade" id="menu-shade"></div>
 <?php endif ?>
 <main class="<?= $shell ? 'content' : 'wrap' ?>">
-<?php if ($shell && !empty($baseUrlMissing) && $route !== 'settings'): ?>
-  <div class="notice notice-error"><strong><?= $t('The site address is not set.') ?></strong> <?= empty($desktop) ? $t('The sitemap, search engine links and the bridge URL need it.') : $t('The sitemap and search engine links need it.') ?>
+<?php if ($shell && !empty($baseUrlMissing) && $route === 'dashboard'): // on the Dashboard only, as something left to do: nothing is broken without it ?>
+  <div class="notice notice-warn"><strong><?= $t('The site address is not set.') ?></strong> <?= empty($desktop) ? $t('The sitemap, search engine links and the bridge URL need it.') : $t('The sitemap and search engine links need it.') ?>
     <?php if ($role === 'admin'): ?><a href="<?= $self ?>?r=settings"><?= $t('Set it in Settings') ?></a>.<?php else: ?><?= $t('Ask an admin to set it under Settings.') ?><?php endif ?></div>
 <?php endif ?>
 <?php if ($shell && !empty($needsRebuild) && !in_array($route, ['rebuild', 'updates'], true)): ?>

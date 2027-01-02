@@ -14,7 +14,7 @@ use Lou\Support\Fs;
 
 /**
  * Whether assistants can reach the site at all (mcp.php and oauth.php), and what they may do there.
- * Settings → MCP in the admin, `php lou mcp` on the command line. Stored as 'mcp' in var/settings.json, a server
+ * Users → AI assistants in the admin, `php lou mcp` on the command line. Stored as 'mcp' in var/settings.json, a server
  * setting: site/config.json and an assistant's draft can't change it.
  *
  *   'mcp' => [
@@ -37,7 +37,7 @@ use Lou\Support\Fs;
  *
  * Installs from before this switch existed have no 'mcp' key. The first time it is read, it is written once: on when
  * the site already has assistants (tokens, signed-in apps or app credentials), so an update never cuts off an
- * assistant someone relies on; off otherwise. 'kept_on' records that, so Settings → MCP can explain it.
+ * assistant someone relies on; off otherwise. 'kept_on' records that, so Users → AI assistants can explain it.
  *
  * .env.php can pin it off for good: 'mcp' => false.
  */

@@ -1,10 +1,18 @@
 <?php
-/** @var callable $e */
-/** @var Lou\Admin\I18n $t */
-/** @var array $mcp Lou\Bridge\McpSwitch::state() */
+/**
+ * The two cards about MCP itself on Users → AI assistants: whether assistants can connect at all (on, off, for how
+ * long) and what they may use.
+ *
+ * @var callable $e
+ * @var Lou\Admin\I18n $t
+ * @var array $mcpState Lou\Bridge\McpSwitch::state()
+ * @var bool $mcpLocked
+ * @var array<string, string> $oauthUrls
+ */
 use Lou\Admin\FoldCard;
 
-$on = $mcp['enabled'];
+$state = $mcpState;
+$on = $state['enabled'];
 $options = [
     $t('What assistants can do') => [
         'edit'    => [$t('Make changes'), $t('Edit pages, templates and styles, upload images, build previews and send changes to Review. When this is off, assistants can only read the site.')],
@@ -12,7 +20,7 @@ $options = [
     ],
     $t('How assistants can connect') => [
         'oauth'     => [$t('Signing in'), $t('The recommended way: the assistant sends you here to log in and approve it. No password or token to copy.')],
-        'tokens'    => [$t('Tokens'), $t('For apps that can’t sign in. Tokens are made under Users → AI assistants.')],
+        'tokens'    => [$t('Tokens'), $t('For apps that can’t sign in. Tokens are made further down, under “Connect with a token instead”.')],
         'key_param' => [$t('Tokens in the address'), $t('For apps that only take an address (…?key=lou_…). Less safe: addresses can end up in server logs and browser histories.')],
         'rest'      => [$t('Plain HTTP endpoints'), $t('For tools without MCP, such as some automation services (REST with an OpenAPI description).')],
     ],
@@ -20,42 +28,38 @@ $options = [
 $allowed = [];
 foreach ($options as $group) {
     foreach ($group as $key => [$label]) {
-        if ($mcp[$key]) {
+        if ($state[$key]) {
             $allowed[] = $label;
         }
     }
 }
 ?>
-<div class="page-head"><h1><?= $t('MCP') ?></h1><?php require __DIR__ . '/_fold-all.php' ?></div>
-<p class="lead"><?= $t('MCP is how AI assistants such as Claude, ChatGPT or Copilot connect to this site to change it. Keep it off while nobody works on the site with an assistant: the connection then looks as if it did not exist.') ?></p>
-
-<div class="fold-cards">
 <?= FoldCard::open('status', $t('Status'), match (true) {
-    $on && (bool) $mcp['until'] => $t('Assistants can connect. It turns itself off at {!time}.', ['time' => $time($mcp['until'])]),
+    $on && (bool) $state['until'] => $t('Assistants can connect. It turns itself off at {!time}.', ['time' => $time($state['until'])]),
     $on                         => $t('Assistants can connect, until you turn it off.'),
     default                     => $t('Assistants can’t connect. Their address answers like a page that doesn’t exist.'),
-}, $on ? [$t('On'), 'ok'] : [$t('Off'), 'muted'], open: true) ?>
+}, $on ? [$t('On'), 'ok'] : [$t('Off'), 'muted'], open: !$on || $state['kept_on'] || $mcpLocked) ?>
   <?php if ($mcpLocked): ?>
     <div class="alert alert-error"><?= $t('MCP is switched off in <code>.env.php</code> (<code>\'mcp\' => false</code>). Remove that line to turn it on here.') ?></div>
-  <?php elseif ($on && $mcp['kept_on']): ?>
+  <?php elseif ($on && $state['kept_on']): ?>
     <div class="alert"><strong><?= $t('MCP stayed on when Lou was updated, because this site already had connected assistants.') ?></strong> <?= $t('New sites start with it off. If nobody uses an assistant on this site right now, turn it off, or turn it on for a while only.') ?></div>
-  <?php elseif (!$on && $mcp['expired']): ?>
-    <div class="alert"><?= $t('MCP turned itself off at {!time}, when its time was up.', ['time' => $time($mcp['expired'])]) ?></div>
+  <?php elseif (!$on && $state['expired']): ?>
+    <div class="alert"><?= $t('MCP turned itself off at {!time}, when its time was up.', ['time' => $time($state['expired'])]) ?></div>
   <?php endif ?>
 
   <div class="mcp-status<?= $on ? ' is-on' : '' ?>">
     <div>
       <strong class="big"><span class="dot" aria-hidden="true"></span><?= $on ? $t('On') : $t('Off') ?></strong><br>
-      <small class="muted"><?php if ($on && $mcp['until']): ?><?= $t('Assistants can connect. It turns itself off at {!time}.', ['time' => $time($mcp['until'])]) ?>
+      <small class="muted"><?php if ($on && $state['until']): ?><?= $t('Assistants can connect. It turns itself off at {!time}.', ['time' => $time($state['until'])]) ?>
       <?php elseif ($on): ?><?= $t('Assistants can connect, until you turn it off.') ?>
       <?php else: ?><?= $t('Assistants can’t connect. Their address answers like a page that doesn’t exist.') ?><?php endif ?></small>
-      <?php if ($mcp['changed_by'] && $mcp['changed_at']): ?><br><small class="muted"><?= $t('Last changed by {name}, {!time}', ['name' => $mcp['changed_by'], 'time' => $time($mcp['changed_at'])]) ?></small><?php endif ?>
+      <?php if ($state['changed_by'] && $state['changed_at']): ?><br><small class="muted"><?= $t('Last changed by {name}, {!time}', ['name' => $state['changed_by'], 'time' => $time($state['changed_at'])]) ?></small><?php endif ?>
     </div>
     <?php if ($on): ?>
       <form method="post" action="<?= $self ?>?r=mcp-switch">
         <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
         <input type="hidden" name="mcp" value="off">
-        <input type="hidden" name="back" value="r=mcp">
+        <input type="hidden" name="back" value="r=assistants">
         <button class="btn btn-danger" type="submit"><?= $t('Turn off now') ?></button>
       </form>
     <?php endif ?>
@@ -65,16 +69,11 @@ foreach ($options as $group) {
   <form method="post" action="<?= $self ?>?r=mcp-switch" class="actions">
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
     <input type="hidden" name="mcp" value="on">
-    <input type="hidden" name="back" value="r=mcp">
+    <input type="hidden" name="back" value="r=assistants">
     <?php $durationField = 'mcp-duration'; require __DIR__ . '/_mcp-duration.php' ?>
     <button class="btn<?= $on ? '' : ' btn-primary' ?>" type="submit"><?= $on ? $t('Change') : $t('Turn on') ?></button>
   </form>
   <p class="muted"><?= $t('A time limit is the safest choice: turn it on while you work on the site with an assistant, and it switches itself off afterwards. Nothing is deleted while it is off. Connected assistants work again as soon as it is back on.') ?></p>
-  <?php endif ?>
-  <?php if (!$assistants): ?>
-    <p class="muted"><?= $t('No assistant is connected yet.') ?> <a href="<?= $self ?>?r=assistants"><?= $t('Connect one under Users → AI assistants') ?></a></p>
-  <?php else: ?>
-    <p><a href="<?= $self ?>?r=assistants"><?= $t('Connected assistants') ?></a></p>
   <?php endif ?>
 <?= FoldCard::close() ?>
 
@@ -86,7 +85,7 @@ foreach ($options as $group) {
       <h3><?= $heading ?></h3>
       <?php foreach ($group as $key => [$label, $hint]): ?>
         <input type="hidden" name="<?= $key ?>" value="0">
-        <label class="check check-top"><input type="checkbox" name="<?= $key ?>" value="1"<?= $mcp[$key] ? ' checked' : '' ?>> <span><strong><?= $label ?></strong><br><small class="muted"><?= $hint ?></small></span></label>
+        <label class="check check-top"><input type="checkbox" name="<?= $key ?>" value="1"<?= $state[$key] ? ' checked' : '' ?>> <span><strong><?= $label ?></strong><br><small class="muted"><?= $hint ?></small></span></label>
       <?php endforeach ?>
     <?php endforeach ?>
     <details class="fold fold-small"><summary><?= $t('Technical details') ?></summary>
@@ -98,4 +97,3 @@ foreach ($options as $group) {
     <p><button class="btn btn-primary" type="submit"><?= $t('Save') ?></button></p>
   </form>
 <?= FoldCard::close() ?>
-</div>

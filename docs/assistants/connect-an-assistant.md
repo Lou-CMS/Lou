@@ -6,15 +6,15 @@ You need an administrator’s login to turn the connection on. Approving an assi
 
 ## 1. Turn MCP on
 
-MCP is the way assistants connect. It is off on a new site. Open **Settings → MCP**, choose how long it should stay on, and click **Turn on**.
+MCP is the way assistants connect. It is off on a new site. Open **Users → AI assistants**, choose how long it should stay on, and click **Turn on**.
 
-![The MCP page in the settings, with the time limit and the options](../images/mcp.webp)
+![The AI assistants page, with the switch, the time limit and the options](../images/mcp.webp)
 
 A time limit is the safest choice. The connection switches itself off afterwards, and the assistant works again as soon as you turn it back on.
 
 ## 2. Add the address to your app
 
-**Users → AI assistants** shows your site’s own address, with steps for each app. It looks like this: `https://example.com/_app/mcp.php`
+The same page shows your site’s own address, with steps for each app. It looks like this: `https://example.com/_app/mcp.php`
 
 - **Claude, ChatGPT and other chat apps:** add a custom connector with the address. Leave the client ID and secret empty. ChatGPT needs developer mode for this.
 - **Microsoft 365 Copilot:** make an agent in Copilot Studio, then **Tools → Add a tool → New tool → Model Context Protocol**. Paste the address and choose **OAuth 2.0 → Dynamic discovery**.

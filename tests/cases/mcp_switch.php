@@ -90,7 +90,7 @@ test('mcp: an install updated from before keeps MCP on when it already has assis
     $s = mcp_stored($app);
     check($s['enabled'] === true && is_int($s['kept_on']), json_encode($s));
     check((string) $db->run("SELECT detail FROM audit_log WHERE action = 'mcp'")->fetchColumn() === 'kept on: the site already had assistants', 'logged');
-    $page = mcp_admin($app, $db)->handle(mcp_req('GET', 'mcp'));
+    $page = mcp_admin($app, $db)->handle(mcp_req('GET', 'assistants'));
     contains($page->body, 'MCP stayed on when Lou was updated, because this site already had connected assistants.');
     // app credentials made by an admin count too; self-registered apps without a grant don't
     [$app2, $db2] = mcp_setup();
@@ -115,7 +115,7 @@ test('mcp: a time limit turns MCP off by itself, and the page says when', functi
     $s = mcp_stored($app);
     check($s['enabled'] === false && $s['expired'] === $t0 + 3600 && !isset($s['until']), json_encode($s));
     check((int) $db->run("SELECT COUNT(*) FROM audit_log WHERE action = 'mcp' AND detail = 'off (time was up)'")->fetchColumn() === 1, 'logged once');
-    contains(mcp_admin($app, $db)->handle(mcp_req('GET', 'mcp'))->body, 'MCP turned itself off at');
+    contains(mcp_admin($app, $db)->handle(mcp_req('GET', 'assistants'))->body, 'MCP turned itself off at');
     check(McpSwitch::parseDuration('2h') === 7200 && McpSwitch::parseDuration('30m') === 1800 && McpSwitch::parseDuration('forever') === 0, 'durations');
     check(McpSwitch::parseDuration('0h') === null && McpSwitch::parseDuration('100d') === null && McpSwitch::parseDuration('soon') === null, 'bad durations');
 });
@@ -176,27 +176,33 @@ test('mcp: the site\'s settings file can\'t turn it on, and .env.php can keep it
     $admin = mcp_admin($app, $db);
     $r = $admin->handle(mcp_req('POST', 'mcp-switch', ['mcp' => 'on', 'duration' => '1h']));
     contains($r->body, 'Remove that line to turn it on here.');
-    contains($admin->handle(mcp_req('GET', 'mcp'))->body, '<code>.env.php</code>');
+    contains($admin->handle(mcp_req('GET', 'assistants'))->body, '<code>.env.php</code>');
 });
 
-test('mcp: Settings → MCP turns it on for a while or until turned off, and the top bar switch opens it', function () {
+test('mcp: Users → AI assistants turns it on for a while or until turned off, and the top bar switch opens it', function () {
     [$app, $db] = mcp_setup();
     $admin = mcp_admin($app, $db);
-    $page = $admin->handle(mcp_req('GET', 'mcp'));
+    $page = $admin->handle(mcp_req('GET', 'assistants'));
     check($page->status === 200, 'renders');
     contains($page->body, 'class="topbar-mcp"');
     contains($page->body, '<span class="switch" aria-hidden="true"></span><span class="label-long">MCP access</span><span class="label-short">MCP</span><span class="sr">: Off</span>');
     contains($page->body, 'name="duration"');
-    contains($page->body, 'href="/_lou/admin.php?r=mcp" aria-current="page"');
+    contains($page->body, 'href="/_lou/admin.php?r=assistants" aria-current="page"');
+    contains($page->body, 'href="/_lou/admin.php?r=assistants#mcp" title="Assistants can\'t connect to this site. Click for MCP settings."', 'the top bar switch leads to the cards');
+    check(!str_contains($page->body, '?r=mcp"'), 'Settings has no MCP page of its own any more');
+    $old = $admin->handle(mcp_req('GET', 'mcp'));
+    check($old->status === 303 && $old->headers['Location'] === '/_lou/admin.php?r=assistants', 'the old address of the page leads here');
+    contains($page->body, 'id="status"');
+    contains($page->body, 'id="options"');
 
-    $r = $admin->handle(mcp_req('POST', 'mcp-switch', ['mcp' => 'on', 'duration' => '4h', 'back' => 'r=mcp']));
-    check($r->status === 303 && $r->headers['Location'] === '/_lou/admin.php?r=mcp', 'back to the page');
+    $r = $admin->handle(mcp_req('POST', 'mcp-switch', ['mcp' => 'on', 'duration' => '4h', 'back' => 'r=assistants']));
+    check($r->status === 303 && $r->headers['Location'] === '/_lou/admin.php?r=assistants', 'back to the page');
     $s = (new McpSwitch($app, $db))->state();
     check($s['enabled'] && $s['until'] > time() + 14000 && $s['changed_by'] === 'bence', json_encode($s));
     $page = mcp_admin($app, $db)->handle(mcp_req('GET', 'pages'));
     contains($page->body, 'class="topbar-mcp is-on"');
     contains($page->body, '<span class="switch" aria-hidden="true"></span><span class="label-long">MCP access</span><span class="label-short">MCP</span><span class="sr">: On</span>');
-    check(!str_contains($page->body, 'name="back" value="r=pages"'), 'no Turn off button in the top bar: the switch opens Settings → MCP');
+    check(!str_contains($page->body, 'name="back" value="r=pages"'), 'no Turn off button in the top bar: the switch opens the page');
 
     // Settings → MCP can send back to any admin page (with its query)
     $r = $admin->handle(mcp_req('POST', 'mcp-switch', ['mcp' => 'off', 'back' => 'r=edit&page=about&lang=en']));
@@ -204,7 +210,7 @@ test('mcp: Settings → MCP turns it on for a while or until turned off, and the
     check(!(new McpSwitch($app, $db))->on(), 'off');
     foreach (['r=login', 'r=nope', 'https://evil.test/', 'r=mcp-switch'] as $bad) {
         $r = $admin->handle(mcp_req('POST', 'mcp-switch', ['mcp' => 'off', 'back' => $bad]));
-        check($r->headers['Location'] === '/_lou/admin.php?r=mcp', "$bad → " . $r->headers['Location']);
+        check($r->headers['Location'] === '/_lou/admin.php?r=assistants', "$bad → " . $r->headers['Location']);
     }
     $r = $admin->handle(mcp_req('POST', 'mcp-switch', ['mcp' => 'on', 'duration' => 'forever']));
     check((new McpSwitch($app, $db))->state()['until'] === null && (new McpSwitch($app, $db))->on(), 'until turned off');
@@ -231,9 +237,9 @@ test('mcp: creating a token or app credentials offers to turn MCP on', function 
     [$app, $db] = mcp_setup();
     $admin = mcp_admin($app, $db);
     $page = $admin->handle(mcp_req('GET', 'assistants'))->body;
-    contains($page, 'MCP is off, so assistants can’t connect.');
+    contains($page, 'Assistants can’t connect. Their address answers like a page that doesn’t exist.');
     contains($page, 'name="mcp_on" value="1" checked');
-    check(substr_count($page, 'name="duration"') === 3, 'top, token form, app credentials form');
+    check(substr_count($page, 'name="duration"') === 3, 'the status card, token form, app credentials form');
     $admin->handle(mcp_req('POST', 'token-add', ['name' => 'Kept off', 'mcp_on' => '0']));
     check(!(new McpSwitch($app, $db))->on(), 'unticked: stays off');
     $admin->handle(mcp_req('POST', 'token-add', ['name' => 'Claude', 'mcp_on' => '1', 'duration' => '1d']));
@@ -241,7 +247,7 @@ test('mcp: creating a token or app credentials offers to turn MCP on', function 
     check($s['enabled'] && $s['until'] !== null, 'on for a day');
     $page = mcp_admin($app, $db)->handle(mcp_req('GET', 'assistants'))->body;
     check(!str_contains($page, 'name="mcp_on"'), 'no offer while it is on');
-    contains($page, 'MCP is on until');
+    contains($page, 'Assistants can connect. It turns itself off at');
     (new McpSwitch($app, $db))->disable('bence');
     $admin->handle(mcp_req('POST', 'oauth-client-add', ['name' => 'Studio', 'mcp_on' => '1', 'duration' => 'forever']));
     check((new McpSwitch($app, $db))->on(), 'app credentials too');
@@ -253,7 +259,7 @@ test('mcp: the consent screen explains that MCP is off instead of connecting', f
     check($r->status === 403, (string) $r->status);
     contains($r->body, 'Ask an administrator to turn it on.');
     $r = mcp_admin($app, $db)->handle(mcp_req('POST', 'authorize', ['client_id' => 'x', 'decision' => 'approve']));
-    contains($r->body, 'Turn it on under Settings → MCP');
+    contains($r->body, 'Turn it on under Users → AI assistants');
     // oauth.php's own sign-in and consent screens don't exist while it is off
     $flow = new AdminApp($app, $db, new ArraySession(['after_login' => ['query' => [], 'at' => time()]]), null, true);
     foreach (['login', 'authorize'] as $route) {
