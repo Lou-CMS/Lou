@@ -129,6 +129,8 @@ The words in the menu come from each page’s `menu_label`, or its title.
 | `seo_title`, `share_image`, `noindex`, `search` | See [Settings per page](../building/languages-and-search-engines.md#settings-per-page) |
 | `sitemap` | `false` leaves it out of the sitemap |
 
+`template`, `parent` and `order` are the same in every language of a page.
+
 Two ids are special: `home` is the home page, and `not-found` is shown when an address doesn’t exist.
 
 ## A page type

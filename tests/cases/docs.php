@@ -135,6 +135,16 @@ test('the docs list every field type, file key and setting', function () {
             ...Lou\Content\Collections::SHARED_KEYS, ...$const(Lou\Content\Collection::class, 'KEYS'), ...$const(Lou\Content\Taxonomy::class, 'KEYS'),
         ],
     ];
+    // Keys inside the settings: a name alone is a key, name => [...] has keys of its own. A form's keys are on the forms page.
+    $inside = static function (array $map) use (&$inside): array {
+        $names = [];
+        foreach ($map as $k => $v) {
+            $names = is_int($k) ? [...$names, $v] : [...$names, ...($k === '*' ? [] : [$k]), ...$inside($v)];
+        }
+        return $names;
+    };
+    $expected['files-and-settings.md'] = [...$expected['files-and-settings.md'], ...$inside(array_diff_key(Lou\App::SITE_KEYS_INSIDE, ['forms' => 0]))];
+    $expected['../building/forms.md'] = $inside(Lou\App::SITE_KEYS_INSIDE['forms']);
     $server = ['endpoint_dir'];   // has a default, but site files can't set it
     foreach ($expected as $page => $names) {
         $text = (string) file_get_contents(dirname(__DIR__, 2) . "/docs/reference/$page");
