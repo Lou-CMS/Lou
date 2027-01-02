@@ -36,6 +36,25 @@ final class App
     public const SITE_KEYS = ['seo', 'forms', 'captcha', 'rate_limit', 'allowed_origins', 'admin', 'history', 'git', 'search',
         'bridge', 'updates'];
 
+    /**
+     * The keys inside those settings, where Lou knows them all (see Keys::unknownInside() for how to read the map). A
+     * form's fields, actions and destination are left to the plugins that read them.
+     */
+    public const SITE_KEYS_INSIDE = [
+        'seo'        => ['title_pattern', 'social_tags', 'structured_data', 'share_image', 'logo', 'same_as'],
+        'mail'       => ['transport', 'from', 'from_name'],
+        'captcha'    => ['turnstile' => ['site_key'], 'recaptcha' => ['site_key', 'min_score']],
+        'rate_limit' => ['max', 'window'],
+        'admin'      => ['image_max_width', 'repeatable'],
+        'history'    => ['keep', 'days'],
+        'git'        => ['commit'],
+        'search'     => ['shard_over_kb'],
+        'bridge'     => ['allowed_origins'],
+        'updates'    => ['repo'],
+        'forms'      => ['*' => ['fields', 'actions', 'destination', 'success' => ['page'], 'success_message', 'captcha',
+            'rate_limit' => ['max', 'window'], 'require_token', 'min_seconds', 'keep_files_days']],
+    ];
+
     /** Folder name new installs get for the endpoints, so the public site does not say which CMS it runs. */
     public const NEUTRAL_ENDPOINT_DIR = '_app';
 
@@ -63,8 +82,10 @@ final class App
         $site = $file->data;
         $name = $file->file ?? SiteConfig::FILE;
         $notes = $file->notes;
-        if ($unknown = Keys::unknown($site, [...array_keys(self::DEFAULTS), ...self::SETTINGS, ...self::SITE_KEYS])) {
-            $notes[] = "$name: unknown key " . implode(', ', $unknown) . ' (Lou reads no setting by that name)';
+        $unknown = [...Keys::unknown($site, [...array_keys(self::DEFAULTS), ...self::SETTINGS, ...self::SITE_KEYS]),
+            ...Keys::unknownInside($site, self::SITE_KEYS_INSIDE)];
+        if ($unknown !== []) {
+            $notes[] = "$name: unknown key " . implode(', ', $unknown) . ' (Lou reads no setting by that name; a key of your own starts with "x-")';
         }
         if ($elsewhere = array_intersect(self::serverOnly(), array_map('strval', array_keys($site)))) {
             $notes[] = "$name: " . implode(', ', $elsewhere) . ' is ignored here (it is a setting of this server, changed in the admin)';
