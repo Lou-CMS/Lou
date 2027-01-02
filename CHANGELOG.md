@@ -5,6 +5,12 @@ text of its GitHub release (`php lou release-notes --version=X`).
 
 ## Unreleased
 
+### New
+
+- **Lou Central links to each site's admin.** A connected site now also tells your Lou Central where its admin is, secret
+  and separate addresses included. Signing in still takes the password and the two-step code. Settings → Lou Central
+  lists it under what it can see (Lou Central 1.1.3).
+
 ### Fixed
 
 - **No false error in Site health after an update.** The request that installed a new Lou or plugin version went on

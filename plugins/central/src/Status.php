@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lou\Plugin\Central;
 
+use Lou\Admin\AdminAccess;
 use Lou\Admin\I18n;
 use Lou\Admin\Users;
 use Lou\App;
@@ -21,7 +22,7 @@ use Lou\Problems\Reporter;
 use Lou\Setup\Updater;
 
 /**
- * What Lou Central is told: numbers, versions and dates. No page contents, no names or addresses of people, nothing
+ * What Lou Central is told: numbers, versions, dates and where the admin is. No page contents, no names or addresses of people, nothing
  * visitors sent. Problem texts are the ones from Site health, which Lou stores without personal data, paths and keys.
  * A part that can't be read is null, and the others are still sent.
  */
@@ -48,6 +49,7 @@ final class Status
             'site'        => fn (): array => ['name' => (string) $app->config['name'], 'url' => $this->link->siteUrl(), 'languages' => array_values((array) $app->config['languages'])],
             'versions'    => fn (): array => ['lou' => App::VERSION, 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION],
             'allow'       => fn (): array => array_values((array) ($this->link->connection()['allow'] ?? [])),
+            'admin'       => fn (): array => ['url' => $this->adminUrl()],
             'update'      => $this->update(...),
             'plugins'     => $this->plugins(...),
             'problems'    => $this->problems(...),
@@ -73,6 +75,19 @@ final class Status
             }
         }
         return $out;
+    }
+
+    /**
+     * Where the admin is, so Lou Central can link to it: also when it has a secret or a separate address. Knowing it
+     * doesn't let anyone in. Null when admin_host is set to something that isn't a host name.
+     */
+    private function adminUrl(): ?string
+    {
+        $access = new AdminAccess($this->c->app);
+        if ($access->host() === 'invalid.invalid') {
+            return null;
+        }
+        return ($access->origin() ?: $this->link->siteUrl()) . $this->c->app->adminPath();
     }
 
     /** What this site's own daily check for updates found. @return array<string, mixed> */
