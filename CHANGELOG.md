@@ -12,6 +12,7 @@ text of its GitHub release (`php lou release-notes --version=X`).
   until Lou changes the interface itself, and then Plugins says which side to update. New versions of all seven
   official plugins carry it (Forms 1.4.9, Newsletter 1.0.4, Form uploads 1.0.4, Admin bar 1.0.1, Lightbox 1.2.2,
   Scheduled backups 1.0.1, Lou Central 1.1.1).
+
 - **Release candidates can be tried on chosen sites.** With `'update_channel' => 'candidates'` in `.env.php`, an
   install is also offered release candidates (`1.0.0-rc.1`), then the release itself and the ones after it. Other
   installs never see a candidate.
