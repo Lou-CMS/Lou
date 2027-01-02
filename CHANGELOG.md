@@ -24,6 +24,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
   content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
   --back --root=.` does the same. It works for updates made from this version on.
 
+- **Typos inside the settings are reported too.** The build already warned about a top-level key it doesn't know in
+  the settings file. It now also looks inside `seo`, `mail`, `captcha`, `rate_limit`, `admin`, `history`, `git`,
+  `search`, `bridge`, `updates` and each form's own keys, and names the place: `"seo.title_patern"` (did you mean
+  `"title_pattern"`?). A form's fields and what is inside its actions are not looked into.
+- **A key of your own starts with `x-`.** Lou never reports a key with that prefix, in the settings file or at the top
+  of a page's file, so a site can keep a note or a value for its own tools there.
+
 ### Upgrading
 
 - `site/config.php` keeps working for now, but a later version will read `site/config.json` only. After this update
