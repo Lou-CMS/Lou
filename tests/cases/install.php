@@ -365,28 +365,23 @@ test('admin: Updates offers the version before the last update and goes back to 
     check($log === '1.90.0 → ' . App::VERSION . ' (went back)', (string) $log);
 });
 
-test('update: before the repository moves, asks the former address and trusts its downloads; afterwards, either address', function () {
+test('update: release downloads are trusted from the repository updates come from, and no other', function () {
     $root = install();
-    $zip = release_zip('1.91.0');
-    $former = Updater::FORMER_REPOS[0];
-    check(Updater::REPO === 'Lou-CMS/Lou' && $former === 'CloudFort-xyz/Lou', 'current and former address');
+    $asset = 'https://github.com/' . Updater::REPO . '/releases/download/v1.91.0/lou-1.91.0.zip';
     $release = fn (string $asset) => ['status' => 200, 'body' => json_encode(['tag_name' => 'v1.91.0', 'assets' => [['name' => 'lou-1.91.0.zip', 'browser_download_url' => $asset]]])];
-
-    // before the move: the new address has no releases yet (404), the former one answers with its own links
-    $oldAsset = "https://github.com/$former/releases/download/v1.91.0/lou-1.91.0.zip";
-    $http = new FakeReleaseHttp([
-        "https://api.github.com/repos/$former/releases/latest" => $release($oldAsset),
-        $oldAsset => ['status' => 200, 'body' => (string) file_get_contents($zip)],
-    ]);
-    $u = new Updater(new App($root), $http, false);
-    $c = $u->check();
-    check($c['url'] === $oldAsset && $http->urls === ['https://api.github.com/repos/' . Updater::REPO . '/releases/latest', "https://api.github.com/repos/$former/releases/latest"], 'asked the new address first, then the former one');
-    check(hash_file('sha256', $u->download()) === hash_file('sha256', $zip), 'downloaded from the former address');
+    check(Updater::REPO === 'Lou-CMS/Lou' && (new Updater(new App($root), new FakeReleaseHttp([]), false))->trustedRepos() === [Updater::REPO], 'one address');
+    $elsewhere = new Updater(new App($root), new FakeReleaseHttp(['https://api.github.com/repos/' . Updater::REPO . '/releases/latest' => $release('https://github.com/acme/lou-fork/releases/download/v1.91.0/lou-1.91.0.zip')]), false);
+    try {
+        $elsewhere->check();
+        check(false, 'a release that links its zip somewhere else is refused');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'no lou-1.91.0.zip');
+    }
 
     // an install that names its own repository trusts only that one
     editConfig($root, fn () => ['format' => 2, 'updates' => ['repo' => 'acme/lou-fork']]);
-    $own = new Updater(new App($root), new FakeReleaseHttp(['https://api.github.com/repos/acme/lou-fork/releases/latest' => $release($oldAsset)]), false);
-    check($own->trustedRepos() === ['acme/lou-fork'], 'no former addresses for a configured repository');
+    $own = new Updater(new App($root), new FakeReleaseHttp(['https://api.github.com/repos/acme/lou-fork/releases/latest' => $release($asset)]), false);
+    check($own->trustedRepos() === ['acme/lou-fork'], 'the configured repository');
     check($own->releasesPage() === 'https://github.com/acme/lou-fork/releases', 'the releases page follows a configured repository');
     try {
         $own->check();
@@ -1085,9 +1080,9 @@ test('update: admins get a daily background check (at most once a day, failures 
     check($down->urls === [], 'rendering never waits for GitHub');
     $r = $admin->handle(admin_req('POST', 'update-auto', [], ['headers' => ['accept' => 'application/json']]));
     check($r->status === 200 && json_decode($r->body, true) === ['ok' => true, 'available' => false], $r->body);
-    check(count($down->urls) === 1 + count(Updater::FORMER_REPOS), 'one attempt (each address asked once)');
+    check(count($down->urls) === 1, 'one attempt');
     $admin->handle(admin_req('POST', 'update-auto', [], ['headers' => ['accept' => 'application/json']]));
-    check(count($down->urls) === 1 + count(Updater::FORMER_REPOS), 'a failed check is not retried on every page');
+    check(count($down->urls) === 1, 'a failed check is not retried on every page');
     check(!str_contains($html(), ' data-update-check'), 'nothing due until tomorrow');
 
     touch($app->varDir . '/update-check.attempt', time() - Updater::AUTO_CHECK_EVERY - 1);

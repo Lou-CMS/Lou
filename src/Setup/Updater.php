@@ -26,12 +26,6 @@ use Lou\Support\Fs;
 final class Updater
 {
     public const REPO = 'Lou-CMS/Lou';
-    /**
-     * Where the repository lived before. Installs keep trusting release downloads from there and ask there when the
-     * current address doesn't answer yet (before a move is done). After a move GitHub redirects the old API address,
-     * but the release it returns links its zip under the new address, so both have to be trusted.
-     */
-    public const FORMER_REPOS = ['CloudFort-xyz/Lou'];
     /** The rolling GitHub pre-release that holds the latest build of main (.github/workflows/main-build.yml). */
     public const MAIN_TAG = 'latest-main';
     public const CHANNELS = ['stable', 'candidates', 'main'];
@@ -91,14 +85,13 @@ final class Updater
     }
 
     /**
-     * The repositories release downloads are accepted from: the configured one, plus the former addresses when the
-     * install uses the default (an explicit updates.repo trusts only itself).
+     * The repositories release and plugin downloads are accepted from: the one updates come from, and no other.
+     * (A list, so that a move of the repository can add the new address one release ahead.)
      * @return list<string>
      */
     public function trustedRepos(): array
     {
-        $repo = $this->repo();
-        return $repo === self::REPO ? [$repo, ...self::FORMER_REPOS] : [$repo];
+        return [$this->repo()];
     }
 
     private function trustedUrl(string $url): bool
@@ -265,7 +258,7 @@ final class Updater
     private function ask(string $what): ?array
     {
         $res = ['status' => 404, 'body' => ''];
-        foreach ($this->trustedRepos() as $repo) {   // a former address answers until the move is done, then redirects
+        foreach ($this->trustedRepos() as $repo) {   // the first one that has releases answers
             $res = $this->http->request('GET', "https://api.github.com/repos/$repo/releases" . ($what[0] === '?' ? '' : '/') . $what, [
                 'Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28',
             ]);
