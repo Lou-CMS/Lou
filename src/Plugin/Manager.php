@@ -53,8 +53,8 @@ final class Manager
     {
         $plugins = $this->plugins();
         $m = $plugins->get($id) ?? throw new LouException("The plugin '$id' is not installed");
-        if (!$m->fitsLou(App::VERSION)) {
-            throw new LouException("$m->name $m->version needs Lou $m->lou (this is " . App::VERSION . ')');
+        if (($why = $m->misfit()) !== null) {
+            throw new LouException($why);
         }
         foreach ($m->requires as $need) {
             if (!$plugins->isEnabled($need)) {

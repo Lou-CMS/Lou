@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lou\Plugin;
 
+use Lou\App;
 use Lou\LouException;
 use Lou\Support\Fs;
 
@@ -11,10 +12,15 @@ use Lou\Support\Fs;
  * A plugin's plugin.json, read without running any of its code, so the admin can describe a plugin that is off.
  *
  *   {
- *     "id": "forms", "name": "Forms", "version": "1.0.0", "lou": ">=0.11 <1.0", "requires": [],
+ *     "id": "forms", "name": "Forms", "version": "1.0.0", "lou": ">=0.19", "api": 1, "requires": [],
  *     "summary": "Contact and quote forms: email, a submissions inbox, spam protection.",
  *     "exposes": {"public_endpoints": ["submit"], "stores_visitor_data": true, "outside_services": ["SMTP server"]}
  *   }
+ *
+ * "lou" is the oldest Lou the plugin runs on (a range like ">=0.19", see Constraint). "api" is the plugin interface it
+ * was written for (self::API). Together they say whether a plugin fits: a new Lou version keeps every plugin whose
+ * interface it still offers, so a plugin needs no upper limit on the Lou version. A plugin.json without "api" is from
+ * before the number and is judged by its range alone.
  *
  * Official plugins live in plugins/<id>/ (namespace Lou\Plugin\<Name>\), local ones in local-plugins/<id>/ (namespace
  * LouLocal\<Name>\). Either way the folder holds plugin.json, Plugin.php (the class that registers what it adds) and src/.
@@ -25,6 +31,12 @@ final class Manifest
     public const VERSION = '/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/';
 
     /**
+     * The plugin interface this Lou offers: what a plugin's class is given and may register (Registry, Context, the
+     * hooks). It goes up by one when a change breaks plugins written for the number before, and only then.
+     */
+    public const API = 1;
+
+    /**
      * @param list<string> $requires
      * @param array<string, mixed> $exposes
      */
@@ -33,6 +45,7 @@ final class Manifest
         public readonly string $name,
         public readonly string $version,
         public readonly string $lou,
+        public readonly ?int $api,
         public readonly array $requires,
         public readonly string $summary,
         public readonly array $exposes,
@@ -54,12 +67,12 @@ final class Manifest
         if (!is_file("$dir/Plugin.php")) {
             throw new LouException("Plugin '{$m['id']}' has no Plugin.php");
         }
-        return new self($m['id'], $m['name'], $m['version'], $m['lou'], $m['requires'], $m['summary'], $m['exposes'], $dir, $official);
+        return new self($m['id'], $m['name'], $m['version'], $m['lou'], $m['api'], $m['requires'], $m['summary'], $m['exposes'], $dir, $official);
     }
 
     /**
      * Validates a decoded plugin.json and returns it normalized.
-     * @return array{id: string, name: string, version: string, lou: string, requires: list<string>, summary: string, exposes: array<string, mixed>}
+     * @return array{id: string, name: string, version: string, lou: string, api: ?int, requires: list<string>, summary: string, exposes: array<string, mixed>}
      */
     public static function check(mixed $m): array
     {
@@ -76,6 +89,10 @@ final class Manifest
         }
         $lou = trim((string) ($m['lou'] ?? ''));
         Constraint::parse($lou);   // throws on nonsense
+        $api = $m['api'] ?? null;
+        if ($api !== null && (!is_int($api) || $api < 1)) {
+            throw new LouException("Plugin '$id': \"api\" is the number of the plugin interface it was written for, such as " . self::API);
+        }
         $requires = array_values(array_map('strval', (array) ($m['requires'] ?? [])));
         foreach ($requires as $r) {
             if (!preg_match(self::ID, $r) || $r === $id) {
@@ -88,6 +105,7 @@ final class Manifest
             'name'     => trim((string) ($m['name'] ?? $id)) ?: $id,
             'version'  => $version,
             'lou'      => $lou,
+            'api'      => $api,
             'requires' => $requires,
             'summary'  => trim((string) ($m['summary'] ?? '')),
             'exposes'  => [
@@ -124,16 +142,35 @@ final class Manifest
         return $this->namespace() . '\\Plugin';
     }
 
-    /** Whether this plugin says it works with that Lou version. */
+    /** Whether this plugin says it works with that Lou version (its range only: another version's interface isn't known here). */
     public function fitsLou(string $louVersion): bool
     {
         return Constraint::matches($this->lou, $louVersion);
     }
 
+    /** Why this plugin can't run on the Lou that is installed, or null when it fits. */
+    public function misfit(): ?string
+    {
+        if (!$this->fitsLou(App::VERSION)) {
+            return "$this->name $this->version needs Lou $this->lou (this is " . App::VERSION . ')';
+        }
+        if ($this->api !== null && $this->api !== self::API) {
+            return "$this->name $this->version was written for plugin interface $this->api, and this Lou offers " . self::API
+                . ($this->api > self::API ? ' (update Lou)' : ' (update the plugin)');
+        }
+        return null;
+    }
+
+    /** Whether a plugin version listed for download fits: its "lou" range and, when it names one, its interface. */
+    public static function listedFits(mixed $lou, mixed $api, string $louVersion = App::VERSION): bool
+    {
+        return Constraint::matches(is_string($lou) ? $lou : '', $louVersion) && ($api === null || $api === self::API);
+    }
+
     /** @return array<string, mixed> for JSON (the admin, the CLI, describe_site) */
     public function toArray(): array
     {
-        return ['id' => $this->id, 'name' => $this->name, 'version' => $this->version, 'lou' => $this->lou,
+        return ['id' => $this->id, 'name' => $this->name, 'version' => $this->version, 'lou' => $this->lou, 'api' => $this->api,
             'requires' => $this->requires, 'summary' => $this->summary, 'exposes' => $this->exposes, 'official' => $this->official];
     }
 }

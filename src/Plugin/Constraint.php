@@ -7,7 +7,7 @@ namespace Lou\Plugin;
 use Lou\LouException;
 
 /**
- * Version ranges in plugin.json's "lou": comparisons joined by spaces, all of which must hold, e.g. ">=0.11 <1.0".
+ * Version ranges in plugin.json's "lou": comparisons joined by spaces, all of which must hold, e.g. ">=0.18" or ">=0.11 <0.14".
  * Operators: >=, >, <=, <, = (or none, meaning =). An empty range matches every version. Pre-release and main build
  * suffixes are ignored, so 0.11.0-main.20261210 counts as 0.11.0.
  */
@@ -19,7 +19,7 @@ final class Constraint
         $out = [];
         foreach (preg_split('/\s+/', trim($range), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
             if (!preg_match('/^(>=|<=|>|<|=)?(\d+(?:\.\d+){0,2})$/', $part, $m)) {
-                throw new LouException("'$range' is not a version range like >=0.11 <1.0");
+                throw new LouException("'$range' is not a version range like >=0.18");
             }
             $out[] = [$m[1] !== '' ? $m[1] : '=', self::full($m[2])];
         }

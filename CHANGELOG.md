@@ -3,6 +3,21 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
+## Unreleased
+
+### New
+
+- **Plugins name the plugin interface they were written for.** `plugin.json` has a new `"api"` number (now `1`), and
+  the official plugins no longer say that they only work below Lou 1.0: a plugin stays on across new Lou versions
+  until Lou changes the interface itself, and then Plugins says which side to update. New versions of all seven
+  official plugins carry it (Forms 1.4.9, Newsletter 1.0.4, Form uploads 1.0.4, Admin bar 1.0.1, Lightbox 1.2.2,
+  Scheduled backups 1.0.1, Lou Central 1.1.1).
+
+### Upgrading
+
+- Update your plugins (Settings → Plugins) when you update Lou. The plugin versions before this release switch
+  themselves off on Lou 1.0 and its release candidates; the ones listed above do not.
+
 ## 0.19.0
 
 ### New

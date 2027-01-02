@@ -15,7 +15,7 @@ use Lou\Support\Fs;
  * regenerated and signed (same key as Lou's releases) by the release workflow whenever a plugin's version changes.
  *
  *   {"generated": "2026-12-10T18:00:00+00:00", "plugins": {"forms": {"name": "Forms", "summary": "…", "exposes": {…},
- *     "versions": [{"version": "1.0.0", "lou": ">=0.11 <1.0", "sha256": "…", "url": "https://github.com/…/lou-plugin-forms-1.0.0.zip"}]}}}
+ *     "versions": [{"version": "1.0.0", "lou": ">=0.18", "api": 1, "sha256": "…", "url": "https://github.com/…/lou-plugin-forms-1.0.0.zip"}]}}}
  *
  * An install remembers the newest "generated" it has seen (var/plugin-index.json) and refuses an older index, so an old,
  * genuinely signed index can't be replayed to offer a version with a known hole.
@@ -100,7 +100,7 @@ final class Index
     {
         $best = null;
         foreach ((array) ($index['plugins'][$id]['versions'] ?? []) as $v) {
-            if (!is_array($v) || !is_string($v['version'] ?? null) || !Constraint::matches((string) ($v['lou'] ?? ''), $louVersion)) {
+            if (!is_array($v) || !is_string($v['version'] ?? null) || !Manifest::listedFits($v['lou'] ?? '', $v['api'] ?? null, $louVersion)) {
                 continue;
             }
             if ($best === null || version_compare($v['version'], $best['version'], '>')) {
@@ -151,7 +151,7 @@ final class Index
             }
             $m = $r['manifest'];
             $versions = array_values(array_filter((array) ($plugins[$m->id]['versions'] ?? []), fn ($v): bool => is_array($v) && ($v['version'] ?? '') !== $m->version));
-            $versions[] = ['version' => $m->version, 'lou' => $m->lou, 'sha256' => hash_file('sha256', $zip), 'url' => rtrim($baseUrl, '/') . '/' . basename($zip)];
+            $versions[] = ['version' => $m->version, 'lou' => $m->lou] + ($m->api !== null ? ['api' => $m->api] : []) + ['sha256' => hash_file('sha256', $zip), 'url' => rtrim($baseUrl, '/') . '/' . basename($zip)];
             usort($versions, fn (array $a, array $b): int => version_compare($b['version'], $a['version']));
             $plugins[$m->id] = ['name' => $m->name, 'summary' => $m->summary, 'requires' => $m->requires, 'exposes' => $m->exposes, 'versions' => $versions];
         }

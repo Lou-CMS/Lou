@@ -90,6 +90,13 @@ function installOld(string $php = ''): string
     return $root;
 }
 
+/** A Lou version newer than the one under test, in the same major version: what an update in a test moves to. */
+function newerVersion(): string
+{
+    [$major, $minor] = explode('.', App::VERSION);
+    return $major . '.' . ((int) $minor + 1) . '.0';
+}
+
 /** The site's settings as its file has them (site/config.json). */
 function siteConfig(string $root): array
 {

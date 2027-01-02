@@ -25,7 +25,7 @@ function plugin_fixture(string $id = 'hello', string $namespace = 'LouLocal\\Hel
 {
     $dir = temp_dir() . "/$id";
     Fs::ensureDir("$dir/src");
-    Fs::writeJson("$dir/plugin.json", ['id' => $id, 'name' => 'Hello', 'version' => $version, 'lou' => '>=0.10 <1.0',
+    Fs::writeJson("$dir/plugin.json", ['id' => $id, 'name' => 'Hello', 'version' => $version, 'lou' => '>=0.10', 'api' => Manifest::API,
         'summary' => 'Says hello.', 'exposes' => ['public_endpoints' => ['hello']], 'data' => ['tables' => ['hello_rows', 'submissions']]]);
     file_put_contents("$dir/Plugin.php", "<?php\nnamespace $namespace;\nfinal class Plugin implements \\Lou\\Plugin\\Plugin {\n"
         . "  public function register(\\Lou\\Plugin\\Registry \$r): void {\n"
@@ -48,7 +48,7 @@ function plugin_manager(App $app, ?FakeHttp $http = null, ?string $publicKey = n
 test('plugins: plugin.json is checked, and versions of Lou are matched by range', function () {
     check(Constraint::parse('>=0.11 <1.0') !== [], 'a range parses');
     $m = Manifest::fromDir(plugin_fixture(), false);
-    check($m->namespace() === 'LouLocal\\Hello' && $m->fitsLou('0.10.1') && !$m->fitsLou('1.0.0'), 'local namespace and range');
+    check($m->namespace() === 'LouLocal\\Hello' && $m->fitsLou('0.10.1') && !$m->fitsLou('0.9.9') && $m->fitsLou('1.0.0-rc.1') && $m->misfit() === null, 'local namespace and range');
     check(Manifest::fromDir(dirname(__DIR__, 2) . '/plugins/forms', true)->namespace() === 'Lou\\Plugin\\Forms', 'official namespace');
     foreach (['Bad_Id' => ['id' => 'Bad_Id'], 'no version' => ['version' => 'one']] as $what => $change) {
         $dir = plugin_fixture('bad');
@@ -343,6 +343,46 @@ test('plugins: release zips carry a copy of each official plugin, without its te
     check(is_file("$dir/" . Release::DIR . '/starters/plugins/forms/public/forms.js'), 'with its public files');
     check(!is_dir("$dir/" . Release::DIR . '/starters/plugins/forms/tests'), 'no tests');
     check(!is_file("$dir/" . Release::DIR . '/stubs/_lou/submit.php'), 'no submit stub in core');
+});
+
+test('plugins: a plugin fits by its oldest Lou version and its interface number, so 1.0 and its release candidates keep the official ones', function () {
+    $root = dirname(__DIR__, 2);
+    foreach (glob("$root/plugins/*", GLOB_ONLYDIR) ?: [] as $dir) {
+        $m = Manifest::fromDir($dir, true);
+        check($m->api === Manifest::API, "$m->id names the plugin interface it was written for");
+        foreach ([App::VERSION, '1.0.0-rc.1', '1.0.0', '1.4.2', '2.0.0'] as $version) {
+            check($m->fitsLou($version), "$m->id has no upper limit on the Lou version (it says $m->lou, tried $version)");
+        }
+        check($m->misfit() === null, "$m->id fits this Lou: " . $m->misfit());
+    }
+
+    // another interface number switches a plugin off, with the reason and which side to update
+    $dir = plugin_fixture('older');
+    editJson("$dir/plugin.json", fn ($d) => ['api' => Manifest::API + 1] + $d);
+    contains((string) Manifest::fromDir($dir, false)->misfit(), 'was written for plugin interface ' . (Manifest::API + 1) . ', and this Lou offers ' . Manifest::API . ' (update Lou)');
+    editJson("$dir/plugin.json", fn ($d) => ['api' => Manifest::API, 'lou' => '>=99.0'] + $d);
+    contains((string) Manifest::fromDir($dir, false)->misfit(), 'needs Lou >=99.0');
+    // a plugin.json from before the number is judged by its range alone
+    editJson("$dir/plugin.json", fn ($d) => array_diff_key(['lou' => '>=0.10'] + $d, ['api' => 0]));
+    $old = Manifest::fromDir($dir, false);
+    check($old->api === null && $old->misfit() === null, 'no number: the range decides');
+    foreach (['zero' => 0, 'text' => '1', 'half' => 1.5] as $what => $bad) {
+        editJson("$dir/plugin.json", fn ($d) => ['api' => $bad] + $d);
+        try {
+            Manifest::fromDir($dir, false);
+            check(false, "api $what accepted");
+        } catch (LouException $e) {
+            contains($e->getMessage(), '"api" is the number of the plugin interface');
+        }
+    }
+
+    // the download list: a version for another interface is passed over, and the list says which interface each is for
+    $v = fn (string $version, array $more): array => ['version' => $version, 'sha256' => str_repeat('a', 64), 'url' => 'https://example.com/x.zip'] + $more;
+    $index = ['plugins' => ['hello' => ['versions' => [
+        $v('3.0.0', ['lou' => '>=0.10', 'api' => Manifest::API + 1]), $v('2.0.0', ['lou' => '>=0.10', 'api' => Manifest::API]),
+        $v('1.5.0', ['lou' => '>=0.10 <0.11']), $v('1.0.0', ['lou' => '>=0.10'])]]]];
+    check(Lou\Plugin\Index::best($index, 'hello')['version'] === '2.0.0', 'the newest one for this interface');
+    check(Lou\Plugin\Index::best($index, 'hello', '0.10.5')['version'] === '2.0.0' && Manifest::listedFits('>=0.10 <0.11', null, '0.10.5'), 'ranges still count');
 });
 
 test('plugins: the installer offers the plugins that came with Lou, and Updates lists plugin updates', function () {
