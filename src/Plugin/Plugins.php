@@ -186,8 +186,8 @@ final class Plugins
         $pending = [];
         foreach ($want as $id) {
             $m = $installed[$id];
-            if (!$m->fitsLou(App::VERSION)) {
-                $this->problems[$id] = "$m->name $m->version needs Lou $m->lou (this is " . App::VERSION . ')';
+            if (($why = $m->misfit()) !== null) {
+                $this->problems[$id] = $why;
                 continue;
             }
             $pending[$id] = $m;

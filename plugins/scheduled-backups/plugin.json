@@ -1,8 +1,9 @@
 {
     "id": "scheduled-backups",
     "name": "Scheduled backups",
-    "version": "1.0.0",
-    "lou": ">=0.16.0 <1.0",
+    "version": "1.0.1",
+    "lou": ">=0.16.0",
+    "api": 1,
     "requires": [],
     "summary": "Backs up the site every day, week or month, and can send a copy to an FTP or SFTP server, S3 storage, WebDAV (Nextcloud), Dropbox or Google Drive.",
     "exposes": {

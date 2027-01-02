@@ -2452,7 +2452,7 @@ is deleted). A callback that renders its own views first switches with
 ```
 plugins/<id>/            official plugins (signed by Lou), installed from Settings → Plugins
 local-plugins/<id>/      plugins not made by Lou; only read with 'local_plugins' => true in .env.php
-  plugin.json            id, name, version, lou (e.g. ">=0.11 <1.0"), requires, summary,
+  plugin.json            id, name, version, lou (e.g. ">=0.18"), api (1), requires, summary,
                          exposes {public_endpoints, stores_visitor_data, outside_services}, data {tables, var}
   Plugin.php             <namespace>\Plugin implements Lou\Plugin\Plugin: register(Registry $r)
   src/                   <namespace>\X → src/X.php (Lou\Plugin\<Id>\ official, LouLocal\<Id>\ local)
@@ -2479,6 +2479,17 @@ or that few sites need.
 Plugin code gets a `Context` (the install, its own settings, the database,
 mailer and outside services) or an `AdminContext`, never the admin or the
 builder.
+
+**Which Lou a plugin fits.** `plugin.json` says two things. `"lou"` is the
+oldest Lou version the plugin works with, as a range (`">=0.18"`; several
+comparisons joined by spaces all have to hold). `"api"` is the number of the
+plugin interface it was written for (`Lou\Plugin\Manifest::API`, now `1`).
+Lou raises that number only when a change breaks existing plugins, so a
+plugin needs no upper limit on the Lou version: a new Lou with the same
+number runs it as before, and one with another number leaves it switched off
+and says which side to update. A `plugin.json` without `"api"` is judged by
+its range alone. The download list names the interface of every plugin
+version, and Lou only offers the ones for its own.
 
 **Site options.** A plugin's settings are the server's
 (`plugins.<id>.settings`), out of assistants' reach, unless it declares them

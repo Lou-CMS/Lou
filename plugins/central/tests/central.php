@@ -253,14 +253,14 @@ test('lou central: an update runs in steps: backup, Lou, plugins, rebuild, and a
     [$id, $pair] = central_connected($app, true);
     $keys = Release::keyPair();
     Work::$publicKey = $keys['public'];
-    Work::$http = $http = central_github('0.99.0', $keys, ['forms', 'central']);
+    Work::$http = $http = central_github(newerVersion(), $keys, ['forms', 'central']);
     $run = bin2hex(random_bytes(16));
     $step = static fn (string $s, array $more = []): array => central_step($app, $id, $pair, $s, $run, $more);
 
     check($step('prepare', ['run' => 'x'])['error'] === 'bad-request', 'needs a run id');
-    check($step('lou', ['version' => '0.99.0'])['error'] === 'failed', 'not before the backup');
+    check($step('lou', ['version' => newerVersion()])['error'] === 'failed', 'not before the backup');
     $p = $step('prepare');
-    check($p['to'] === '0.99.0' && $p['lou'] === App::VERSION && $p['problem'] === null && !$p['rebuild'], json_encode($p));
+    check($p['to'] === newerVersion() && $p['lou'] === App::VERSION && $p['problem'] === null && !$p['rebuild'], json_encode($p));
     check(array_column($p['plugins'], 'to', 'id') === ['forms' => '9.9.9', 'central' => '9.9.9'], 'plugins, this one last');
     check(!is_dir($app->root . '/src') && (new Backup($app))->all() === [], 'prepare changes nothing');
     check($step('plugins')['error'] === 'failed', 'plugins not before the backup either');
@@ -270,11 +270,11 @@ test('lou central: an update runs in steps: backup, Lou, plugins, rebuild, and a
     check(count($made) === 1 && str_starts_with($made[0], 'central-'), 'one, though asked twice: ' . implode(',', $made));
 
     check($step('lou', ['version' => '0.98.0'])['error'] === 'failed' && !is_dir($app->root . '/src'), 'only the version that was found');
-    $lou = $step('lou', ['version' => '0.99.0']);
-    check($lou['done'] === true && $lou['from'] === App::VERSION && $lou['to'] === '0.99.0', json_encode($lou));
-    contains((string) file_get_contents($app->root . '/src/App.php'), "VERSION = '0.99.0'");
+    $lou = $step('lou', ['version' => newerVersion()]);
+    check($lou['done'] === true && $lou['from'] === App::VERSION && $lou['to'] === newerVersion(), json_encode($lou));
+    contains((string) file_get_contents($app->root . '/src/App.php'), "VERSION = '" . newerVersion() . "'");
     $n = count($http->urls);
-    check($step('lou', ['version' => '0.99.0']) === $lou && count($http->urls) === $n, 'the same answer, no second download');
+    check($step('lou', ['version' => newerVersion()]) === $lou && count($http->urls) === $n, 'the same answer, no second download');
 
     $r = $step('plugins');
     check($r['done'] === true && array_column($r['plugins'], 'to', 'id') === ['forms' => '9.9.9', 'central' => '9.9.9'], json_encode($r));
@@ -306,9 +306,12 @@ test('lou central: what is in the way of an update is said before anything chang
     Work::$http = central_github(App::VERSION, $keys);
     $r = $prepare();
     check($r['to'] === null && $r['plugins'] === [] && $r['problem'] === null, 'nothing newer: ' . json_encode($r));
+    $next = newerVersion();
+    editJson($app->root . '/plugins/central/plugin.json', static fn (array $m): array => ['lou' => ">=0.1 <$next"] + $m);   // a plugin that stops at the next version
+    Plugins::forget($app);
     Work::$http = new FakeReleaseHttp([
-        'https://api.github.com/repos/Lou-CMS/Lou/releases/latest' => ['status' => 200, 'body' => (string) json_encode(['tag_name' => 'v1.0.0', 'assets' => [
-            ['name' => 'lou-1.0.0.zip', 'browser_download_url' => 'https://github.com/Lou-CMS/Lou/releases/download/v1.0.0/lou-1.0.0.zip']]])]]);
+        'https://api.github.com/repos/Lou-CMS/Lou/releases/latest' => ['status' => 200, 'body' => (string) json_encode(['tag_name' => "v$next", 'assets' => [
+            ['name' => "lou-$next.zip", 'browser_download_url' => "https://github.com/Lou-CMS/Lou/releases/download/v$next/lou-$next.zip"]]])]]);
     check($prepare()['problem'] === 'plugin', 'this plugin would be off after the update, so it has to be updated first');
     Work::$http = new FakeReleaseHttp([]);
     $r = $prepare();

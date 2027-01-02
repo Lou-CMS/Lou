@@ -1,8 +1,9 @@
 {
     "id": "lightbox",
     "name": "Lightbox",
-    "version": "1.2.1",
-    "lou": ">=0.14 <1.0",
+    "version": "1.2.2",
+    "lou": ">=0.14",
+    "api": 1,
     "summary": "Opens the site's pictures full screen, to swipe through like a phone's gallery.",
     "exposes": {
         "stores_visitor_data": false,

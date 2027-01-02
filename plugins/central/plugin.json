@@ -1,8 +1,9 @@
 {
     "id": "central",
     "name": "Lou Central",
-    "version": "1.1.0",
-    "lou": ">=0.17.0 <1.0",
+    "version": "1.1.1",
+    "lou": ">=0.17.0",
+    "api": 1,
     "requires": [],
     "summary": "Connects this site to your own Lou Central, which shows the state of all your Lou sites in one place. It reads the state (versions, problems, backups, disk space) and, if you allow it, makes backups and installs updates.",
     "exposes": {

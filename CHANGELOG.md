@@ -43,8 +43,16 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - Forms 1.4.8, Newsletter 1.0.3 and Form uploads 1.0.3: their guides for assistants and their messages name the
   settings file and show settings as JSON. Nothing else changes in them.
 
+- **Plugins name the plugin interface they were written for.** `plugin.json` has a new `"api"` number (now `1`), and
+  the official plugins no longer say that they only work below Lou 1.0: a plugin stays on across new Lou versions
+  until Lou changes the interface itself, and then Plugins says which side to update. New versions of all seven
+  official plugins carry it (Forms 1.4.9, Newsletter 1.0.4, Form uploads 1.0.4, Admin bar 1.0.1, Lightbox 1.2.2,
+  Scheduled backups 1.0.1, Lou Central 1.1.1).
+
 ### Upgrading
 
+- Update your plugins (Settings → Plugins) when you update Lou. The plugin versions before this release switch
+  themselves off on Lou 1.0 and its release candidates; the ones listed above do not.
 - `site/config.php` keeps working for now, but a later version will read `site/config.json` only. After this update
   the site is moved by itself (see above). The comments inside `config.php` are not carried over.
 - In a Git repository that holds a site, run `php lou migrate --root=.` once and commit the result.
