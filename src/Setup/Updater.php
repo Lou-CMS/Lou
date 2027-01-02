@@ -15,8 +15,10 @@ use Lou\Support\Fs;
  *
  * The zip comes from the GitHub releases or is uploaded. The admin checks GitHub at most once a day, in the background
  * while an admin has it open (autoCheckDue()), and whenever someone presses "Check for updates"; nothing runs without
- * a signed-in admin. Installs follow the latest stable release, or with 'update_channel' => 'main' in .env.php the
- * pre-release build of the main branch (the MAIN_TAG release, rebuilt and signed by CI on every push to main). It is verified (Release::extract), then only the code is swapped in by the Deployer, the same way
+ * a signed-in admin. Installs follow the latest stable release, with 'update_channel' => 'candidates' in .env.php the
+ * release candidates too (1.0.0-rc.1), or with 'main' the pre-release build of the main branch (the MAIN_TAG release,
+ * rebuilt and signed by CI on every push to main). A normal update stays inside the installed major version (inReach()):
+ * a newer major version is named, and installed only when someone allows it. The zip is verified (Release::extract), then only the code is swapped in by the Deployer, the same way
  * `lou deploy` does it: site/, var/, .env.php and the live build are never touched. The new code then needs one
  * rebuild (stubs and the admin's script and styles), which runs in a fresh request or process, never in the one
  * that still has the old classes loaded. The replaced code is kept (PreviousVersion), so goBack() can undo an update.
@@ -32,7 +34,9 @@ final class Updater
     public const FORMER_REPOS = ['CloudFort-xyz/Lou'];
     /** The rolling GitHub pre-release that holds the latest build of main (.github/workflows/main-build.yml). */
     public const MAIN_TAG = 'latest-main';
-    public const CHANNELS = ['stable', 'main'];
+    public const CHANNELS = ['stable', 'candidates', 'main'];
+    /** How many of the newest GitHub releases are looked through for a release candidate or an older major version. */
+    private const LISTED = 100;
     private const MAX_DOWNLOAD = 64 * 1024 * 1024;
 
     private readonly HttpClient $http;
@@ -132,16 +136,27 @@ final class Updater
     }
 
     /**
-     * 'stable' (latest release) or 'main' (pre-release builds of the main branch). Only .env.php can choose main,
-     * like allow_unsigned_updates: it is a server decision that needs FTP/SSH access, not site content.
+     * 'stable' (latest release), 'candidates' (release candidates too, whichever is newest) or 'main' (pre-release
+     * builds of the main branch). Only .env.php can choose another than stable, like allow_unsigned_updates: it is a
+     * server decision that needs FTP/SSH access, not site content.
      */
     public function channel(): string
     {
         $channel = \Lou\Env::load($this->app)->get('update_channel') ?? 'stable';
         if (!in_array($channel, self::CHANNELS, true)) {
-            throw new LouException("update_channel in .env.php must be 'stable' or 'main', not " . json_encode($channel));
+            throw new LouException("update_channel in .env.php must be 'stable', 'candidates' or 'main', not " . json_encode($channel));
         }
         return $channel;
+    }
+
+    /**
+     * Whether a normal update may move an install to that version: it is in the installed major version (or an older
+     * one). A new major version may need changes to the site first, so it is never installed unasked. The 0.x
+     * versions lead up to 1.0, so they reach 1.x as well.
+     */
+    public static function inReach(string $version, string $installed = App::VERSION): bool
+    {
+        return (int) $version <= max(1, (int) $installed);   // "2.1.0-rc.1" → 2
     }
 
     /** Main builds are versioned <next>-main.<UTC build time>; their order is the build time, not semver. */
@@ -174,29 +189,35 @@ final class Updater
     }
 
     /**
-     * Asks GitHub for the latest release and remembers the answer in var/update-check.json.
-     * @return array{current: string, version: string, newer: bool, url: string, page: string, published: string, notes: string, checked: string}
+     * Asks GitHub for the newest release this install follows and remembers the answer in var/update-check.json.
+     * "major" names a release of a newer major version, which is not offered as an update (see inReach()).
+     * @return array{channel: string, current: string, version: string, newer: bool, url: string, page: string, published: string, notes: string, major: ?array{version: string, page: string}, checked: string}
      */
     public function check(): array
     {
-        $main = $this->channel() === 'main';
-        foreach ($this->trustedRepos() as $repo) {   // a former address answers until the move is done, then redirects
-            $res = $this->http->request('GET', "https://api.github.com/repos/$repo/releases/" . ($main ? 'tags/' . self::MAIN_TAG : 'latest'), [
-                'Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28',
-            ]);
-            if ($res['status'] !== 404) {
-                break;
+        $channel = $this->channel();
+        $main = $channel === 'main';
+        $repo = $this->repo();
+        $beyond = null;
+        if ($main) {
+            $data = $this->ask('tags/' . self::MAIN_TAG)
+                ?? throw new LouException("$repo has no build of main yet (or one is being published right now, try again in a minute)");
+        } elseif ($channel === 'candidates') {
+            $list = $this->ask('?per_page=' . self::LISTED) ?? throw new LouException("$repo has no releases yet");
+            $data = self::newest($list, true, true);
+            $beyond = self::newest($list, false, false);
+        } else {
+            $data = $this->ask('latest') ?? throw new LouException("$repo has no releases yet");
+            if (is_string($data['tag_name'] ?? null) && !self::inReach(ltrim($data['tag_name'], 'v'))) {
+                // the latest release is a new major version: name it, and look for the newest one of this install's own
+                $beyond = $data;
+                $data = self::newest($this->ask('?per_page=' . self::LISTED) ?? [], false, true);
             }
         }
-        $repo = $this->repo();
-        if ($res['status'] === 404) {
-            throw new LouException($main ? "$repo has no build of main yet (or one is being published right now, try again in a minute)" : "$repo has no releases yet");
+        if ($data !== null && !is_string($data['tag_name'] ?? null)) {
+            throw new LouException("GitHub did not answer as expected (no tag name in its answer for $repo)");
         }
-        $data = json_decode($res['body'], true);
-        if ($res['status'] !== 200 || !is_array($data) || !is_string($data['tag_name'] ?? null)) {
-            throw new LouException("GitHub did not answer as expected (HTTP {$res['status']})");
-        }
-        $version = ltrim($data['tag_name'], 'v');
+        $version = $data === null ? App::VERSION : ltrim($data['tag_name'], 'v');
         $url = '';
         foreach ((array) ($data['assets'] ?? []) as $asset) {
             if (!is_array($asset) || !is_string($asset['browser_download_url'] ?? null)) {
@@ -209,28 +230,83 @@ final class Updater
                 $url = $asset['browser_download_url'];
             }
         }
-        if (!$this->trustedUrl($url)) {
+        if ($data !== null && !$this->trustedUrl($url)) {
             throw new LouException($main ? 'The main build has no lou-<version>-main.<time>.zip attached' : "The latest release ($version) has no lou-$version.zip attached");
         }
+        $page = static fn (?array $release): string => is_string($release['html_url'] ?? null) ? $release['html_url'] : "https://github.com/$repo/releases";
         $result = [
-            'channel'   => $main ? 'main' : 'stable',
+            'channel'   => $channel,
             'current'   => App::VERSION,
             'version'   => $version,
             // main: any other build is the one to have (switching from stable, or a newer push), unless it is the
-            // commit this install already runs (a rebuild of main, or the release this install has); stable: semver.
+            // commit this install already runs (a rebuild of main, or the release this install has); else: semver,
+            // where a release candidate comes before its release (1.0.0-rc.2 < 1.0.0).
             // Main installs never get a stable release offered: releases are made from main, so the newest
             // main build already holds everything a release does.
             'newer'     => $main ? $version !== App::VERSION && !self::sameCommit($data['target_commitish'] ?? null, $this->commit)
                                    && (!self::isMainBuild(App::VERSION) || self::buildTime($version) > self::buildTime(App::VERSION))
                                  : version_compare($version, App::VERSION, '>'),
             'url'       => $url,
-            'page'      => is_string($data['html_url'] ?? null) ? $data['html_url'] : "https://github.com/$repo/releases",
+            'page'      => $page($data),
             'published' => is_string($data['published_at'] ?? null) ? $data['published_at'] : '',
             'notes'     => UpdateNotice::notes($data['body'] ?? null),
+            'major'     => $beyond === null ? null : ['version' => ltrim((string) $beyond['tag_name'], 'v'), 'page' => $page($beyond)],
             'checked'   => gmdate('c'),
         ];
         Fs::writeJson($this->checkFile(), $result);
         return $result;
+    }
+
+    /**
+     * GitHub's answer about the releases of the repository updates come from: releases/<what>, or the list for
+     * "?…". Null when there is none (404).
+     * @return array<array-key, mixed>|null
+     */
+    private function ask(string $what): ?array
+    {
+        $res = ['status' => 404, 'body' => ''];
+        foreach ($this->trustedRepos() as $repo) {   // a former address answers until the move is done, then redirects
+            $res = $this->http->request('GET', "https://api.github.com/repos/$repo/releases" . ($what[0] === '?' ? '' : '/') . $what, [
+                'Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28',
+            ]);
+            if ($res['status'] !== 404) {
+                break;
+            }
+        }
+        if ($res['status'] === 404) {
+            return null;
+        }
+        $data = json_decode($res['body'], true);
+        if ($res['status'] !== 200 || !is_array($data)) {
+            throw new LouException("GitHub did not answer as expected (HTTP {$res['status']})");
+        }
+        return $data;
+    }
+
+    /**
+     * The newest release in GitHub's list: a full release (v1.2.3) or, with $candidates, a release candidate
+     * (v1.0.0-rc.2) as well, whichever is the higher version. Drafts, main builds and other pre-releases never count.
+     * @param array<array-key, mixed> $releases
+     * @param bool $inReach true: only versions a normal update may move to, false: only the ones beyond (see inReach())
+     * @return array<string, mixed>|null
+     */
+    private static function newest(array $releases, bool $candidates, bool $inReach): ?array
+    {
+        $best = null;
+        foreach ($releases as $r) {
+            if (!is_array($r) || !empty($r['draft']) || !is_string($r['tag_name'] ?? null)
+                || !preg_match('/^v(\d+\.\d+\.\d+)(-rc\.\d+)?$/', $r['tag_name'], $m)) {
+                continue;
+            }
+            $candidate = ($m[2] ?? '') !== '';
+            if (($candidate ? !$candidates : !empty($r['prerelease'])) || self::inReach($m[1]) !== $inReach) {
+                continue;
+            }
+            if ($best === null || version_compare(ltrim($r['tag_name'], 'v'), ltrim((string) $best['tag_name'], 'v'), '>')) {
+                $best = $r;
+            }
+        }
+        return $best;
     }
 
     /** Seconds between background checks (made while an admin has the admin open, see AdminApp). */
@@ -308,9 +384,10 @@ final class Updater
      * @param bool $force also allow an older version (a main build counts as older than its release candidates,
      *                    so on the main channel main builds are always allowed)
      * @param bool $unsigned skip the signature check (only when unsignedAllowed() and the person confirmed)
+     * @param bool $major also allow a new major version (see inReach()); main builds are not held back
      * @return array{from: string, to: string, signed: bool}
      */
-    public function apply(string $zipFile, bool $force = false, bool $unsigned = false): array
+    public function apply(string $zipFile, bool $force = false, bool $unsigned = false, bool $major = false): array
     {
         if ($unsigned && !$this->unsignedAllowed()) {
             throw new LouException("Unsigned releases are not allowed on this install (set 'allow_unsigned_updates' => true in .env.php)");
@@ -332,6 +409,11 @@ final class Updater
             }
             if (!$force && !$mainBuild && version_compare($release['version'], App::VERSION, '<')) {
                 throw new LouException("This zip is Lou {$release['version']}, older than the installed " . App::VERSION);
+            }
+            if (!$major && !$mainBuild && !self::inReach((string) $release['version'])) {
+                throw new LouException("This zip is Lou {$release['version']}, a new major version (this is Lou " . App::VERSION . '). '
+                    . 'It can need changes to the site first, so read its release notes. To install it, upload the zip with '
+                    . '"Allow a new major version" ticked, or run php lou update --major.');
             }
             (new PreviousVersion($this->app))->keep((string) $release['version']);
             (new Deployer("$dir/" . Release::DIR))->deploy($this->app->root);

@@ -29,23 +29,19 @@ use Lou\Support\Fs;
  * signed with the app key and tied to the user's session version. It is HttpOnly, so scripts on the site can't read it.
  * It only shows the bar: every link in the bar still goes through the admin's own login. The web server sends a
  * request to PHP only when the cookie has the token's exact shape (TOKEN_RE), so a stray cookie of another tool never
- * reaches PHP and is never touched. (Lou 0.9.0 called it "ab", a name A/B testing tools use too, and routed any "ab"
- * cookie starting with a digit.)
+ * reaches PHP and is never touched.
  *
  * Where it comes from:
  *   - Admin on the site address: every admin page sets or refreshes it, so a site tab shows the bar on its next load.
  *   - Admin on its own address (Security → admin address), a subdomain or an unrelated domain: the admin's site
- *     link goes through bar.php?pass=… once, which sets it on the site address only. (Lou 0.9.0 set it for the
- *     parent domain when the admin was on a subdomain, but then every other subdomain, such as a shop or a landing
- *     page run by someone else, received it too, and with it the bar's admin address and user name. Such a cookie
- *     is removed wherever Lou sees it, see clearLegacy().)
+ *     link goes through bar.php?pass=… once, which sets it on the site address only. (Never for a parent
+ *     domain: every other subdomain, such as a shop or a landing page run by someone else, would receive it too,
+ *     and with it the bar's admin address and user name.)
  * Logging out clears it (and makes tokens issued before it worthless, see Users::signOutBar()).
  */
 final class AdminBar
 {
     public const COOKIE = 'ebt';
-    /** The cookie's name in Lou 0.9.0: removed when it holds one of our tokens (clearLegacy()). */
-    public const LEGACY_COOKIE = 'ab';
     /** A token's shape, "<expiry>.<issued>.<user in base64url>.<signature>" (token()), for PHP and the web server rules. */
     public const TOKEN_RE = '[0-9]{1,12}\.[0-9]{1,12}\.[A-Za-z0-9_-]{1,100}\.[a-f0-9]{64}';
     public const START = '# LOU:ADMIN-BAR-START';
@@ -162,30 +158,6 @@ final class AdminBar
         return (string) preg_replace('/:\d+$/', '', (new AdminAccess($this->app))->host()) === '' ? '' : null;
     }
 
-    /**
-     * The parent domain Lou 0.9.0 set the cookie for when the admin was on a subdomain of the site's domain
-     * (admin.example.com and www.example.com → example.com), so such a cookie can be removed. Null when there is none.
-     */
-    public function legacyDomain(): ?string
-    {
-        $admin = strtolower((string) preg_replace('/:\d+$/', '', (new AdminAccess($this->app))->host()));
-        $site = strtolower((string) parse_url((string) $this->app->config['base_url'], PHP_URL_HOST));
-        if ($admin === '' || $site === '' || !$this->app->baseUrlConfigured() || filter_var($site, FILTER_VALIDATE_IP)) {
-            return null;
-        }
-        if (str_ends_with($admin, ".$site")) {
-            return $site;
-        }
-        $parts = explode('.', $site);
-        if (count($parts) >= 3) {
-            $parent = implode('.', array_slice($parts, 1));
-            if (str_ends_with($admin, ".$parent")) {
-                return $parent;
-            }
-        }
-        return null;
-    }
-
     /** A Set-Cookie value for a token. $domain as cookieDomain() gives it ('' = this host only). */
     public static function cookie(string $token, int $exp, bool $https, string $domain = ''): string
     {
@@ -194,25 +166,10 @@ final class AdminBar
     }
 
     /** A Set-Cookie value that removes the cookie. */
-    public static function clear(bool $https, string $domain = '', string $name = self::COOKIE): string
+    public static function clear(bool $https, string $domain = ''): string
     {
-        return $name . '=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/'
+        return self::COOKIE . '=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/'
             . ($domain !== '' ? "; Domain=$domain" : '') . '; HttpOnly; SameSite=Lax' . ($https ? '; Secure' : '');
-    }
-
-    /**
-     * Set-Cookie values that remove a Lou 0.9.0 cookie ("ab") from this browser: for this host, and for the parent domain
-     * it was set for (legacyDomain()). Only when the request has one that holds one of our tokens, so an "ab" cookie of
-     * another tool (A/B tests) stays.
-     * @return list<string>
-     */
-    public function clearLegacy(Request $req, bool $https): array
-    {
-        if (!preg_match('/^' . self::TOKEN_RE . '$/', self::fromRequest($req, self::LEGACY_COOKIE))) {
-            return [];
-        }
-        $legacy = $this->legacyDomain();
-        return [self::clear($https, '', self::LEGACY_COOKIE), ...($legacy !== null ? [self::clear($https, $legacy, self::LEGACY_COOKIE)] : [])];
     }
 
     // ---------------------------------------------------------------- .htaccess and other web servers

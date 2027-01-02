@@ -178,22 +178,12 @@ final class Tools
     }
 
     /**
-     * Earlier tool names, still accepted but not listed. The file tools were renamed because Copilot Studio
-     * routes a tool called read_file to its own built-in file reader ("Error: No file path provided").
+     * The name of a tool as it is listed, or null if there is no such tool. (The file tools are called
+     * read_site_file and so on because Copilot Studio routes a tool called read_file to its own built-in file reader.)
      */
-    public const OLD_NAMES = [
-        'list_files' => 'list_site_files', 'read_file' => 'read_site_file', 'write_file' => 'write_site_file',
-        'delete_file' => 'delete_site_file', 'upload_image' => 'upload_site_image',
-    ];
-
-    /** The current name of a tool, or null if there is no such tool. */
     public static function resolve(mixed $name): ?string
     {
-        if (!is_string($name)) {
-            return null;
-        }
-        $name = self::OLD_NAMES[$name] ?? $name;
-        return in_array($name, array_column(self::definitions(), 'name'), true) ? $name : null;
+        return is_string($name) && in_array($name, array_column(self::definitions(), 'name'), true) ? $name : null;
     }
 
     /** Other names clients use for our parameters (lower-case, without _ or -). */

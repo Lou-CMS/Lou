@@ -777,6 +777,10 @@ Deploy options:
   `release.json` and its Ed25519 signature (public key in
   `src/Setup/release-key.pub`), swap in the code with the Deployer, and ask
   for one rebuild (`var/live.json` records the Lou version of each build).
+  The key file may hold several keys, one per line, and a signature made with
+  any of them counts (releases, the plugin list, plugins): a release adds a
+  new key next to the old one (`php lou release-key --add`), and later
+  releases are signed with the new key (`docs/releasing.md`).
   **Going back.** Right before the swap the installed code and the official
   plugins are copied to `var/previous/` (`Setup\PreviousVersion`), with the
   SHA-256 of every file in `previous.json`. Updates → Go back (admins) or
@@ -798,6 +802,21 @@ Deploy options:
   version. Tags with a suffix (`v0.2.0-rc.1`) publish signed GitHub
   pre-releases that "Check for updates" ignores, and the Release workflow's
   manual run builds a signed test zip from any branch as an artifact.
+  `'update_channel' => 'candidates'` in `.env.php` makes an install follow
+  release candidates as well: it reads the list of releases and takes the
+  highest version among the full releases and the tags of the exact form
+  `vX.Y.Z-rc.N`, so it moves from candidate to candidate and then to the
+  release (`1.0.0-rc.2` < `1.0.0-rc.10` < `1.0.0`). Other pre-releases never
+  count.
+  **A normal update stays inside the installed major version**
+  (`Updater::inReach()`; the 0.x versions lead up to 1.0, so they reach 1.x).
+  When the latest release is a newer major version, the check names it
+  (`major` in `var/update-check.json`, a notice on the Updates page) and
+  offers the newest release of the install's own major version instead, so
+  fixes for 1.x still arrive once a 2.0 exists. Its zip is refused
+  until someone allows it: "Allow a new major version" under Upload a
+  release, or `php lou update --zip=FILE --major`. Main builds are not held
+  back.
   `'update_channel' => 'main'` in `.env.php` makes an install follow the
   rolling `latest-main` pre-release instead, which the Main build workflow
   rebuilds and signs on every push to main (versions
@@ -2321,10 +2340,7 @@ old `admin_bar` setting on get the plugin enabled once on update
   an unrelated domain, the admin's site link goes through
   `bar.php?pass=<token>` once, which sets it on the site address (and goes
   on to `maintenance.php?pass=…` while the site is down for maintenance).
-  Lou 0.9.0 named it `ab` and set it for the parent domain with a subdomain
-  admin; such a cookie is removed wherever the admin or bar.php sees one
-  that holds a token (`AdminBar::clearLegacy()`), and an `ab` cookie of
-  another tool is left alone.
+  It is never set for a parent domain, which other subdomains would receive.
 - **nginx and Caddy** don't read `.htaccess`: Settings → Admin bar shows a
   one-time snippet (`AdminBar::nginx()`, `::caddy()`). bar.php checks the
   switch itself, so turning it off needs no reload.
@@ -2827,10 +2843,9 @@ without approval.
   field schema with `kind: page_fields`, checked; problems of existing
   entries or pages are returned, the draft keeps it).
   Tool failures are returned as results with `isError: true` so the model can
-  fix them. The file tools were called `list_files`, `read_file`, `write_file`,
-  `delete_file` and `upload_image` until Copilot Studio turned out to route
-  `read_file` to its own built-in file reader; the old names are still
-  accepted but no longer listed.
+  fix them. The file tools are called `read_site_file` and so on because
+  Copilot Studio routes a tool called `read_file` to its own built-in file
+  reader. A tool answers only to the name it is listed under.
 - **Lenient arguments.** Clients disagree on how they send tool arguments
   (Copilot Studio and OpenAPI connectors especially), so `tools/call` and the
   REST fallback accept them as a JSON string, wrapped one level deep

@@ -26,7 +26,11 @@ use Lou\Support\Fs;
 final class Release
 {
     public const DIR = 'lou';
-    /** The public key that update zips must be signed with, base64. Missing = signatures are not checked. */
+    /**
+     * The public keys that update zips may be signed with: base64, one per line (lines starting with # are notes).
+     * Missing = signatures are not checked. More than one line is for replacing the key: a release adds the new key
+     * next to the old one, and once installs have that release, later ones can be signed with the new key.
+     */
     public const KEY_FILE = __DIR__ . '/release-key.pub';
     public const MIN_PHP = '8.3.0';
     private const MAX_FILES = 5000;
@@ -99,8 +103,7 @@ final class Release
         if ($secretKey === null && $trusted !== null && !$unsigned) {
             throw new LouException('Installs check update signatures (' . basename(self::KEY_FILE) . ' exists), so a release must be signed: set LOU_SIGNING_KEY');
         }
-        if ($secretKey !== null && $trusted !== null
-            && base64_encode(sodium_crypto_sign_publickey_from_secretkey(self::secret($secretKey))) !== $trusted) {
+        if ($secretKey !== null && !self::keyMatches($secretKey, $trusted)) {
             throw new LouException('LOU_SIGNING_KEY does not match ' . basename(self::KEY_FILE) . ': installs would refuse this release');
         }
 
@@ -293,26 +296,39 @@ final class Release
         }
     }
 
+    /** The public keys shipped with this install (one per line when there are several), or null when there are none. */
     public static function trustedKey(): ?string
     {
-        if (!is_file(self::KEY_FILE)) {
-            return null;
-        }
-        $key = trim((string) file_get_contents(self::KEY_FILE));
-        return $key === '' ? null : $key;
+        return is_file(self::KEY_FILE) ? self::keysIn((string) file_get_contents(self::KEY_FILE)) : null;
     }
 
+    /** The keys in a key file's text, one per line, without its notes and empty lines. Null when it holds none. */
+    public static function keysIn(string $text): ?string
+    {
+        $keys = array_filter(array_map('trim', explode("\n", $text)), static fn (string $line): bool => $line !== '' && $line[0] !== '#');
+        return $keys === [] ? null : implode("\n", $keys);
+    }
+
+    /**
+     * Whether the signature of $message was made with a trusted key.
+     * @param string $publicKeyB64 a public key, or several separated by line breaks (see KEY_FILE): any of them counts
+     */
     public static function verify(string $message, string $signatureB64, string $publicKeyB64): bool
     {
         if (!function_exists('sodium_crypto_sign_verify_detached')) {
             throw new LouException('Checking release signatures needs the PHP sodium extension');
         }
         $sig = base64_decode($signatureB64, true);
-        $key = base64_decode($publicKeyB64, true);
-        if ($sig === false || $key === false || strlen($sig) !== SODIUM_CRYPTO_SIGN_BYTES || strlen($key) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+        if ($sig === false || strlen($sig) !== SODIUM_CRYPTO_SIGN_BYTES) {
             return false;
         }
-        return sodium_crypto_sign_verify_detached($sig, $message, $key);
+        foreach (preg_split('/\s+/', trim($publicKeyB64)) ?: [] as $one) {
+            $key = base64_decode($one, true);
+            if ($key !== false && strlen($key) === SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES && sodium_crypto_sign_verify_detached($sig, $message, $key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @return array{secret: string, public: string} a new signing key pair, base64 */
@@ -331,10 +347,11 @@ final class Release
         return base64_encode(sodium_crypto_sign_detached($message, self::secret($secretKeyB64)));
     }
 
-    /** Whether $secretKeyB64 belongs to this install's public key (or there is none to compare with). */
+    /** Whether $secretKeyB64 belongs to one of this install's public keys (or there is none to compare with). */
     public static function keyMatches(string $secretKeyB64, ?string $publicKeyB64): bool
     {
-        return $publicKeyB64 === null || base64_encode(sodium_crypto_sign_publickey_from_secretkey(self::secret($secretKeyB64))) === $publicKeyB64;
+        return $publicKeyB64 === null || in_array(base64_encode(sodium_crypto_sign_publickey_from_secretkey(self::secret($secretKeyB64))),
+            preg_split('/\s+/', trim($publicKeyB64)) ?: [], true);
     }
 
     private static function secret(string $b64): string
