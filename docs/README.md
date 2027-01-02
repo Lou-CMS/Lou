@@ -30,6 +30,18 @@ Claude, ChatGPT, Copilot or Gemini can do the bigger jobs. A person approves eve
 - [What an assistant can and can’t do](assistants/what-assistants-can-do.md): What it can change, what it never sees, and how to switch parts off.
 - [Asking for changes: examples](assistants/example-requests.md): Requests that work well, and how to get a better result.
 
+## Building a site
+
+Templates and content, for people who know HTML and a little PHP.
+
+- [How a site is put together](building/how-a-site-is-put-together.md): The folders, and how texts and templates become a page.
+- [Your first template](building/first-template.md): Build a small site from an empty folder. About fifteen minutes.
+- [Make things editable](building/make-things-editable.md): Choose which texts, pictures and lists people can change.
+- [Lists and custom fields](building/lists-and-custom-fields.md): News, jobs, team members: describe them once, and get a form for editors.
+- [Forms](building/forms.md): Let visitors write to you, and choose where their messages go.
+- [Languages and search engines](building/languages-and-search-engines.md): Add a language, and see what search engines and link previews get.
+- [Deliver a design](building/deliver-a-design.md): Get a site to its server the first time, and send changes to it later.
+
 ## Running a site
 
 For whoever hosts it and keeps it healthy.
@@ -46,6 +58,9 @@ For whoever hosts it and keeps it healthy.
 
 To look things up.
 
+- [Template helpers](reference/template-helpers.md): Everything a template can use, with its arguments.
+- [Field types](reference/field-types.md): What a field can hold, how it is stored, and how to print it.
+- [Files and settings](reference/files-and-settings.md): Every file of a site, every setting, and what it does.
 - [Command line](command-line.md): The commands you can run from a terminal, by what they are for.
 - [MCP tools and protocol](mcp.md): Every tool, limit and status code of the assistant connection.
 - [Specification](SPEC.md): The full design: content model, templates, builds, forms, the admin and security.

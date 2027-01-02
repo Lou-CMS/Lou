@@ -77,7 +77,7 @@ Clients disagree on how to send arguments, so Lou reads them leniently. It accep
 ## What an assistant can and can't do
 
 - **Its own draft only.** It can't publish, roll back, restore or change server settings.
-- **Inside `site/` only.** It can write `templates/`, `content/`, `collections/`, `taxonomies/`, `assets/`, `config.php`, `menu.json`, `redirects.json`, `custom.css`, `theme-options.json` and `plugin-options.json` (only the look settings a plugin opens, such as Lightbox's; `describe_site` lists them). Paths must be ASCII, with no dotfiles and no `..`. Text files are limited to 512 KB of valid UTF-8. PHP is allowed only in `templates/` and `config.php`, and template PHP is checked against an allowlist, because it runs at build time. The custom head and body code (`code.json`) can be read but not changed.
+- **Inside `site/` only.** It can write `templates/`, `content/`, `collections/`, `taxonomies/`, `assets/`, `config.json` (`config.php` on older sites), `menu.json`, `redirects.json`, `custom.css`, `theme-options.json` and `plugin-options.json` (only the look settings a plugin opens, such as Lightbox's; `describe_site` lists them). Paths must be ASCII, with no dotfiles and no `..`. Text files are limited to 512 KB of valid UTF-8. PHP is allowed only in `templates/` (and in `config.php`), and template PHP is checked against an allowlist, because it runs at build time. The custom head and body code (`code.json`) can be read but not changed.
 - **No people data.** No tool reads form submissions, subscribers, users, tokens or server settings. The history tools show site files and names only.
 - **Everything is recorded** under the token's or grant's name, in drafts, Review and the audit log.
 
@@ -95,7 +95,7 @@ A tool that refuses a call (a path outside `site/`, a missing argument, the rate
 | Status | Meaning |
 | --- | --- |
 | 401 | No token, or the token is wrong, revoked, expired or switched off. |
-| 403 | A browser `Origin` that isn't the site. Allow more origins with `bridge.allowed_origins` in `site/config.php`. Desktop and command-line clients send no Origin. |
+| 403 | A browser `Origin` that isn't the site. Allow more origins with `bridge.allowed_origins` in [the site’s settings](reference/files-and-settings.md#settings). Desktop and command-line clients send no Origin. |
 | 404 | The bridge is off (the site's 404 page). |
 | 405 | A `GET`. |
 | 429 | Too many failed authentications from this IP address. |
