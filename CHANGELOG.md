@@ -3,7 +3,7 @@
 What changed in each Lou release. The release workflow publishes a version's section here as the
 text of its GitHub release (`php lou release-notes --version=X`).
 
-## Unreleased
+## 0.19.0
 
 ### New
 
@@ -25,21 +25,18 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - Go back after an update: Lou keeps the version it replaced, and Dashboard → Updates puts it back with one button. Your
   content, settings and form messages stay as they are. If the admin doesn't open any more, `php var/previous/lou update
   --back --root=.` does the same. It works for updates made from this version on.
-
 - **Typos inside the settings are reported too.** The build already warned about a top-level key it doesn't know in
   the settings file. It now also looks inside `seo`, `mail`, `captcha`, `rate_limit`, `admin`, `history`, `git`,
   `search`, `bridge`, `updates` and each form's own keys, and names the place: `"seo.title_patern"` (did you mean
   `"title_pattern"`?). A form's fields and what is inside its actions are not looked into.
 - **A key of your own starts with `x-`.** Lou never reports a key with that prefix, in the settings file or at the top
   of a page's file, so a site can keep a note or a value for its own tools there.
-
 - **Assistants change a page in one call.** Two new tools: `get_page` returns a page in every language, and
   `save_page` changes it, in one language or several. Only what is sent changes, and a call that would break the site
   is not saved. Until now an assistant read and rewrote each language's file.
 - **A page's languages are kept in step.** A page's template, its parent and its order are the same in every
   language. `save_page` writes them to all of its language files at once, and the build warns when a page's files
   disagree on one of them.
-
 - Forms 1.4.8, Newsletter 1.0.3 and Form uploads 1.0.3: their guides for assistants and their messages name the
   settings file and show settings as JSON. Nothing else changes in them.
 
