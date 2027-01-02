@@ -98,9 +98,13 @@ final class Endpoint
     /**
      * After the response: previews a publish or a submit marked out of date (Previews::afterResponse), then a due
      * problem report email and the email about a new Lou version. Errors only go to the problem log.
+     * A request that installed an update or a plugin leaves all of it to the next one (CodeSwap).
      */
     public static function after(App $app, string $root): void
     {
+        if (\Lou\Setup\CodeSwap::happened($root)) {
+            return;
+        }
         try {
             if (session_status() === PHP_SESSION_ACTIVE) {
                 session_write_close();   // or the person's next click waits for these builds on the session lock

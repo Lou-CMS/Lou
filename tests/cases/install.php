@@ -324,6 +324,35 @@ test('update: the replaced version is kept, and going back restores the code but
     check($u->previous() === null, 'the kept version is not offered after an update by hand');
 });
 
+test('update: the request that replaced the code leaves the work after the page to the next one', function () {
+    $target = temp_dir() . '/lou';
+    (new Deployer(dirname(__DIR__, 2)))->deploy($target);
+    $app = new App($target);
+    Lou\Plugin\Store::swapIn($app, "$target/starters/plugins/forms", 'forms', true);
+    Lou\Settings::put($app, 'plugins', ['forms' => ['enabled' => true]]);
+    $new = temp_dir();
+    $zip = new ZipArchive();
+    $zip->open(release_zip('1.90.0'));
+    $zip->extractTo($new);
+    $zip->close();
+    // a new Plugins that calls what the Manifest loaded before the swap doesn't have (0.19.0 → 0.20.0 did)
+    $file = "$new/lou/src/Plugin/Plugins.php";
+    $old = (string) file_get_contents($file);
+    Fs::write($file, str_replace('$m->misfit()', '$m->onlyInTheNewVersion()', $old));
+    check($old !== file_get_contents($file), 'Plugins.php was changed');
+    // in a process of its own, where only what the update needs is loaded, like in admin.php
+    $run = function (string $do) use ($target, $new): string {
+        $php = 'require $argv[1] . "/src/autoload.php"; $app = new Lou\App($argv[1]);' . $do . 'Lou\Admin\Endpoint::after($app, $argv[1]); echo "done";';
+        return (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($php) . ' ' . escapeshellarg($target) . ' ' . escapeshellarg("$new/lou") . ' 2>&1');
+    };
+    $log = fn (): string => (string) @file_get_contents("$target/var/logs/error.log");
+    $out = $run('(new Lou\Setup\PreviousVersion($app))->keep("1.90.0"); (new Lou\Setup\Deployer($argv[2]))->deploy($argv[1]);');
+    check($out === 'done' && $log() === '', $out . $log());
+    $out = $run('');
+    check($out === 'done', $out);
+    contains($log(), 'onlyInTheNewVersion', 'the next request does that work (here with a method that exists nowhere)');
+});
+
 test('update: when the new version does not start, the kept copy\'s own command goes back', function () {
     $target = temp_dir() . '/lou';
     (new Deployer(dirname(__DIR__, 2)))->deploy($target);
