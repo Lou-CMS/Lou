@@ -154,26 +154,20 @@ trait AssistantRoutes
         return $this->done('assistants', $this->tr('The token was revoked. The assistant using it has lost access.'));
     }
 
-    /** Settings → MCP: on or off (for how long), and what assistants may use. */
+    /** Users → AI assistants: on or off (for how long), and what assistants may use. */
     private function rGetMcp(): Response
     {
-        $mcp = $this->mcp();
-        return $this->page($this->tr('MCP'), 'mcp', [
-            'mcp'        => $mcp->state(),
-            'mcpLocked'  => $mcp->lockedOff(),
-            'assistants' => $mcp->hasAssistants(),
-            'oauthUrls'  => OAuthServer::urls($this->app, $this->req),
-        ]);
+        return Response::redirect($this->self() . '?r=assistants');   // the page it was until 1.0: bookmarks and old links
     }
 
-    /** Turn on (for a while, or until turned off) or off. One click from the top bar, Settings → MCP or AI assistants. */
+    /** Turn on (for a while, or until turned off) or off. One click from the top bar, Users → AI assistants or AI assistants. */
     private function rPostMcpSwitch(): Response
     {
         // back to the page the button was on (its query string; only admin pages that need a login)
         parse_str($this->req->input('back'), $q);
         $route = is_string($q['r'] ?? null) ? $q['r'] : '';
         $back = array_key_exists("GET $route", self::ROUTES) && self::ROUTES["GET $route"] !== null
-            ? http_build_query(array_filter($q, 'is_string'), '', '&', PHP_QUERY_RFC3986) : 'r=mcp';
+            ? http_build_query(array_filter($q, 'is_string'), '', '&', PHP_QUERY_RFC3986) : 'r=assistants';
         if ($this->req->input('mcp') === 'off') {
             $this->mcp()->disable((string) $this->user());
             return $this->doneAt($back, $this->tr('MCP is off. Assistants can\'t reach the site until it is turned on again.'));
@@ -195,7 +189,7 @@ trait AssistantRoutes
             throw new LouException($this->tr('Leave at least one way to connect on: signing in or tokens. To keep every assistant out, turn MCP off instead.'));
         }
         $changed = $this->mcp()->configure($options, (string) $this->user());
-        return $this->done('mcp#options', $changed ? $this->tr('Saved.') : $this->tr('Nothing changed.'));
+        return $this->done('assistants#options', $changed ? $this->tr('Saved.') : $this->tr('Nothing changed.'));
     }
 
     /** Turns MCP on for the duration chosen in the form. @return int seconds, 0 = until turned off */
@@ -238,7 +232,7 @@ trait AssistantRoutes
             return null;
         }
         $message = $this->role() === 'admin'
-            ? $this->tr('Assistants can\'t connect right now: MCP or signing in is switched off. Turn it on under Settings → MCP, then connect the assistant again.')
+            ? $this->tr('Assistants can\'t connect right now: MCP or signing in is switched off. Turn it on under Users → AI assistants, then connect the assistant again.')
             : $this->tr('Assistants can\'t connect right now: MCP or signing in is switched off. Ask an administrator to turn it on.');
         return $this->page($this->tr('Connect an assistant'), 'message', ['message' => $message, 'error' => true], 403);
     }

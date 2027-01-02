@@ -33,11 +33,27 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - **Settings → Lou Central is easier to read.** What Lou Central may do is now one short list that says what is allowed,
   with the button to allow it or stop it beside it and the details a click away. Disconnect stands on its own by the
   connection. Lists of facts inside a card no longer have a second frame (Lou Central 1.1.2).
+- **Plugin pages sit where they belong in the menu.** Lightbox is a page of Theme and Form uploads a page of Forms
+  (as "Uploads"), so the side menu stays short with every plugin on. A plugin can put a page of settings under
+  Theme, Backups, Settings or another plugin's menu item (`submenuItem()`), and the Plugins page says where each
+  page is. Lightbox 1.2.3, Form uploads 1.0.5.
+- **One page for AI assistants.** Settings → MCP is gone as a page of its own: its switch and "What assistants may
+  use" are now the first two cards of Users → AI assistants, above the connected assistants and the steps to connect
+  one. The top bar switch and old links lead there.
+- **"The site address is not set" is a note on the Dashboard**, no longer a red band on every admin page: nothing is
+  broken without the address, it is something left to do. Settings still says it where the address is set.
 - Removed what was only kept for very old versions: the earlier names of the assistants' file tools (`read_file`,
   `write_file`, `list_files`, `delete_file`, `upload_image`; the tools are `read_site_file` and so on, as listed),
   the clean-up of the admin bar cookie from Lou 0.9.0 (those cookies expired after 12 hours), an empty stand-in
   file for updates from Lou 0.10, and the address the repository had before it moved: installs ask and trust only
   the repository their updates come from.
+
+### Fixed
+
+- **Keyboard use of the page editor and the row menus.** In the page editor, closing a text (Esc, Done, or saving
+  it with Enter) gives the focus back to its line in the "On this page" list, where the keyboard picked it; before,
+  the next Tab started from the top of the page. A "…" menu of a row closes when Tab leaves it instead of staying
+  open over the rows below.
 
 ### Upgrading
 

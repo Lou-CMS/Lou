@@ -156,21 +156,27 @@ final class Registry
     }
 
     /**
-     * A page inside one of Lou's own sections of the side menu, after the section's pages: $section is the route of the
-     * section, one of OPEN_SECTIONS.
+     * A page inside a section of the side menu, after the section's own pages. $section is the route of one of Lou's
+     * sections that take pages (OPEN_SECTIONS), or the route of another plugin's menu item (PLUGIN_SECTIONS): Form
+     * uploads puts its page under Forms that way. While that other plugin is off, the page is an item of its own.
+     * A page of settings belongs in a section; a menu item of its own is for what people work in every day.
      * @param list<string> $match other routes that mark this item as current
      */
     public function submenuItem(string $section, string $route, string $label, string $role = 'editor', array $match = []): void
     {
-        if (!in_array($section, self::OPEN_SECTIONS, true)) {
+        if (!preg_match('/^[a-z][a-z0-9-]*$/', $section) || in_array($section, self::CLOSED_SECTIONS, true)) {
             throw new LouException("Plugin {$this->id()} can't add a page to the menu section '$section'");
         }
         $this->menu[] = ['plugin' => $this->id(), 'route' => $route, 'label' => $label, 'icon' => '', 'role' => $role, 'match' => $match, 'count' => null, 'countTitle' => '',
             'children' => [], 'section' => $section];
     }
 
-    /** Sections of the side menu that take pages from plugins. */
-    public const OPEN_SECTIONS = ['backups', 'settings'];
+    /** Lou's own sections of the side menu that take pages from plugins. */
+    public const OPEN_SECTIONS = ['theme', 'backups', 'settings'];
+    /** Lou's other sections, which don't. */
+    public const CLOSED_SECTIONS = ['dashboard', 'pages', 'media', 'review', 'history', 'users', 'profile'];
+    /** submenuItem() also takes the route of another plugin's menu item (a plugin checks for this with defined()). */
+    public const PLUGIN_SECTIONS = true;
 
     /**
      * Work without a cron job: fn(Context): void runs after an admin page has been sent, so nobody waits for it. Only where

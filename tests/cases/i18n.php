@@ -33,6 +33,11 @@ function i18n_keys(): array
         foreach ([...$m[1], ...array_filter($m[2])] as $text) {
             $keys[$text] = 'Plugin.php';
         }
+        // a page inside a section: ->submenuItem('section', 'route', 'Label', …)
+        preg_match_all('/->submenuItem\(\s*\'[^\']*\',\s*\'[^\']*\',\s*\'([^\']*)\'/', $code, $sub);
+        foreach ($sub[1] as $text) {
+            $keys[$text] = 'Plugin.php';
+        }
         // the item's sub-pages: ['route' => …, 'label' => '…']
         preg_match_all('/->menuItem\((?:[^;]*?)\;/s', $code, $calls);
         foreach ($calls[0] as $call) {

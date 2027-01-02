@@ -59,6 +59,7 @@ return [
         ['route' => 'theme', 'label' => $t->plain('Themes'), 'match' => ['design-upload']],
         ...(!empty($themeOptions) ? [['route' => 'theme-options', 'label' => $t->plain('Options')]] : []), // only when the theme has any
         ['route' => 'custom-css', 'label' => $t->plain('Custom CSS')],
+        ...($pluginSubmenu['theme'] ?? []),   // the Lightbox plugin
     ]],
     ['route' => 'backups', 'label' => $t->plain('Backups'), 'icon' => 'archive', 'role' => 'admin', 'children' => [
         ['route' => 'backups', 'label' => $t->plain('All backups'), 'match' => ['download']],
@@ -76,7 +77,6 @@ return [
         ['route' => 'redirects', 'label' => $t->plain('Redirects'), 'match' => ['redirects-import']],
         ['route' => 'code', 'label' => $t->plain('Custom code')],
         ['route' => 'security', 'label' => $t->plain('Security')],
-        ['route' => 'mcp', 'label' => $t->plain('MCP')],
         ['route' => 'spam-protection', 'label' => $t->plain('Spam protection')],
         ['route' => 'plugins', 'label' => $t->plain('Plugins'), 'match' => ['plugin', 'plugin-remove'], 'count' => (int) ($pluginUpdateCount ?? 0),
             'title' => $t->plain('{n} plugin update|{n} plugin updates', ['n' => (int) ($pluginUpdateCount ?? 0)])],

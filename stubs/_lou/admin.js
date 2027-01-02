@@ -403,9 +403,13 @@
     el.textContent = body.hasAttribute('data-words') ? words(d, dateOnly) : dateOnly ? format(d, datePattern) : full;
   });
 
-  // the account menu in the top bar closes on a click elsewhere and on Escape
+  // the account menu in the top bar and the "…" menus of rows close on a click elsewhere, on Escape,
+  // and when Tab takes the focus out of them (an open one would stay over the rows below)
   document.querySelectorAll('details[data-popup]').forEach(function (box) {
     document.addEventListener('click', function (e) { if (box.open && !box.contains(e.target)) box.open = false; });
+    box.addEventListener('focusout', function (e) {
+      if (box.open && e.relatedTarget && !box.contains(e.relatedTarget)) box.open = false;
+    });
     box.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && box.open) { box.open = false; box.querySelector('summary').focus(); }
     });

@@ -351,7 +351,7 @@ test('desktop admin: no text speaks of Review, in any language', function () {
 
 test('desktop admin: the same routes stay on a server install', function () {
     [$admin] = admin_setup();
-    foreach (['users', 'security', 'mcp', 'maintenance', 'updates'] as $route) {
+    foreach (['users', 'security', 'assistants', 'maintenance', 'updates'] as $route) {
         check($admin->handle(admin_req('GET', $route, [], ['headers' => ['accept' => 'text/html']]))->status === 200, "$route on a server");
     }
     check(!Desktop::hides(new App(install()), 'users'), 'nothing hidden on a server');

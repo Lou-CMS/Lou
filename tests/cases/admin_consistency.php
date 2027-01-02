@@ -250,3 +250,18 @@ test('admin: deleting is an outlined red button on a page, and pictures are chos
         check(!preg_match('#<label>[^<]*<input type="file"#', $r === 'edit' ? $edit : $get($r)), "$r has no bare file field");
     }
 });
+
+test('keyboard: a row menu closes when Tab leaves it, and the page editor gives the focus back to the list', function () {
+    $dir = dirname(__DIR__, 2) . '/stubs/_lou';
+    $admin = (string) file_get_contents("$dir/admin.js");
+    check(preg_match("#querySelectorAll\('details\[data-popup\]'\)\.forEach\(function \(box\) \{.*?addEventListener\('focusout', function \(e\) \{\s*"
+        . "if \(box\.open && e\.relatedTarget && !box\.contains\(e\.relatedTarget\)\) box\.open = false;#s", $admin) === 1,
+        'an open menu does not stay over the rows below; a click inside (no new focus yet) leaves it open');
+    contains($admin, "if (e.key === 'Escape' && box.open) { box.open = false; box.querySelector('summary').focus(); }", 'Escape closes it and goes back to its button');
+    $editor = (string) file_get_contents("$dir/admin-editor.js");
+    contains($editor, "var back = !another && textBox.contains(document.activeElement) ? text.field : null;", 'the text box remembers where the keyboard came from');
+    contains($editor, "fieldBox.querySelectorAll('button').forEach(function (b) { if (b.dataset.field === back) b.focus(); });", 'and a closed box hands the focus to that line');
+    contains($editor, "closeText(true);", 'picking another text moves on to its box instead');
+    contains($editor, "var held = fieldBox.contains(document.activeElement) ? document.activeElement.dataset.field : null;", 'a save draws the list again');
+    contains($editor, "if (b.dataset.field === held) b.focus();", 'and the line keeps the focus');
+});

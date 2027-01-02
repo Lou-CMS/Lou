@@ -30,7 +30,11 @@ final class Plugin implements \Lou\Plugin\Plugin
         $r->adminRoute('GET', 'form-uploads', AdminPages::class, 'admin');
         $r->adminRoute('POST', 'form-uploads', AdminPages::class, 'admin');
         $r->adminRoute('POST', 'form-uploads-cleanup', AdminPages::class, 'admin');
-        $r->menuItem('form-uploads', 'Form uploads', 'archive', 'admin');
+        if (defined(Registry::class . '::PLUGIN_SECTIONS')) {
+            $r->submenuItem('submissions', 'form-uploads', 'Uploads', 'admin');   // under Forms, next to its Settings
+        } else {   // Lou up to 0.19
+            $r->menuItem('form-uploads', 'Form uploads', 'archive', 'admin');
+        }
         // the daily clean up, without a cron job: the first admin page of the day runs it
         $r->dashboard(static function (AdminContext $a): array {
             (new Files($a->app(), $a->db))->cleanupIfDue($a->time());

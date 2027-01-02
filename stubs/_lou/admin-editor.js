@@ -277,8 +277,11 @@
     return linkPagesPromise;
   }
   function toFrame(msg) { if (frame.contentWindow) frame.contentWindow.postMessage(msg, location.origin); }
-  function closeText() {
+  // With the keyboard the text was picked from the "On this page" list, and the focus is in the box that goes away:
+  // it goes back to that line of the list, or the next Tab would start from the top of the page.
+  function closeText(another) {
     if (!text) return;
+    var back = !another && textBox.contains(document.activeElement) ? text.field : null;
     if (text.rich) text.rich.destroy();
     text = null;
     textHost.textContent = '';
@@ -288,10 +291,13 @@
     document.getElementById('nothing-selected').hidden = false;
     markField(null);
     if (status.dataset.state === 'dirty') settled();
+    if (back !== null) {
+      fieldBox.querySelectorAll('button').forEach(function (b) { if (b.dataset.field === back) b.focus(); });
+    }
   }
   function dirty() { if (status.dataset.state !== 'dirty') { note(''); setStatus('dirty', t('Not saved yet')); } }
   function openText(m) {
-    closeText();
+    closeText(true);
     if (m.type === 'text') openPlain(m); else openRich(m);
     showTab(tabs[0]);
     sheet(false);
@@ -432,6 +438,8 @@
     return svg;
   }
   function listFields(fields) {
+    // the list is drawn again after every save: the line that had the focus keeps it
+    var held = fieldBox.contains(document.activeElement) ? document.activeElement.dataset.field : null;
     fieldBox.textContent = '';
     [[t('On this page'), false], [t('On every page'), true]].forEach(function (g) {
       var own = fields.filter(function (f) { return !!f.site === g[1]; });
@@ -452,6 +460,7 @@
       fieldBox.appendChild(h);
       fieldBox.appendChild(ul);
     });
+    if (held != null) fieldBox.querySelectorAll('button').forEach(function (b) { if (b.dataset.field === held) b.focus(); });
     if (!fields.length) {
       var p = document.createElement('p');
       p.className = 'muted';

@@ -393,15 +393,20 @@ test('admin: web server policy for admin.php matches the admin policy, so previe
     contains(AdminApp::CSP, "frame-src 'self'");
 });
 
-test('admin: with the example base_url, links Lou hands out use the request host, and a banner says so', function () {
+test('admin: with the example base_url, links Lou hands out use the request host, and the Dashboard says what is left to do', function () {
     [$admin, , $app] = admin_setup();
     check(!$app->baseUrlConfigured(), 'example.com is not configured');
     $r = $admin->handle(admin_req('POST', 'share', ['path' => '/'], ['headers' => ['host' => 'lou.cloudfort.xyz']]));
     $share = json_decode($r->body, true);
     check(str_starts_with($share['url'], 'https://lou.cloudfort.xyz/_lou/p/'), $r->body);
-    $page = $admin->handle(admin_req('GET', 'pages', [], ['headers' => ['accept' => 'text/html']]));
-    contains($page->body, 'The site address is not set');
+    $html = ['headers' => ['accept' => 'text/html']];
+    $page = $admin->handle(admin_req('GET', 'dashboard', [], $html));
+    contains($page->body, '<div class="notice notice-warn"><strong>The site address is not set.</strong>');
     contains($page->body, '?r=settings');
+    foreach (['pages', 'media', 'history'] as $other) {
+        check(!str_contains($admin->handle(admin_req('GET', $other, [], $html))->body, 'The site address is not set.'), "not repeated on $other: nothing is broken without it");
+    }
+    contains($admin->handle(admin_req('GET', 'settings', [], $html))->body, 'The site address is not set yet.', 'Settings says it where it is set');
     check(App::class && (new Lou\Http\Request('GET', headers: ['host' => 'evil.test/x']))->origin() === '', 'malformed host is ignored');
 });
 
@@ -415,8 +420,8 @@ test('admin: settings saves base_url, rebuilds the sitemap with it, and is admin
     $fresh = new App($app->root);
     check($fresh->baseUrlConfigured() && $fresh->config['base_url'] === 'https://lou.cloudfort.xyz', 'overrides the site\'s settings file');
     contains(file_get_contents($fresh->outputDir() . '/sitemap.xml'), 'https://lou.cloudfort.xyz/');
-    $page = (new AdminApp($fresh, $db, $session))->handle(admin_req('GET', 'pages', [], ['headers' => ['accept' => 'text/html']]));
-    check(!str_contains($page->body, 'The site address is not set'), 'banner gone on the next request');
+    $page = (new AdminApp($fresh, $db, $session))->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]));
+    check(!str_contains($page->body, 'The site address is not set'), 'the note is gone on the next request');
 
     [$editor] = admin_setup('editor');
     $r = $editor->handle(admin_req('POST', 'settings', ['base_url' => 'https://x.hu']));
@@ -662,7 +667,7 @@ test('admin: long or rarely used sections are native <details> accordions', func
     $get = fn (string $r) => $admin->handle(admin_req('GET', $r, [], ['headers' => ['accept' => 'text/html']]))->body;
     $a = $get('assistants');
     check(substr_count($a, '<details class="fold"') === 5 && substr_count($a, '<details class="fold" open>') === 1, 'one accordion per client (chat apps open)');
-    check(substr_count($a, '<details class="widget settings-section fold-card"') === 3, 'then a card each for tokens, app credentials and technical details');
+    check(substr_count($a, '<details class="widget settings-section fold-card"') === 5, 'a card each for the switch and what assistants may use, then for tokens, app credentials and technical details');
     contains($a, 'data-fold-all="#clients"');
     contains($get('theme'), '<summary>How it works</summary>');
     $edit = $get('edit');

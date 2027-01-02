@@ -315,7 +315,7 @@ final class AdminApp
     private function hidden(Request $req, string $key): ?Response
     {
         if ($this->oauthFlow) {
-            // oauth.php doesn't exist while MCP or signing in is off (Settings → MCP), its screens included
+            // oauth.php doesn't exist while MCP or signing in is off (Users → AI assistants), its screens included
             $mcp = $this->mcp()->state();
             if (!$mcp['enabled'] || !$mcp['oauth']) {
                 return ErrorPages::response($this->app, 404);
@@ -869,9 +869,15 @@ final class AdminApp
     private function pluginMenu(): array
     {
         $out = [];
+        $under = [];   // pages for another plugin's menu item (Registry::submenuItem()), by that item's route
+        foreach ($this->plugins()->registry()->menu() as $item) {
+            if (isset($item['section']) && !in_array($item['section'], \Lou\Plugin\Registry::OPEN_SECTIONS, true) && Users::atLeast($this->role(), $item['role'])) {
+                $under[$item['section']][] = ['route' => $item['route'], 'label' => $this->tr($item['label']), 'role' => $item['role'], 'match' => $item['match']];
+            }
+        }
         foreach ($this->plugins()->registry()->menu() as $item) {
             if (isset($item['section'])) {
-                continue;   // inside one of Lou's own sections: pluginSubmenu()
+                continue;   // inside a section: pluginSubmenu() for Lou's own, $under for another plugin's
             }
             if (!Users::atLeast($this->role(), $item['role'])) {
                 continue;
@@ -889,7 +895,19 @@ final class AdminApp
                 $entry['children'] = array_map(fn (array $c): array => ['route' => $c['route'], 'label' => $this->tr($c['label']),
                     'role' => (string) ($c['role'] ?? $item['role']), 'match' => (array) ($c['match'] ?? [])], $item['children']);
             }
+            if (isset($under[$item['route']])) {
+                // an item without sub-pages becomes a section: its own page first, under its own name
+                $entry['children'] = [...($entry['children'] ?? [['route' => $item['route'], 'label' => $entry['label'], 'role' => $item['role'], 'match' => $item['match']]]),
+                    ...$under[$item['route']]];
+                $entry['match'] = [...$entry['match'], ...array_merge(...array_map(static fn (array $c): array => [$c['route'], ...$c['match']], $under[$item['route']]))];
+                unset($under[$item['route']]);
+            }
             $out[] = $entry;
+        }
+        foreach ($under as $pages) {   // the plugin they belong under is off, or this user doesn't see its item: items of their own
+            foreach ($pages as $page) {
+                $out[] = $page + ['icon' => 'gear', 'count' => 0, 'title' => ''];
+            }
         }
         return $out;
     }
@@ -899,7 +917,7 @@ final class AdminApp
     {
         $out = [];
         foreach ($this->plugins()->registry()->menu() as $item) {
-            if (isset($item['section'])) {
+            if (isset($item['section']) && in_array($item['section'], \Lou\Plugin\Registry::OPEN_SECTIONS, true)) {
                 $out[$item['section']][] = ['route' => $item['route'], 'label' => $this->tr($item['label']), 'role' => $item['role'], 'match' => $item['match']];
             }
         }
@@ -985,7 +1003,7 @@ final class AdminApp
         return new Tokens($this->app->varDir . '/tokens.json');
     }
 
-    // ---------------------------------------------------------------- MCP on/off (Settings → MCP)
+    // ---------------------------------------------------------------- MCP on/off (Users → AI assistants)
 
     private function mcp(): McpSwitch
     {
