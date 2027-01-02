@@ -798,6 +798,21 @@ Deploy options:
   version. Tags with a suffix (`v0.2.0-rc.1`) publish signed GitHub
   pre-releases that "Check for updates" ignores, and the Release workflow's
   manual run builds a signed test zip from any branch as an artifact.
+  `'update_channel' => 'candidates'` in `.env.php` makes an install follow
+  release candidates as well: it reads the list of releases and takes the
+  highest version among the full releases and the tags of the exact form
+  `vX.Y.Z-rc.N`, so it moves from candidate to candidate and then to the
+  release (`1.0.0-rc.2` < `1.0.0-rc.10` < `1.0.0`). Other pre-releases never
+  count.
+  **A normal update stays inside the installed major version**
+  (`Updater::inReach()`; the 0.x versions lead up to 1.0, so they reach 1.x).
+  When the latest release is a newer major version, the check names it
+  (`major` in `var/update-check.json`, a notice on the Updates page) and
+  offers the newest release of the install's own major version instead, so
+  fixes for 1.x still arrive once a 2.0 exists. Its zip is refused
+  until someone allows it: "Allow a new major version" under Upload a
+  release, or `php lou update --zip=FILE --major`. Main builds are not held
+  back.
   `'update_channel' => 'main'` in `.env.php` makes an install follow the
   rolling `latest-main` pre-release instead, which the Main build workflow
   rebuilds and signs on every push to main (versions

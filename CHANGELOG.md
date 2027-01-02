@@ -13,6 +13,14 @@ text of its GitHub release (`php lou release-notes --version=X`).
   official plugins carry it (Forms 1.4.9, Newsletter 1.0.4, Form uploads 1.0.4, Admin bar 1.0.1, Lightbox 1.2.2,
   Scheduled backups 1.0.1, Lou Central 1.1.1).
 
+- **Release candidates can be tried on chosen sites.** With `'update_channel' => 'candidates'` in `.env.php`, an
+  install is also offered release candidates (`1.0.0-rc.1`), then the release itself and the ones after it. Other
+  installs never see a candidate.
+- **A normal update stays in the installed major version.** When a new major version is out (2.0 for a 1.x site), the
+  Updates page names it and links what changes, and keeps offering the newest release of the site's own major
+  version. Moving to the new one takes its zip and a tick at "Allow a new major version" (or
+  `php lou update --zip=FILE --major`). The 0.x versions update to 1.x in the normal way.
+
 ### Upgrading
 
 - Update your plugins (Settings → Plugins) when you update Lou. The plugin versions before this release switch

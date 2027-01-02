@@ -141,7 +141,7 @@ trait UpdateRoutes
         if (in_array($info['signature'], ['missing', 'invalid'], true)) {
             return $this->unsignedUpload($u, $file, $info);
         }
-        $r = $u->apply((string) $file['tmp_name'], $this->req->input('allow_older') === '1');
+        $r = $u->apply((string) $file['tmp_name'], $this->req->input('allow_older') === '1', false, $this->req->input('allow_major') === '1');
         $this->db->audit('admin', 'update', "{$r['from']} → {$r['to']} (uploaded" . ($r['signed'] ? ')' : ', unsigned)'), $this->user());
         return Response::redirect($this->self() . '?r=updates');
     }
@@ -179,6 +179,7 @@ trait UpdateRoutes
             'sha256'     => (string) hash_file('sha256', "$dir/unsigned-$token.zip"),
             'token'      => $token,
             'allowOlder' => $this->req->input('allow_older') === '1',
+            'allowMajor' => $this->req->input('allow_major') === '1',
         ]);
     }
 
@@ -196,7 +197,7 @@ trait UpdateRoutes
             throw new LouException($this->tr('To install it, type the version exactly: {version}', ['version' => $info['version']]));
         }
         try {
-            $r = $u->apply($zip, $this->req->input('allow_older') === '1', true);
+            $r = $u->apply($zip, $this->req->input('allow_older') === '1', true, $this->req->input('allow_major') === '1');
         } finally {
             @unlink($zip);
             $this->session->set('unsignedUpload', null);

@@ -548,6 +548,10 @@ try {
             } else {
                 $c = $updater->check();
                 echo "Installed: {$c['current']}, " . ($c['channel'] === 'main' ? 'latest build of main' : 'latest release') . ": {$c['version']}\n";
+                if ($c['major'] !== null) {
+                    echo "Lou {$c['major']['version']} is out too, a new major version. A normal update does not install it: it can need changes\n"
+                        . "to the site first. Read {$c['major']['page']}, then download its zip and run php lou update --zip=FILE --major\n";
+                }
                 if (isset($opt['check'])) {
                     exit($c['newer'] ? 10 : 0);
                 }
@@ -557,7 +561,7 @@ try {
                 }
                 $zip = $updater->download();
             }
-            $r = $updater->apply($zip, isset($opt['force']));
+            $r = $updater->apply($zip, isset($opt['force']), false, isset($opt['major']));
             if (!is_string($opt['zip'] ?? null)) {
                 @unlink($zip);
             }
@@ -763,7 +767,7 @@ try {
                                               on the server since the last deploy. --pull (for cron): git pull
                                               first (the client repo with --site, plus its submodules) and do
                                               nothing when there is nothing new
-              update [--check|--notify|--back] [--zip=FILE] [--force] [--no-build]
+              update [--check|--notify|--back] [--zip=FILE] [--force] [--major] [--no-build]
                                               Update Lou from the latest GitHub release (or a release zip), then
                                               build. Content, var/ and .env.php are kept. --check: only report.
                                               --back: go back to the version before the last update, kept in

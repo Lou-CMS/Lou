@@ -10,6 +10,8 @@ name: Release
 # - A tag with a suffix (v0.2.0-rc.1, v0.2.0-beta.2) is published as a GitHub *pre-release*.
 #   "Check for updates" ignores pre-releases (it asks GitHub for the latest full release),
 #   so only people who download the zip and upload it under Admin → Updates get it.
+#   The exception is a release candidate (v1.0.0-rc.1, exactly that form): installs with
+#   'update_channel' => 'candidates' in .env.php are offered it (see docs/releasing.md).
 # - "Run workflow" on the Actions tab builds a signed test zip from any branch without
 #   publishing anything. It is attached to the run as an artifact (kept 14 days).
 on:

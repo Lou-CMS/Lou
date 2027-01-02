@@ -22,7 +22,7 @@ use Lou\Setup\Updater;
 use Lou\Support\Fs;
 
 /** A release zip of this checkout. $keys: a key pair to sign with (installs then trust its public key). */
-function release_zip(string $version = '9.0.0', ?array $keys = null): string
+function release_zip(string $version = '1.90.0', ?array $keys = null): string
 {
     return (new Release(dirname(__DIR__, 2), $keys['public'] ?? false))->build(temp_dir(), $version, $keys['secret'] ?? null);
 }
@@ -186,9 +186,9 @@ test('update: swaps in the code from a release zip, keeps site/, var/ and .env.p
 
     $u = new Updater(new App($target), new FakeReleaseHttp([]), false);
     check(!Updater::needsRebuild(new App($target)), 'fresh build matches the code');
-    $r = $u->apply(release_zip('9.0.0'));
-    check($r['to'] === '9.0.0' && !$r['signed'], 'updated');
-    contains((string) file_get_contents("$target/src/App.php"), "'9.0.0'");
+    $r = $u->apply(release_zip('1.90.0'));
+    check($r['to'] === '1.90.0' && !$r['signed'], 'updated');
+    contains((string) file_get_contents("$target/src/App.php"), "'1.90.0'");
     check(!is_file("$target/src/Stale.php"), 'code replaced whole');
     check(is_file("$target/site/content/marker") && is_file("$target/.env.php") && is_file("$target/public/index.html"), 'site, secrets and live build kept');
     check(is_dir("$target/starters/example"), 'starters come along');
@@ -205,7 +205,7 @@ test('update: swaps in the code from a release zip, keeps site/, var/ and .env.p
 
     Fs::writeJson("$target/var/deployed-from.json", ['source' => dirname(__DIR__, 2)]);
     try {
-        $u->apply(release_zip('9.0.0'));
+        $u->apply(release_zip('1.90.0'));
         check(false, 'installs deployed from a clone update from the clone');
     } catch (LouException $e) {
         contains($e->getMessage(), 'deployed from the Git clone');
@@ -214,7 +214,7 @@ test('update: swaps in the code from a release zip, keeps site/, var/ and .env.p
 
     mkdir("$target/.git");
     try {
-        $u->apply(release_zip('9.0.0'));
+        $u->apply(release_zip('1.90.0'));
         check(false, 'git checkouts update with git');
     } catch (LouException $e) {
         contains($e->getMessage(), 'Git checkout');
@@ -239,10 +239,10 @@ test('update: the replaced version is kept, and going back restores the code but
     Fs::write("$target/src/Mark.php", '<?php // only in the old version');
     $code = fn (): array => array_map(fn (string $f) => sha1_file("$target/$f"), Fs::files("$target/src") ? array_map(fn ($f) => "src/$f", Fs::files("$target/src")) : []);
     $before = $code();
-    $u->apply(release_zip('9.0.0'));
+    $u->apply(release_zip('1.90.0'));
     check(!is_file("$target/src/Mark.php") && $u->previous()['version'] === App::VERSION, 'updated, the old version is offered');
     check(glob("$target/var/.previous-*") === [], 'nothing half-copied left');
-    $u->apply(release_zip('9.0.0'));
+    $u->apply(release_zip('1.90.0'));
     check($u->previous()['version'] === App::VERSION, 'installing the same version again keeps the one from before');
 
     // since the update: new content, and plugin versions of which only one still runs on the old Lou
@@ -266,11 +266,11 @@ test('update: the replaced version is kept, and going back restores the code but
     } catch (LouException $e) {
         contains($e->getMessage(), 'was changed');
     }
-    contains((string) file_get_contents("$target/src/App.php"), "'9.0.0'", 'refused before anything changed');
+    contains((string) file_get_contents("$target/src/App.php"), "'1.90.0'", 'refused before anything changed');
     Fs::write("$target/var/previous/src/Mark.php", $mark);
 
     $r = $u->goBack();
-    check($r === ['from' => '9.0.0', 'to' => App::VERSION, 'plugins' => ['forms']], 'went back: ' . json_encode($r));
+    check($r === ['from' => '1.90.0', 'to' => App::VERSION, 'plugins' => ['forms']], 'went back: ' . json_encode($r));
     check($code() === $before, 'exactly the old code');
     check(file_get_contents("$target/site/content/marker") === 'written after the update', 'content stays as it is now');
     check(Fs::readJson("$target/plugins/forms/plugin.json")['version'] !== '99.0.0', 'a plugin that needs the newer Lou goes back');
@@ -278,8 +278,8 @@ test('update: the replaced version is kept, and going back restores the code but
     check($u->previous() === null, 'once back, there is nothing further to go back to');
 
     // an update Lou didn't make (FTP) replaces another version than the kept one
-    $u->apply(release_zip('9.0.0'));
-    Fs::write("$target/src/App.php", str_replace("'9.0.0'", "'9.0.1'", (string) file_get_contents("$target/src/App.php")));
+    $u->apply(release_zip('1.90.0'));
+    Fs::write("$target/src/App.php", str_replace("'1.90.0'", "'1.90.1'", (string) file_get_contents("$target/src/App.php")));
     check($u->previous() === null, 'the kept version is not offered after an update by hand');
 });
 
@@ -290,12 +290,12 @@ test('update: when the new version does not start, the kept copy\'s own command 
         exec('cd ' . escapeshellarg($target) . ' && ' . escapeshellarg(PHP_BINARY) . " $cmd 2>&1", $out, $code);
         return [$code, implode("\n", $out)];
     };
-    (new Updater(new App($target), new FakeReleaseHttp([]), false))->apply(release_zip('9.0.0'));
+    (new Updater(new App($target), new FakeReleaseHttp([]), false))->apply(release_zip('1.90.0'));
     Fs::write("$target/src/Support/Fs.php", '<?php this is broken');
     check($run('lou update --back')[0] !== 0, 'the new version does not start');
     [$code, $out] = $run('var/previous/lou update --back --root=.');
     check($code === 0, $out);
-    contains($out, 'Went back from Lou 9.0.0 to ' . App::VERSION);
+    contains($out, 'Went back from Lou 1.90.0 to ' . App::VERSION);
     check(Fs::readJson("$target/var/live.json")['lou'] === App::VERSION, 'and the site is built with it');
     [$code, $out] = $run('lou update --back');
     check($code !== 0 && str_contains($out, 'no previous version'), $out);
@@ -309,7 +309,7 @@ test('admin: Updates offers the version before the last update and goes back to 
     $html = ['headers' => ['accept' => 'text/html']];
     $page = fn (): string => $admin->handle(admin_req('GET', 'updates', [], $html))->body;
     check(!str_contains($page(), 'update-back'), 'nothing offered without a kept version');
-    $admin->handle(admin_req('POST', 'update-upload', [], $html, ['release' => ['tmp_name' => release_zip('9.0.0'), 'error' => UPLOAD_ERR_OK, 'name' => 'lou-9.0.0.zip']]));
+    $admin->handle(admin_req('POST', 'update-upload', [], $html, ['release' => ['tmp_name' => release_zip('1.90.0'), 'error' => UPLOAD_ERR_OK, 'name' => 'lou-1.90.0.zip']]));
     contains($page(), 'Go back to Lou ' . App::VERSION);
 
     [$editor] = admin_setup('editor');
@@ -318,21 +318,21 @@ test('admin: Updates offers the version before the last update and goes back to 
     $r = $admin->handle(admin_req('POST', 'update-back', [], $html));
     check($r->status === 303, 'redirects: ' . strip_tags($r->body));
     contains((string) file_get_contents($app->root . '/src/App.php'), "VERSION = '" . App::VERSION . "'");
-    contains($page(), 'Went back from 9.0.0 to ' . App::VERSION);
+    contains($page(), 'Went back from 1.90.0 to ' . App::VERSION);
     check(!str_contains($page(), 'update-back'), 'offered once');
     $log = (new Lou\Db\Database($app->databaseFile()))->run("SELECT detail FROM audit_log WHERE action = 'update' ORDER BY id DESC LIMIT 1")->fetchColumn();
-    check($log === '9.0.0 → ' . App::VERSION . ' (went back)', (string) $log);
+    check($log === '1.90.0 → ' . App::VERSION . ' (went back)', (string) $log);
 });
 
 test('update: before the repository moves, asks the former address and trusts its downloads; afterwards, either address', function () {
     $root = install();
-    $zip = release_zip('9.1.0');
+    $zip = release_zip('1.91.0');
     $former = Updater::FORMER_REPOS[0];
     check(Updater::REPO === 'Lou-CMS/Lou' && $former === 'CloudFort-xyz/Lou', 'current and former address');
-    $release = fn (string $asset) => ['status' => 200, 'body' => json_encode(['tag_name' => 'v9.1.0', 'assets' => [['name' => 'lou-9.1.0.zip', 'browser_download_url' => $asset]]])];
+    $release = fn (string $asset) => ['status' => 200, 'body' => json_encode(['tag_name' => 'v1.91.0', 'assets' => [['name' => 'lou-1.91.0.zip', 'browser_download_url' => $asset]]])];
 
     // before the move: the new address has no releases yet (404), the former one answers with its own links
-    $oldAsset = "https://github.com/$former/releases/download/v9.1.0/lou-9.1.0.zip";
+    $oldAsset = "https://github.com/$former/releases/download/v1.91.0/lou-1.91.0.zip";
     $http = new FakeReleaseHttp([
         "https://api.github.com/repos/$former/releases/latest" => $release($oldAsset),
         $oldAsset => ['status' => 200, 'body' => (string) file_get_contents($zip)],
@@ -351,18 +351,18 @@ test('update: before the repository moves, asks the former address and trusts it
         $own->check();
         check(false, 'a download outside the configured repository is refused');
     } catch (LouException $e) {
-        contains($e->getMessage(), 'no lou-9.1.0.zip');
+        contains($e->getMessage(), 'no lou-1.91.0.zip');
     }
 });
 
 test('update: checks GitHub for the latest release only when asked, then downloads that asset', function () {
     $root = install();
-    $zip = release_zip('9.1.0');
+    $zip = release_zip('1.91.0');
     $api = 'https://api.github.com/repos/' . Updater::REPO . '/releases/latest';
-    $asset = 'https://github.com/' . Updater::REPO . '/releases/download/v9.1.0/lou-9.1.0.zip';
+    $asset = 'https://github.com/' . Updater::REPO . '/releases/download/v1.91.0/lou-1.91.0.zip';
     $http = new FakeReleaseHttp([
-        $api   => ['status' => 200, 'body' => json_encode(['tag_name' => 'v9.1.0', 'html_url' => 'https://github.com/x', 'published_at' => '2026-11-25T00:00:00Z',
-                   'assets' => [['name' => 'lou-9.1.0.zip.sha256', 'browser_download_url' => "$asset.sha256"], ['name' => 'lou-9.1.0.zip', 'browser_download_url' => $asset]]])],
+        $api   => ['status' => 200, 'body' => json_encode(['tag_name' => 'v1.91.0', 'html_url' => 'https://github.com/x', 'published_at' => '2026-11-25T00:00:00Z',
+                   'assets' => [['name' => 'lou-1.91.0.zip.sha256', 'browser_download_url' => "$asset.sha256"], ['name' => 'lou-1.91.0.zip', 'browser_download_url' => $asset]]])],
         $asset => ['status' => 200, 'body' => (string) file_get_contents($zip)],
     ]);
     $u = new Updater(new App($root), $http, false);
@@ -373,18 +373,110 @@ test('update: checks GitHub for the latest release only when asked, then downloa
     } catch (LouException) {
     }
     $c = $u->check();
-    check($c['version'] === '9.1.0' && $c['newer'] && $c['url'] === $asset, 'latest release found');
-    check($u->lastCheck()['version'] === '9.1.0', 'remembered');
+    check($c['version'] === '1.91.0' && $c['newer'] && $c['url'] === $asset, 'latest release found');
+    check($u->lastCheck()['version'] === '1.91.0', 'remembered');
     $file = $u->download();
     check(hash_file('sha256', $file) === hash_file('sha256', $zip), 'downloaded the zip');
 
-    $none = new Updater(new App($root), new FakeReleaseHttp([$api => ['status' => 200, 'body' => json_encode(['tag_name' => 'v9.2.0', 'assets' => []])]]), false);
+    $none = new Updater(new App($root), new FakeReleaseHttp([$api => ['status' => 200, 'body' => json_encode(['tag_name' => 'v1.92.0', 'assets' => []])]]), false);
     try {
         $none->check();
         check(false, 'a release without the zip fails');
     } catch (LouException $e) {
-        contains($e->getMessage(), 'no lou-9.2.0.zip');
+        contains($e->getMessage(), 'no lou-1.92.0.zip');
     }
+});
+
+test('update: the candidates channel (.env.php) follows release candidates and releases, whichever is newest', function () {
+    $root = install();
+    $m = max(1, (int) App::VERSION);   // the major version a normal update may reach
+    $next = $m + 1;
+    $base = 'https://github.com/' . Updater::REPO . '/releases/download';
+    $release = static fn (string $tag, array $more = []): array => $more + ['tag_name' => $tag, 'html_url' => "https://github.com/x/$tag",
+        'prerelease' => str_contains($tag, '-'), 'assets' => [['name' => 'lou-' . ltrim($tag, 'v') . '.zip', 'browser_download_url' => "$base/$tag/lou-" . ltrim($tag, 'v') . '.zip']]];
+    $list = [
+        $release(Updater::MAIN_TAG), $release("v$next.0.0"), $release("v$next.1.0-rc.1"), $release("v$m.95.0", ['draft' => true]), $release("v$m.91.0-beta.1"),
+        $release("v$m.91.0-rc.2"), $release("v$m.91.0-rc.10"), $release("v$m.91.0-rc.1"), $release("v$m.90.0"), 'nonsense',
+    ];
+    $listApi = 'https://api.github.com/repos/' . Updater::REPO . '/releases?per_page=100';
+    $latestApi = 'https://api.github.com/repos/' . Updater::REPO . '/releases/latest';
+    $answers = fn (array $list): array => [$listApi => ['status' => 200, 'body' => json_encode($list)], $latestApi => ['status' => 200, 'body' => json_encode($release("v$m.90.0"))]];
+
+    // the stable channel never sees a candidate: it asks for the latest full release only
+    $http = new FakeReleaseHttp($answers($list));
+    $c = (new Updater(new App($root), $http, false))->check();
+    check($c['version'] === "$m.90.0" && $c['channel'] === 'stable' && $c['major'] === null && $http->urls === [$latestApi], 'stable: ' . json_encode($c));
+
+    Fs::write("$root/.env.php", "<?php return ['update_channel' => 'candidates'];\n");
+    $http = new FakeReleaseHttp($answers($list));
+    $u = new Updater(new App($root), $http, false);
+    $c = $u->check();
+    check($u->channel() === 'candidates' && $http->urls === [$listApi], 'asks for the list of releases');
+    check($c['version'] === "$m.91.0-rc.10" && $c['newer'] && $c['channel'] === 'candidates' && $c['url'] === "$base/v$m.91.0-rc.10/lou-$m.91.0-rc.10.zip",
+        'the newest candidate, by number and not by text; no beta, draft or main build: ' . json_encode($c));
+    check($c['major'] === ['version' => "$next.0.0", 'page' => "https://github.com/x/v$next.0.0"], 'a newer major version is named, not offered');
+    check($u->available(), 'shown as an update');
+    // once the release itself is out, it is the newest
+    $c = (new Updater(new App($root), new FakeReleaseHttp($answers([$release("v$m.91.0"), ...$list])), false))->check();
+    check($c['version'] === "$m.91.0" && $c['newer'], 'the release comes after its candidates');
+    try {
+        (new Updater(new App($root), new FakeReleaseHttp([]), false))->check();
+        check(false, 'no releases');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'has no releases yet');
+    }
+});
+
+test('update: a normal update stays in the installed major version; a new major version is named and needs a yes', function () {
+    check(Updater::inReach('1.4.0', '0.19.0') && Updater::inReach('1.0.0-rc.1', '0.19.0') && !Updater::inReach('2.0.0', '0.19.0'), '0.x leads up to 1.x');
+    check(Updater::inReach('1.9.0', '1.4.2') && !Updater::inReach('2.0.0', '1.4.2') && !Updater::inReach('2.0.0-rc.1', '1.4.2'), 'a 1.x install stays on 1.x');
+    check(Updater::inReach('2.3.1', '2.0.0') && Updater::inReach('1.2.0', '2.0.0') && !Updater::inReach('3.0.0', '2.9.9'), 'and so on');
+
+    [$admin, , $app] = admin_setup();
+    $m = max(1, (int) App::VERSION);
+    $next = $m + 1;
+    $base = 'https://github.com/' . Updater::REPO . '/releases/download';
+    $release = static fn (string $v): array => ['tag_name' => "v$v", 'html_url' => "https://github.com/x/v$v", 'assets' => [['name' => "lou-$v.zip", 'browser_download_url' => "$base/v$v/lou-$v.zip"]]];
+    $listApi = 'https://api.github.com/repos/' . Updater::REPO . '/releases?per_page=100';
+    $latestApi = 'https://api.github.com/repos/' . Updater::REPO . '/releases/latest';
+    $world = fn (array $list): FakeReleaseHttp => new FakeReleaseHttp([$latestApi => ['status' => 200, 'body' => json_encode($release("$next.0.0"))], $listApi => ['status' => 200, 'body' => json_encode($list)]]);
+
+    // the latest release is a new major version: the newest release of this install's own is the update
+    $http = $world([$release("$next.0.1"), $release("$next.0.0"), $release("$m.90.1"), $release("$m.90.0")]);
+    $u = new Updater($app, $http, false);
+    $c = $u->check();
+    check($http->urls === [$latestApi, $listApi], 'looks at the list only when the latest release is out of reach');
+    check($c['version'] === "$m.90.1" && $c['newer'] && $c['url'] === "$base/v$m.90.1/lou-$m.90.1.zip" && $c['major']['version'] === "$next.0.0", json_encode($c));
+    $html = ['headers' => ['accept' => 'text/html']];
+    $page = $admin->handle(admin_req('GET', 'updates', [], $html))->body;
+    contains($page, "Lou $m.90.1 is available.");
+    contains($page, "Lou $next.0.0 is out: a new major version.");
+    contains($page, 'name="allow_major"');
+
+    // nothing newer in this major version: no update, and the new major version is still only named
+    $u = new Updater($app, $world([$release("$next.0.0")]), false);
+    $c = $u->check();
+    check($c['version'] === App::VERSION && !$c['newer'] && $c['url'] === '' && $c['major']['version'] === "$next.0.0" && !$u->available(), json_encode($c));
+    $page = $admin->handle(admin_req('GET', 'updates', [], $html))->body;
+    contains($page, 'You have the latest version');
+    contains($page, "Lou $next.0.0 is out: a new major version.");
+    try {
+        $u->download();
+        check(false, 'nothing to download');
+    } catch (LouException) {
+    }
+
+    // its zip is refused until someone allows it
+    $zip = release_zip("$next.0.0");
+    try {
+        $u->apply($zip);
+        check(false, 'a new major version went in unasked');
+    } catch (LouException $e) {
+        contains($e->getMessage(), "This zip is Lou $next.0.0, a new major version");
+    }
+    check(!is_file($app->varDir . '/updated.json'), 'nothing changed');
+    $r = $u->apply($zip, false, false, true);
+    check($r['to'] === "$next.0.0", 'allowed: installed');
 });
 
 test('update: the main channel (.env.php) follows the latest-main pre-release by build time, signed like releases', function () {
@@ -412,7 +504,7 @@ test('update: the main channel (.env.php) follows the latest-main pre-release by
         $u->channel();
         check(false, 'unknown channels are refused');
     } catch (LouException $e) {
-        contains($e->getMessage(), "'stable' or 'main'");
+        contains($e->getMessage(), "'stable', 'candidates' or 'main'");
     }
 
     // applying: main builds sort below release candidates, so only the main channel lets them in without force
@@ -475,7 +567,7 @@ test('update: a main build of a released commit records the release, and main in
     contains($app, "public const SAME_AS_RELEASE = '0.5.0';", 'so is the release it equals');
     check($manifest['commit'] === $sha && $manifest['same_as_release'] === '0.5.0', 'and in the signed manifest: ' . json_encode($manifest));
 
-    $plain = (new Release(dirname(__DIR__, 2), false))->build(temp_dir(), '9.0.0');
+    $plain = (new Release(dirname(__DIR__, 2), false))->build(temp_dir(), '1.90.0');
     $zip->open($plain);
     $manifest = json_decode((string) $zip->getFromName('lou/release.json'), true);
     contains((string) $zip->getFromName('lou/src/App.php'), "public const SAME_AS_RELEASE = '';", 'builds without them leave the constants empty');
@@ -483,7 +575,7 @@ test('update: a main build of a released commit records the release, and main in
     check(!isset($manifest['commit']) && !isset($manifest['same_as_release']), 'and the manifest without the keys');
     foreach ([['nope', null], [null, 'next']] as [$c, $v]) {
         try {
-            (new Release(dirname(__DIR__, 2), false))->build(temp_dir(), '9.0.0', null, false, $c, $v);
+            (new Release(dirname(__DIR__, 2), false))->build(temp_dir(), '1.90.0', null, false, $c, $v);
             check(false, 'bad commit or release refused: ' . json_encode([$c, $v]));
         } catch (LouException $e) {
             contains($e->getMessage(), 'is not a');
@@ -514,10 +606,10 @@ test('admin: Updates applies an uploaded release, then the banner asks for a reb
     $admin->useUpdater(new Updater($app, new FakeReleaseHttp([]), false));
     $html = ['headers' => ['accept' => 'text/html']];
     contains($admin->handle(admin_req('GET', 'updates', [], $html))->body, 'Check for updates');
-    $zip = release_zip('9.0.0');
-    $r = $admin->handle(admin_req('POST', 'update-upload', [], $html, ['release' => ['tmp_name' => $zip, 'error' => UPLOAD_ERR_OK, 'name' => 'lou-9.0.0.zip']]));
+    $zip = release_zip('1.90.0');
+    $r = $admin->handle(admin_req('POST', 'update-upload', [], $html, ['release' => ['tmp_name' => $zip, 'error' => UPLOAD_ERR_OK, 'name' => 'lou-1.90.0.zip']]));
     check($r->status === 303, 'redirects after updating: ' . $r->status . ' ' . strip_tags($r->body));
-    contains((string) file_get_contents($app->root . '/src/App.php'), "'9.0.0'");
+    contains((string) file_get_contents($app->root . '/src/App.php'), "'1.90.0'");
     contains($admin->handle(admin_req('GET', 'updates', [], $html))->body, 'Updated from');
     // this process still runs the old App class, so it sees the live build as current: fake an older build
     editJson($app->varDir . '/live.json', fn ($d) => ['lou' => '0.0.1'] + $d);
@@ -551,38 +643,38 @@ test('admin: unsigned release zips need the .env.php switch, a security warning 
     $installed = fn () => is_file($app->root . '/src/App.php') ? (string) file_get_contents($app->root . '/src/App.php') : '';
 
     // switched off (the default): refused, with how to allow it
-    $r = $upload(release_zip('9.0.1'));
+    $r = $upload(release_zip('1.90.1'));
     check($r->status === 200 && str_contains($r->body, 'not signed') && str_contains($r->body, 'allow_unsigned_updates'), strip_tags($r->body));
-    check(!str_contains($installed(), "'9.0.1'"), 'not installed');
-    check(Release::inspect(release_zip('9.0.1', Release::keyPair()), $keys['public'])['signature'] === 'invalid', 'other key = invalid');
+    check(!str_contains($installed(), "'1.90.1'"), 'not installed');
+    check(Release::inspect(release_zip('1.90.1', Release::keyPair()), $keys['public'])['signature'] === 'invalid', 'other key = invalid');
 
     // switched on in .env.php: warning page, nothing installed yet
     file_put_contents($app->envFile(), "<?php return ['allow_unsigned_updates' => true];");
-    $r = $upload(release_zip('9.0.1'));
+    $r = $upload(release_zip('1.90.1'));
     contains($r->body, 'Security warning');
-    contains($r->body, '<code>9.0.1</code>');
-    check(!str_contains($installed(), "'9.0.1'"), 'still not installed before confirming');
+    contains($r->body, '<code>1.90.1</code>');
+    check(!str_contains($installed(), "'1.90.1'"), 'still not installed before confirming');
     preg_match('/name="token" value="([a-f0-9]{32})"/', $r->body, $m);
     $token = $m[1] ?? '';
     check(is_file($app->varDir . "/updates/unsigned-$token.zip"), 'zip parked');
 
     $confirm = fn (string $typed, string $t) => $admin->handle(admin_req('POST', 'update-unsigned', ['token' => $t, 'confirm' => $typed], $html));
-    check(str_contains($confirm('yes', $token)->body, 'type the version') && !str_contains($installed(), "'9.0.1'"), 'wrong confirmation refused');
-    check(str_contains($confirm('9.0.1', str_repeat('a', 32))->body, 'expired'), 'unknown token refused');
-    $r = $confirm('9.0.1', $token);
-    check($r->status === 303 && str_contains($installed(), "'9.0.1'"), 'installed after confirming: ' . strip_tags($r->body));
+    check(str_contains($confirm('yes', $token)->body, 'type the version') && !str_contains($installed(), "'1.90.1'"), 'wrong confirmation refused');
+    check(str_contains($confirm('1.90.1', str_repeat('a', 32))->body, 'expired'), 'unknown token refused');
+    $r = $confirm('1.90.1', $token);
+    check($r->status === 303 && str_contains($installed(), "'1.90.1'"), 'installed after confirming: ' . strip_tags($r->body));
     check(!is_file($app->varDir . "/updates/unsigned-$token.zip") && $session->get('unsignedUpload') === null, 'parked zip removed');
-    check(str_contains($confirm('9.0.1', $token)->body, 'expired'), 'a token works once');
+    check(str_contains($confirm('1.90.1', $token)->body, 'expired'), 'a token works once');
 
     // signed zips still go straight through
-    $r = $upload(release_zip('9.0.2', $keys));
-    check($r->status === 303 && str_contains($installed(), "'9.0.2'"), 'signed zip installs without the warning');
+    $r = $upload(release_zip('1.90.2', $keys));
+    check($r->status === 303 && str_contains($installed(), "'1.90.2'"), 'signed zip installs without the warning');
 
     // the switch lives in .env.php only: without it, the confirm step refuses too
-    $r = $upload(release_zip('9.0.3'));
+    $r = $upload(release_zip('1.90.3'));
     preg_match('/name="token" value="([a-f0-9]{32})"/', $r->body, $m);
     unlink($app->envFile());
-    check(str_contains($confirm('9.0.3', $m[1])->body, 'not allowed') && !str_contains($installed(), "'9.0.3'"), 'switch checked again on confirm');
+    check(str_contains($confirm('1.90.3', $m[1])->body, 'not allowed') && !str_contains($installed(), "'1.90.3'"), 'switch checked again on confirm');
 });
 
 // ------------------------------------------------------------------------- installer
@@ -944,7 +1036,7 @@ test('design import: a rejected import does not move the baseline; an installer 
 test('update: admins get a daily background check (at most once a day, failures too) and a badge on Updates', function () {
     [$admin, , $app] = admin_setup();
     $api = 'https://api.github.com/repos/' . Updater::REPO . '/releases/latest';
-    $asset = 'https://github.com/' . Updater::REPO . '/releases/download/v9.1.0/lou-9.1.0.zip';
+    $asset = 'https://github.com/' . Updater::REPO . '/releases/download/v1.91.0/lou-1.91.0.zip';
     $down = new FakeReleaseHttp([]);   // 404: no answer
     $admin->useUpdater(new Updater($app, $down, false));
     $html = fn () => $admin->handle(admin_req('GET', 'dashboard', [], ['headers' => ['accept' => 'text/html']]))->body;
@@ -958,7 +1050,7 @@ test('update: admins get a daily background check (at most once a day, failures 
     check(!str_contains($html(), ' data-update-check'), 'nothing due until tomorrow');
 
     touch($app->varDir . '/update-check.attempt', time() - Updater::AUTO_CHECK_EVERY - 1);
-    $http = new FakeReleaseHttp([$api => ['status' => 200, 'body' => json_encode(['tag_name' => 'v9.1.0', 'assets' => [['name' => 'lou-9.1.0.zip', 'browser_download_url' => $asset]]])]]);
+    $http = new FakeReleaseHttp([$api => ['status' => 200, 'body' => json_encode(['tag_name' => 'v1.91.0', 'assets' => [['name' => 'lou-1.91.0.zip', 'browser_download_url' => $asset]]])]]);
     $admin->useUpdater(new Updater($app, $http, false));
     $r = $admin->handle(admin_req('POST', 'update-auto', [], ['headers' => ['accept' => 'application/json']]));
     check(json_decode($r->body, true)['available'] === true && count($http->urls) === 1, $r->body);
@@ -983,7 +1075,7 @@ test('release: notes come from this version\'s CHANGELOG.md section, which every
     check(Release::notes($log, '1.1.0') === "- Old\n", 'a [version] heading with a date');
     check(Release::notes($log, '1.0.0') === null, 'an empty section is no notes');
     check(Release::notes($log, '1.2') === null && Release::notes($log, '1.2.0.1') === null, 'only the exact version');
-    check(Release::notes($log, '9.9.9') === null, 'no section');
+    check(Release::notes($log, '1.99.9') === null, 'no section');
     $root = dirname(__DIR__, 2);
     if (!str_contains(App::VERSION, '-')) {
         check(Release::notes((string) file_get_contents("$root/CHANGELOG.md"), App::VERSION) !== null, 'CHANGELOG.md has a section for ' . App::VERSION);
@@ -1021,10 +1113,10 @@ test('update emails: one per new version to the chosen address, tried again an h
     [$admin, $session, $app, $db] = admin_setup();
     $html = ['headers' => ['accept' => 'text/html']];
     $updates = fn (): string => (new Lou\Admin\AdminApp(new App($app->root), $db, $session))->handle(admin_req('GET', 'updates', [], $html))->body;
-    $asset = 'https://github.com/' . Updater::REPO . '/releases/download/v9.1.0/lou-9.1.0.zip';
+    $asset = 'https://github.com/' . Updater::REPO . '/releases/download/v1.91.0/lou-1.91.0.zip';
     $http = new FakeReleaseHttp(['https://api.github.com/repos/' . Updater::REPO . '/releases/latest' => ['status' => 200, 'body' => json_encode([
-        'tag_name' => 'v9.1.0', 'body' => "### New\r\n\r\n- Something good\r\n\r\n### Security\r\n\r\n- A fix", 'html_url' => 'https://github.com/' . Updater::REPO . '/releases/tag/v9.1.0',
-        'assets' => [['name' => 'lou-9.1.0.zip', 'browser_download_url' => $asset]]])]]);
+        'tag_name' => 'v1.91.0', 'body' => "### New\r\n\r\n- Something good\r\n\r\n### Security\r\n\r\n- A fix", 'html_url' => 'https://github.com/' . Updater::REPO . '/releases/tag/v1.91.0',
+        'assets' => [['name' => 'lou-1.91.0.zip', 'browser_download_url' => $asset]]])]]);
     $mailer = new ArrayMailer();
     $send = function (int $now) use ($app, $http, $mailer): bool {
         $app = new App($app->root);
@@ -1048,7 +1140,7 @@ test('update emails: one per new version to the chosen address, tried again an h
     check($send($t0 + UpdateNotice::RETRY), 'sent an hour later');
     $m = $mailer->sent[0];
     check($m->to === ['dev@example.com'], 'to the chosen address');
-    contains($m->subject, 'Lou 9.1.0 is available, with security fixes');
+    contains($m->subject, 'Lou 1.91.0 is available, with security fixes');
     contains($m->text, 'runs ' . App::VERSION);
     contains($m->text, '- Something good');
     check(!str_contains($m->text, "\r") && !str_contains($m->text, 'admin.php') && !str_contains($m->text, $app->adminPath()), 'no admin address');
@@ -1059,7 +1151,7 @@ test('update emails: one per new version to the chosen address, tried again an h
     contains($page, 'Last email:');
 
     $admin->handle(admin_req('POST', 'update-email', ['email' => 'new@example.com'], $html));
-    Fs::writeJson($app->varDir . '/updated.json', ['from' => App::VERSION, 'to' => '9.1.0', 'signed' => true, 'at' => gmdate('c')]);
+    Fs::writeJson($app->varDir . '/updated.json', ['from' => App::VERSION, 'to' => '1.91.0', 'signed' => true, 'at' => gmdate('c')]);
     check(!$send($t0 + 41 * 86400), 'not about a version that was just installed');
     unlink($app->varDir . '/updated.json');
     check($send($t0 + 41 * 86400) && $mailer->sent[1]->to === ['new@example.com'], 'a new address hears about it too');

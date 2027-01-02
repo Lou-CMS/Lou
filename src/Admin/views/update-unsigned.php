@@ -23,6 +23,7 @@
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
     <input type="hidden" name="token" value="<?= $e($token) ?>">
     <input type="hidden" name="allow_older" value="<?= $allowOlder ? '1' : '' ?>">
+    <input type="hidden" name="allow_major" value="<?= $allowMajor ? '1' : '' ?>">
     <label><?= $t('To confirm, type the version {!version}', ['version' => '<code>' . $e($version) . '</code>']) ?>
       <input name="confirm" required autocomplete="off" spellcheck="false"></label>
     <div class="row">

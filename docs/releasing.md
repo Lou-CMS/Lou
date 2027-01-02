@@ -14,6 +14,20 @@ Pushing a tag by hand still works the same way (`git tag v0.2.0 && git push orig
 
 To try changes before they are released, add `'update_channel' => 'main'` to `.env.php`. Admin → Updates and `php lou update` then look at the `latest-main` pre-release instead of the latest release. CI rebuilds it on every push to main (`.github/workflows/main-build.yml`) and signs it with the same release key, so the signature check still applies. Main builds are numbered `<next version>-main.<UTC build time>`, for example `0.2.0-main.20261126101500`, and the newest build time wins, unless the build is of the commit the install already runs. Releases are made from main, so a main install is never offered a release. When a main build is of a released commit, it counts from that release and records it, and Admin → Updates shows it as `0.5.1-main.… same as release 0.5.0`. Every release and main zip records its Git commit (`App::COMMIT` and `commit` in the signed `release.json`). Remove the line to go back to releases: the next release sorts above every main build before it, so it shows up as the update. Like the unsigned switch, this lives in `.env.php` so only someone with FTP or SSH access can turn it on.
 
+## Release candidates
+
+Before a big release, such as 1.0.0, publish candidates first: set `App::VERSION` to `1.0.0-rc.1`, add a `## 1.0.0-rc.1` section to `CHANGELOG.md` and merge, as for any release. The version has a suffix, so the workflow publishes it as a signed GitHub pre-release, and installs on the normal channel are not offered it.
+
+To try candidates on a site, add `'update_channel' => 'candidates'` to its `.env.php`. Admin → Updates and `php lou update` then offer the highest version among the full releases and the candidates, so the site moves from `1.0.0-rc.1` to `1.0.0-rc.2` and, once it is out, to `1.0.0` and the releases after it. Only tags of the exact form `vX.Y.Z-rc.N` count as candidates; a `-beta.1` or the `latest-main` build never does. The line can stay in `.env.php` between candidates: without one, the site simply gets releases.
+
+Before the first candidate of a new major version, check that every official plugin names its plugin interface (`"api"` in `plugin.json`) and has no upper limit on the Lou version that the candidate would be over.
+
+## Major versions
+
+A normal update never moves a site to a new major version, because that one may need changes to the site first. An install on 1.x is offered the newest 1.x release, also after a 2.0 is out, and the Updates page names the new major version with a link to its notes. To move to it, someone uploads its zip under **Upload a release** with **Allow a new major version** ticked, or runs `php lou update --zip=lou-2.0.0.zip --major`. The 0.x versions lead up to 1.0, so they update to 1.x in the normal way.
+
+So a fix for an older major version can still be released after a newer one exists: installs find it in the list of releases, whichever release GitHub marks as the latest.
+
 ## Unsigned test builds
 
 An install refuses zips that aren't signed with Lou's release key. To allow them, for example for a zip built locally with `php lou release --unsigned`, add `'allow_unsigned_updates' => true` to `.env.php`. That file is only reachable over FTP or SSH, so a stolen admin login can't turn it on. Uploading such a zip under **Upload a release** then shows a security warning with the zip's SHA-256, and installs only after you type its version. Every file is still checked against the zip's own list. Remove the line to switch it off again.
