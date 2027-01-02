@@ -12,12 +12,27 @@ text of its GitHub release (`php lou release-notes --version=X`).
   until Lou changes the interface itself, and then Plugins says which side to update. New versions of all seven
   official plugins carry it (Forms 1.4.9, Newsletter 1.0.4, Form uploads 1.0.4, Admin bar 1.0.1, Lightbox 1.2.2,
   Scheduled backups 1.0.1, Lou Central 1.1.1).
+- **Release candidates can be tried on chosen sites.** With `'update_channel' => 'candidates'` in `.env.php`, an
+  install is also offered release candidates (`1.0.0-rc.1`), then the release itself and the ones after it. Other
+  installs never see a candidate.
+- **A normal update stays in the installed major version.** When a new major version is out (2.0 for a 1.x site), the
+  Updates page names it and links what changes, and keeps offering the newest release of the site's own major
+  version. Moving to the new one takes its zip and a tick at "Allow a new major version" (or
+  `php lou update --zip=FILE --major`). The 0.x versions update to 1.x in the normal way.
+
+- **The release signing key can be replaced.** `src/Setup/release-key.pub` may hold several keys, one per line, and
+  an install accepts a release or a plugin signed with any of them. `php lou release-key --add` adds a second key, so
+  a later release can be signed with the new one without locking out the installs that have it.
 
 ### Changed
 
 - **Settings → Lou Central is easier to read.** What Lou Central may do is now one short list that says what is allowed,
   with the button to allow it or stop it beside it and the details a click away. Disconnect stands on its own by the
   connection. Lists of facts inside a card no longer have a second frame (Lou Central 1.1.2).
+- Removed what was only kept for very old versions: the earlier names of the assistants' file tools (`read_file`,
+  `write_file`, `list_files`, `delete_file`, `upload_image`; the tools are `read_site_file` and so on, as listed),
+  the clean-up of the admin bar cookie from Lou 0.9.0 (those cookies expired after 12 hours), and an empty stand-in
+  file for updates from Lou 0.10.
 
 ### Upgrading
 

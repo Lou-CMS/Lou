@@ -19,6 +19,9 @@ use Lou\Admin\FoldCard;
   <?php if ($blocked): ?>
     <p><?= $e($blocked) ?></p>
   <?php else: ?>
+    <?php if ($channel === 'candidates'): ?>
+      <div class="alert"><?= $t('This install follows <strong>release candidates</strong> too: versions that are tried out before a release, signed like releases. <code>.env.php</code> sets this (<code>update_channel</code>).') ?></div>
+    <?php endif ?>
     <?php if ($channel === 'main'): ?>
       <div class="alert"><?= $t('This install follows the <strong>main branch</strong>: pre-release builds with the newest changes, signed like releases but less tested. <code>.env.php</code> sets this (<code>update_channel</code>).') ?></div>
     <?php endif ?>
@@ -49,6 +52,11 @@ use Lou\Admin\FoldCard;
         <p><?= $t('You have the latest version (checked {!time}).', ['time' => $time((string) $check['checked'])]) ?></p>
       <?php endif ?>
     <?php endif ?>
+    <?php if ($check && !empty($check['major']) && ($check['channel'] ?? 'stable') === $channel && ($check['current'] ?? '') === $version): ?>
+      <div class="notice"><strong><?= $t('Lou {version} is out: a new major version.', ['version' => (string) $check['major']['version']]) ?></strong>
+        <?= $t('It can need changes to the site first, so it is not installed from here with one click.') ?> <a href="<?= $e((string) $check['major']['page']) ?>" target="_blank" rel="noopener"><?= $t('What changes') ?></a>.
+        <?= $t('To move to it, download its zip there and upload it under “Upload a release” with “Allow a new major version” ticked.') ?></div>
+    <?php endif ?>
     <form method="post" action="<?= $self ?>?r=update-check" class="inline">
       <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
       <button class="btn" type="submit"><?= $t('Check for updates') ?></button>
@@ -75,6 +83,7 @@ use Lou\Admin\FoldCard;
       <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
       <?= Lou\Admin\FileDrop::html($t('Release zip'), $t('Drop the file here, or choose it.'), $t('Choose file'), ['name' => 'release', 'accept' => '.zip', 'required' => true]) ?>
       <label class="check"><input type="checkbox" name="allow_older" value="1"> <?= $t('Allow an older version (going back after a bad update)') ?></label>
+      <label class="check"><input type="checkbox" name="allow_major" value="1"> <?= $t('Allow a new major version (after reading what changes in it)') ?></label>
       <?php if ($unsignedAllowed): ?><p class="muted"><?= $t('Unsigned zips (test builds) are allowed on this install by <code>.env.php</code>. You’ll see a security warning and confirm before one is installed.') ?></p><?php endif ?>
       <p><button class="btn" type="submit"<?= $jobWaiting ? ' disabled aria-describedby="update-job"' : '' ?>><?= $t('Upload and update') ?></button></p>
     </form>

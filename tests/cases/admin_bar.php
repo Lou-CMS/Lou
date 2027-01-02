@@ -205,11 +205,10 @@ test('admin bar: hidden on the Profile, the admin removes the cookie and bar.php
     check(Prefs::fromArray(['admin_bar' => 'yes'])->adminBar === '' && Prefs::fromArray(['admin_bar' => 'off'])->toArray() === ['admin_bar' => 'off'], 'stored only when hidden');
 });
 
-test('admin bar: any separate admin address hands the cookie over via bar.php, never for a whole domain; old parent-domain cookies go', function () {
+test('admin bar: any separate admin address hands the cookie over via bar.php, never for a whole domain', function () {
     [$app, $db] = bar_setup(['admin_bar' => true, 'admin_host' => 'admin.acme.test']);
     $bar = new AdminBar($app);
     check($bar->cookieDomain() === null, 'a subdomain admin address hands it over too');
-    check($bar->legacyDomain() === 'acme.test', 'www.acme.test + admin.acme.test: the domain Lou 0.9.0 used');
     $admin = bar_admin($app, $db);
     $admin->useAccess(new Lou\Admin\AdminAccess($app));
     $r = $admin->handle(bar_get('dashboard', 'admin.acme.test'));
@@ -220,24 +219,15 @@ test('admin bar: any separate admin address hands the cookie over via bar.php, n
     $cookies = bar_cookies($hop);
     contains($cookies[0], "ebt=$token;", 'set on the site address');
     check(!str_contains($cookies[0], 'Domain='), 'for this host only');
-    check(count($cookies) === 1, 'nothing else without an old cookie');
-    // a Lou 0.9.0 cookie ("ab", for the parent domain) is removed wherever it shows up, but only when it holds our token
-    $hop = (new BarEndpoint($app))->handle(bar_page('/_lou/bar.php', "ab=$token", ['pass' => $token]));
-    $cookies = bar_cookies($hop);
-    check(count($cookies) === 3 && str_starts_with($cookies[1], 'ab=;') && str_contains($cookies[2], 'ab=;') && str_contains($cookies[2], 'Domain=acme.test'), 'the hand-over removes it');
-    $r = $admin->handle(bar_get('dashboard', 'admin.acme.test', "ab=$token"));
-    check(count(bar_cookies($r)) === 2 && str_contains(bar_cookies($r)[1], 'Domain=acme.test'), 'the admin removes an old parent-domain cookie it is sent');
-    check(bar_cookies($admin->handle(bar_get('dashboard', 'admin.acme.test', 'ab=1')))  === [], 'an A/B tool\'s "ab" cookie stays');
+    check(count($cookies) === 1, 'and nothing else');
+    // another tool's cookie is never touched, whatever it is called
+    check(bar_cookies($admin->handle(bar_get('dashboard', 'admin.acme.test', "ab=$token"))) === [], 'a cookie of another name stays');
     $stale = (new BarEndpoint($app))->handle(bar_page('/en/', "ebt=1.2.YmVuY2U." . str_repeat('0', 64) . "; ab=$token"));
-    check(count(bar_cookies($stale)) === 3, 'an invalid cookie goes, and an old one with it');
-    $out = $admin->handle(bar_post('logout', [], 'admin.acme.test', "ab=$token"));
-    check(str_contains(implode("\n", bar_cookies($out)), 'Domain=acme.test'), 'logging out removes it too');
+    check(count(bar_cookies($stale)) === 1 && str_starts_with(bar_cookies($stale)[0], 'ebt=;'), 'an invalid cookie goes, and only that one');
 
-    Fs::writeJson($app->varDir . '/settings.json', ['base_url' => 'https://acme.test', 'admin_bar' => true, 'admin_host' => 'cms.acme.test']);
-    check((new AdminBar(new App($app->root)))->legacyDomain() === 'acme.test', 'a subdomain of the site address itself');
     Fs::writeJson($app->varDir . '/settings.json', ['base_url' => 'https://www.acme.test', 'admin_bar' => true, 'admin_host' => 'admin.example.org']);
     $app = new App($app->root);
-    check((new AdminBar($app))->cookieDomain() === null && (new AdminBar($app))->legacyDomain() === null, 'unrelated domain');
+    check((new AdminBar($app))->cookieDomain() === null, 'unrelated domain');
     Fs::writeJson($app->varDir . '/settings.json', ['base_url' => 'https://www.acme.test', 'admin_bar' => true]);
     check((new AdminBar(new App($app->root)))->cookieDomain() === '', 'no admin address: this host');
 });

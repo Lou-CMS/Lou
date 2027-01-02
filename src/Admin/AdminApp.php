@@ -1012,14 +1012,12 @@ final class AdminApp
     /**
      * Every admin page sets (or refreshes) the admin bar cookie, so a tab of the live site shows the bar on its next
      * load; when the bar is off for the site or hidden on the Profile, a cookie this browser still has is removed.
-     * With a separate admin address the site link hands the cookie over (siteLink()); here only a parent-domain cookie
-     * left by Lou 0.9.0 is removed.
+     * With a separate admin address the site link hands the cookie over (siteLink()), and nothing is set here.
      */
     private function withAdminBar(Response $response): Response
     {
         $bar = $this->adminBar();
         $domain = $bar->cookieDomain();
-        $response = $this->withoutLegacyBarCookie($response);
         if ($domain === null || !is_string($this->session->get('user'))) {
             return $response;
         }
@@ -1028,15 +1026,6 @@ final class AdminApp
             return $response->withCookie(AdminBar::cookie($token, (int) strtok($token, '.'), $this->req->https, $domain));
         }
         return AdminBar::fromRequest($this->req) !== '' ? $response->withCookie(AdminBar::clear($this->req->https, $domain)) : $response;
-    }
-
-    /** Removes a Lou 0.9.0 admin bar cookie ("ab", also the one for the site's parent domain, AdminBar::clearLegacy()). */
-    private function withoutLegacyBarCookie(Response $response): Response
-    {
-        foreach ($this->adminBar()->clearLegacy($this->req, $this->req->https) as $cookie) {
-            $response = $response->withCookie($cookie);
-        }
-        return $response;
     }
 
     /**
