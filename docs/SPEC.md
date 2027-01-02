@@ -2340,10 +2340,7 @@ old `admin_bar` setting on get the plugin enabled once on update
   an unrelated domain, the admin's site link goes through
   `bar.php?pass=<token>` once, which sets it on the site address (and goes
   on to `maintenance.php?pass=…` while the site is down for maintenance).
-  Lou 0.9.0 named it `ab` and set it for the parent domain with a subdomain
-  admin; such a cookie is removed wherever the admin or bar.php sees one
-  that holds a token (`AdminBar::clearLegacy()`), and an `ab` cookie of
-  another tool is left alone.
+  It is never set for a parent domain, which other subdomains would receive.
 - **nginx and Caddy** don't read `.htaccess`: Settings → Admin bar shows a
   one-time snippet (`AdminBar::nginx()`, `::caddy()`). bar.php checks the
   switch itself, so turning it off needs no reload.
@@ -2846,10 +2843,9 @@ without approval.
   field schema with `kind: page_fields`, checked; problems of existing
   entries or pages are returned, the draft keeps it).
   Tool failures are returned as results with `isError: true` so the model can
-  fix them. The file tools were called `list_files`, `read_file`, `write_file`,
-  `delete_file` and `upload_image` until Copilot Studio turned out to route
-  `read_file` to its own built-in file reader; the old names are still
-  accepted but no longer listed.
+  fix them. The file tools are called `read_site_file` and so on because
+  Copilot Studio routes a tool called `read_file` to its own built-in file
+  reader. A tool answers only to the name it is listed under.
 - **Lenient arguments.** Clients disagree on how they send tool arguments
   (Copilot Studio and OpenAPI connectors especially), so `tools/call` and the
   REST fallback accept them as a JSON string, wrapped one level deep

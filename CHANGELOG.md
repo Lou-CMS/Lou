@@ -25,6 +25,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
   an install accepts a release or a plugin signed with any of them. `php lou release-key --add` adds a second key, so
   a later release can be signed with the new one without locking out the installs that have it.
 
+### Changed
+
+- Removed what was only kept for very old versions: the earlier names of the assistants' file tools (`read_file`,
+  `write_file`, `list_files`, `delete_file`, `upload_image`; the tools are `read_site_file` and so on, as listed),
+  the clean-up of the admin bar cookie from Lou 0.9.0 (those cookies expired after 12 hours), and an empty stand-in
+  file for updates from Lou 0.10.
+
 ### Upgrading
 
 - Update your plugins (Settings → Plugins) when you update Lou. The plugin versions before this release switch

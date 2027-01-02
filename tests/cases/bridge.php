@@ -592,14 +592,15 @@ test('bridge: tool arguments in the shapes other clients send (Copilot Studio, O
     [$s, $res] = rpc($mcp, $token, 'not json', [], ['tool' => 'read_site_file']);
     check($s === 422 && $res['ok'] === false, 'REST with a broken body');
 
-    // the file tools were renamed (Copilot Studio sends read_file to its own file reader); old names still work, unlisted
+    // a tool answers to the name it is listed under and to no other (the file tools were once called read_file and so on)
     [, $list] = rpc($mcp, $token, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list']);
     $names = array_column($list['result']['tools'], 'name');
-    check(in_array('read_site_file', $names, true) && !array_intersect(array_keys(Tools::OLD_NAMES), $names), 'only the new names are listed');
-    check($ok(call_tool($mcp, $token, 'read_file', ['path' => 'menu.json'])), 'read_file still works');
-    check(call_tool($mcp, $token, 'list_files', ['prefix' => 'content'])['isError'] === false, 'list_files still works');
+    check(in_array('read_site_file', $names, true) && !in_array('read_file', $names, true), 'the listed names');
+    check(Tools::resolve('read_site_file') === 'read_site_file' && Tools::resolve('read_file') === null && Tools::resolve(['read_site_file']) === null, 'no other names');
+    [, $unknown] = rpc($mcp, $token, ['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'read_file', 'arguments' => ['path' => 'menu.json']]]);
+    check(($unknown['error']['message'] ?? '') === 'Unknown tool: read_file', 'an unknown name is an error: ' . json_encode($unknown));
     [$s] = rpc($mcp, $token, ['path' => 'menu.json'], [], ['tool' => 'read_file']);
-    check($s === 200, 'old name on the REST fallback');
+    check($s === 404, 'on the REST fallback too');
 });
 
 test('bridge: assistants read the publish history (when, what, who submitted, who published)', function () {
@@ -611,8 +612,8 @@ test('bridge: assistants read the publish history (when, what, who submitted, wh
     check(call_tool($mcp, $token, 'get_site_update', ['id' => 'latest'])['isError'] === true, 'no latest yet');
 
     // 1) the assistant changes a page title and submits; editor "kliens" publishes
-    $about = json_decode(call_tool($mcp, $token, 'read_file', ['path' => 'content/pages/about/en.json'])['content'][0]['text'], true);
-    call_tool($mcp, $token, 'write_file', ['path' => 'content/pages/about/en.json', 'content' => json_encode(['title' => 'Who we are'] + $about, JSON_UNESCAPED_UNICODE)]);
+    $about = json_decode(call_tool($mcp, $token, 'read_site_file', ['path' => 'content/pages/about/en.json'])['content'][0]['text'], true);
+    call_tool($mcp, $token, 'write_site_file', ['path' => 'content/pages/about/en.json', 'content' => json_encode(['title' => 'Who we are'] + $about, JSON_UNESCAPED_UNICODE)]);
     call_tool($mcp, $token, 'submit_for_review', ['summary' => 'Friendlier About title']);
     $waiting = $json(call_tool($mcp, $token, 'list_site_updates'))['waiting_for_review'];
     check($waiting['files'] === ['content/pages/about/en.json'] && $waiting['submissions'][0]['by'] === ['name' => 'Claude test', 'type' => 'assistant'], 'waiting for review');

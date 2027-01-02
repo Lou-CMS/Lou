@@ -132,8 +132,8 @@ test('mcp: settings switch tool groups, sign-in, tokens, ?key= and the REST fall
     $list = $names();
     check(!array_intersect($list, array_merge(McpSwitch::GROUPS['edit'], McpSwitch::GROUPS['history'])), 'switched-off groups are not listed: ' . implode(', ', $list));
     check(in_array('describe_site', $list, true) && in_array('read_site_file', $list, true) && in_array('get_changes', $list, true), 'reading stays');
-    $r = json_decode(mcp_call($app, $db, $token, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'write_file', 'arguments' => ['path' => 'content/x.json', 'content' => '{}']]])->body, true);
-    check($r['result']['isError'] === true && str_contains($r['result']['content'][0]['text'], 'switched this tool off'), 'old names are refused too');
+    $r = json_decode(mcp_call($app, $db, $token, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'write_site_file', 'arguments' => ['path' => 'content/x.json', 'content' => '{}']]])->body, true);
+    check($r['result']['isError'] === true && str_contains($r['result']['content'][0]['text'], 'switched this tool off'), 'a switched-off tool is refused by name');
     check(!is_file($app->root . '/var/drafts') || !glob($app->root . '/var/drafts/*/content/x.json'), 'nothing written');
     $init = json_decode(mcp_call($app, $db, $token, ['jsonrpc' => '2.0', 'id' => 3, 'method' => 'initialize', 'params' => []])->body, true);
     contains($init['result']['instructions'], 'you can read the site, but not change it');
