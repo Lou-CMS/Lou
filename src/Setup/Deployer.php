@@ -103,6 +103,8 @@ final class Deployer
                     $copied[] = 'starters';
                 }
             }
+            class_exists(\Lou\Plugin\Store::class);   // needed after the swap, see CodeSwap
+            CodeSwap::mark($target);
             foreach ($copied as $item) {
                 $this->swap("$stage/$item", "$target/$item");
             }

@@ -11,6 +11,13 @@ text of its GitHub release (`php lou release-notes --version=X`).
   and separate addresses included. Signing in still takes the password and the two-step code. Settings → Lou Central
   lists it under what it can see (Lou Central 1.1.3).
 
+### Fixed
+
+- **No false error in Site health after an update.** The request that installed a new Lou or plugin version went on
+  to its background work (previews, emails, plugins' own tasks) with a mix of old and new code, which could log an
+  error such as "Call to undefined method". That work now waits for the next request. The update itself was never
+  affected, and such an entry from an earlier update can be deleted.
+
 ## 0.20.0
 
 ### New

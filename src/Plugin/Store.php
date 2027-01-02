@@ -72,6 +72,7 @@ final class Store
         $old = "$base/.old-$id-$tag";
         Fs::copyDir($src, $new);
         $target = "$base/$id";
+        \Lou\Setup\CodeSwap::mark($app->root);
         if (is_dir($target) && !@rename($target, $old)) {
             Fs::removeDir($new);
             throw new LouException("Could not replace $id: is its folder writable?");
