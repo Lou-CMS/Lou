@@ -107,6 +107,47 @@ test('release: the zip holds code, a starter and the installer, never site/, var
     $zip->close();
 });
 
+test('release: the key file may hold several keys, so the signing key can be replaced without locking installs out', function () {
+    if (!function_exists('sodium_crypto_sign_keypair')) {
+        return;
+    }
+    [$old, $new, $other] = [Release::keyPair(), Release::keyPair(), Release::keyPair()];
+    $both = Release::keysIn("# the key since 2026\n{$old['public']}\n\n  # its replacement\n{$new['public']}\r\n");
+    check($both === "{$old['public']}\n{$new['public']}", 'one key per line, notes and empty lines left out');
+    check(Release::keysIn("# nothing yet\n\n") === null && Release::keysIn($old['public'] . "\n") === $old['public'], 'none, and one as before');
+
+    // an install that trusts both accepts a release signed with either, and no other
+    foreach (['old' => $old, 'new' => $new] as $which => $keys) {
+        $zip = release_zip('2.0.0', $keys);
+        check(Release::extract($zip, temp_dir() . '/x', $both)['signed'], "signed with the $which key");
+        check(Release::inspect($zip, $both)['signature'] === 'valid', "the $which key's signature reads as valid");
+    }
+    $zip = release_zip('2.0.0', $other);
+    check(Release::inspect($zip, $both)['signature'] === 'invalid', 'a key that is not in the file');
+    try {
+        Release::extract($zip, temp_dir() . '/x', $both);
+        check(false, 'a stranger\'s key must fail');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'signature is not valid');
+    }
+    // an install that only has the old key refuses the new one: so the new key goes out first, signed with the old
+    check(Release::inspect(release_zip('2.0.0', $new), $old['public'])['signature'] === 'invalid', 'the old install does not know the new key yet');
+
+    // building: the secret has to belong to one of the keys installs trust
+    check(Release::keyMatches($old['secret'], $both) && Release::keyMatches($new['secret'], $both) && !Release::keyMatches($other['secret'], $both), 'which secrets fit');
+    $source = dirname(__DIR__, 2);
+    check(is_file((new Release($source, $both))->build(temp_dir(), '2.0.0', $new['secret'])), 'built with the new key');
+    try {
+        (new Release($source, $both))->build(temp_dir(), '2.0.0', $other['secret']);
+        check(false, 'a secret no install trusts');
+    } catch (LouException $e) {
+        contains($e->getMessage(), 'LOU_SIGNING_KEY does not match');
+    }
+    // one signature check for everything signed: the plugin list and plugin zips use the same keys
+    $sig = Release::sign('a plugin list', $new['secret']);
+    check(Release::verify('a plugin list', $sig, $both) && !Release::verify('another list', $sig, $both) && !Release::verify('a plugin list', $sig, $other['public']), 'any signed text');
+});
+
 test('release: signed zips verify; a changed, extra or unsigned file is refused', function () {
     if (!function_exists('sodium_crypto_sign_keypair')) {
         return;

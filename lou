@@ -499,12 +499,17 @@ try {
             break;
 
         case 'release-key':
-            if (is_file(Release::KEY_FILE) && !isset($opt['force'])) {
-                throw new LouException(Release::KEY_FILE . ' already exists. Replacing it means installs only accept releases signed with the new key (--force).');
+            $add = isset($opt['add']) && is_file(Release::KEY_FILE);
+            if (is_file(Release::KEY_FILE) && !$add && !isset($opt['force'])) {
+                throw new LouException(Release::KEY_FILE . ' already exists. To replace the key without locking installs out, add a second one next to it (--add). '
+                    . 'Writing the file anew (--force) means installs only accept releases signed with the new key.');
             }
             $pair = Release::keyPair();
-            file_put_contents(Release::KEY_FILE, $pair['public'] . "\n");
-            echo "Public key written to " . Release::KEY_FILE . " (commit it).\n\n"
+            file_put_contents(Release::KEY_FILE, ($add ? rtrim((string) file_get_contents(Release::KEY_FILE)) . "\n" : '') . $pair['public'] . "\n");
+            echo ($add ? 'Public key added to ' : 'Public key written to ') . Release::KEY_FILE . " (commit it).\n\n"
+                . ($add ? "Installs accept releases signed with any key in that file. Keep signing with the old secret until a release\n"
+                    . "with this file is out and installs have it; then change LOU_SIGNING_KEY to the new secret, and some releases\n"
+                    . "later delete the old key's line.\n\n" : '')
                 . "Secret key, shown once. Add it to the repository as the Actions secret LOU_SIGNING_KEY\n"
                 . "(GitHub → Settings → Secrets and variables → Actions → New repository secret), then forget it:\n\n"
                 . $pair['secret'] . "\n";
@@ -778,7 +783,7 @@ try {
                                               LOU_SIGNING_KEY is set). --commit records the Git commit,
                                               --same-as the release a main build of that commit equals
               release-notes [--version=X]     Print that version's section of CHANGELOG.md
-              release-key                     Create the release signing key pair (once per project)
+              release-key [--add]             Create the release signing key pair (once per project; --add: a second key, to replace the first)
               problems [show|seen|clear]      The problem log (Dashboard → Site health): list it, mark every
                                               problem as seen, or delete it
               version                         Show the version

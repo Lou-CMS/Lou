@@ -21,6 +21,10 @@ text of its GitHub release (`php lou release-notes --version=X`).
   version. Moving to the new one takes its zip and a tick at "Allow a new major version" (or
   `php lou update --zip=FILE --major`). The 0.x versions update to 1.x in the normal way.
 
+- **The release signing key can be replaced.** `src/Setup/release-key.pub` may hold several keys, one per line, and
+  an install accepts a release or a plugin signed with any of them. `php lou release-key --add` adds a second key, so
+  a later release can be signed with the new one without locking out the installs that have it.
+
 ### Upgrading
 
 - Update your plugins (Settings → Plugins) when you update Lou. The plugin versions before this release switch

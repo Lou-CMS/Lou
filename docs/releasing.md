@@ -28,6 +28,16 @@ A normal update never moves a site to a new major version, because that one may 
 
 So a fix for an older major version can still be released after a newer one exists: installs find it in the list of releases, whichever release GitHub marks as the latest.
 
+## Replacing the signing key
+
+`src/Setup/release-key.pub` may hold more than one public key, one per line (a line that starts with `#` is a note). An install accepts a release, the plugin list and a plugin signed with any of them. That is how the key is replaced without locking installs out:
+
+1. Run `php lou release-key --add`. It adds a new public key as a second line and prints the new secret. Commit the file and release as usual, still signed with the old secret.
+2. Once installs have that release, change the `LOU_SIGNING_KEY` secret to the new one. Later releases are signed with it. An install that skipped the release from step 1 refuses them, and is updated by uploading that release first.
+3. Some releases later, delete the old key's line.
+
+If the old secret may have leaked, do not wait: publish a release that holds only the new key, and tell people to install it by hand (FTP, or an upload with unsigned zips allowed), because an install can't tell a leaked key's signature from a real one.
+
 ## Unsigned test builds
 
 An install refuses zips that aren't signed with Lou's release key. To allow them, for example for a zip built locally with `php lou release --unsigned`, add `'allow_unsigned_updates' => true` to `.env.php`. That file is only reachable over FTP or SSH, so a stolen admin login can't turn it on. Uploading such a zip under **Upload a release** then shows a security warning with the zip's SHA-256, and installs only after you type its version. Every file is still checked against the zip's own list. Remove the line to switch it off again.

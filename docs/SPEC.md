@@ -777,6 +777,10 @@ Deploy options:
   `release.json` and its Ed25519 signature (public key in
   `src/Setup/release-key.pub`), swap in the code with the Deployer, and ask
   for one rebuild (`var/live.json` records the Lou version of each build).
+  The key file may hold several keys, one per line, and a signature made with
+  any of them counts (releases, the plugin list, plugins): a release adds a
+  new key next to the old one (`php lou release-key --add`), and later
+  releases are signed with the new key (`docs/releasing.md`).
   **Going back.** Right before the swap the installed code and the official
   plugins are copied to `var/previous/` (`Setup\PreviousVersion`), with the
   SHA-256 of every file in `previous.json`. Updates → Go back (admins) or
