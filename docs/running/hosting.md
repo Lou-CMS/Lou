@@ -55,7 +55,7 @@ The finished site is plain files, so it can also live on a host without PHP. Man
 
 `php lou export --out=site.zip` makes a copy of the live site for that. You still need a place where Lou itself runs, on a server or on your own computer. For most people [Lou Desktop](https://lou.fodi.be/desktop/) is easier, because it does both.
 
-What a copy without PHP can’t do: receive forms by itself. Use an outside form service, which you choose under **Forms → Destinations**.
+What a copy without PHP can’t do: receive forms by itself. Use an outside form service, which you choose under **Forms → Settings**.
 
 ## Several sites
 
