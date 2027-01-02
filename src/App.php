@@ -11,7 +11,7 @@ use Lou\Support\Keys;
  */
 final class App
 {
-    public const VERSION = '0.20.0';
+    public const VERSION = '0.20.1';
     /** The Git commit a release zip was built from ('' in a checkout). Release::build() fills it in. */
     public const COMMIT = '';
     /** For a main build made from a released commit: that release's version, e.g. '0.5.0' (else ''). */
