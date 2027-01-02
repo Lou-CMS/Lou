@@ -255,6 +255,7 @@ tr:hover .row-actions,tr:focus-within .row-actions{visibility:visible}
 .badge-busy{font-weight:600}
 .alert ul{margin:.4rem 0}
 .dl{display:grid;grid-template-columns:max-content 1fr;gap:.4rem 1rem;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem}
+:is(.widget,.fold-card-body)>.dl{padding:0;background:none;border:0} /* a card already frames it */
 .dl dt{font-weight:600}.dl dd{margin:0}.pre{white-space:pre-wrap}
 blockquote{margin:.5rem 0;padding:.5rem .9rem;border-left:3px solid var(--line);background:var(--bg)}
 .diff{margin:.4rem 0;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
@@ -766,6 +767,10 @@ html:has(.save-bar){scroll-padding-bottom:5rem} /* a focused field never hides u
 .rows .is-unread a{font-weight:700}.rows .is-unread .row-line{color:var(--ink)}
 .row-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-when{flex:none;white-space:nowrap}
 @media(max-width:40rem){.publish-steps{grid-template-columns:1fr;gap:.7rem}.publish-steps li:not(:last-child)::after{display:none}.publish-now .btn{width:100%;justify-content:center;min-height:2.75rem}}
+/* a list of what something may do: the button beside each line, under it on phones */
+.may-do{border-bottom:1px solid var(--line-soft);margin-top:-.8rem}.may-do+p{margin-bottom:0}
+.rows.may-do>li{align-items:flex-start;padding-bottom:.3rem}.may-do .fold-small{max-width:52rem}
+@media(max-width:40rem){.rows.may-do>li{flex-wrap:wrap}.rows.may-do>li>div{flex:1 1 100%}.may-do>li>form{margin-bottom:.4rem}}
 /* History: publishes by day */
 .history{display:grid;gap:1.3rem;margin-bottom:1.5rem}.history.is-filtered .history-day:not(:has(li:not([hidden]))){display:none}
 .history-day h2{margin:0 0 .45rem;font-size:13px;font-weight:600;color:var(--muted)}.history-day h2 time{display:inline-block}.history-day h2 time::first-letter{text-transform:uppercase}

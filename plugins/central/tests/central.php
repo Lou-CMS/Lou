@@ -178,6 +178,7 @@ test('lou central: an admin makes the link with their password, sees the connect
     $made = $admin->handle(admin_req('POST', 'central-code', ['password' => 'correct horse battery'], $html))->body;
     check(preg_match('~https://example\.com(/[a-z0-9_-]+)/central\.php#([a-z2-9]{24})~', $made, $m) === 1, 'the address and the code in one');
     check($m[1] === $app->endpoint(), 'the endpoint folder of this site');
+    contains($made, 'I pasted it');
     check(!str_contains($page(), $m[2]) && str_contains($page(), 'waiting to be used'), 'shown once');
 
     $pair = sodium_crypto_sign_keypair();
@@ -194,10 +195,12 @@ test('lou central: an admin makes the link with their password, sees the connect
     $admin->handle(admin_req('POST', 'central-code', ['password' => 'correct horse battery', 'work' => '1'], $html));
     check($link->data()['code']['allow'] === Link::ALLOW_WORK, 'chosen with the link');
     central_connected($app);
-    contains($page(), 'Only see how the site is doing');
+    contains($page(), 'Not allowed');
+    check(!str_contains($page(), 'Stop allowing'), 'nothing to take back yet');
     check($admin->handle(admin_req('POST', 'central-allow', ['password' => 'wrong', 'work' => '1']))->status === 422 && !$link->allowsWork(), 'needs the password');
     check($admin->handle(admin_req('POST', 'central-allow', ['password' => 'correct horse battery', 'work' => '1'], $html))->status === 303 && $link->allowsWork(), 'allowed');
-    contains($page(), 'Stop allowing backups and updates');
+    contains($page(), 'Stop allowing');
+    check(!str_contains($page(), 'Not allowed'), 'and the page says so');
     check($admin->handle(admin_req('POST', 'central-allow', [], $html))->status === 303 && !$link->allowsWork(), 'taken back');
     $link->disconnect();
 

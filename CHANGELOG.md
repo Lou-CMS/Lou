@@ -30,6 +30,9 @@ text of its GitHub release (`php lou release-notes --version=X`).
 - **What 1.0 promises is written down** (`docs/SPEC.md`, section 14): which parts of Lou stay as they are inside a
   major version (the site's files, templates, addresses, the assistants' tools, the command line, backups, updates),
   and which may still change (Lou's PHP classes and the plugin interface, Lou Desktop's profile, `var/`, the admin).
+- **Settings → Lou Central is easier to read.** What Lou Central may do is now one short list that says what is allowed,
+  with the button to allow it or stop it beside it and the details a click away. Disconnect stands on its own by the
+  connection. Lists of facts inside a card no longer have a second frame (Lou Central 1.1.2).
 - Removed what was only kept for very old versions: the earlier names of the assistants' file tools (`read_file`,
   `write_file`, `list_files`, `delete_file`, `upload_image`; the tools are `read_site_file` and so on, as listed),
   the clean-up of the admin bar cookie from Lou 0.9.0 (those cookies expired after 12 hours), an empty stand-in
